@@ -337,7 +337,7 @@
             <button type="button" data-amt="1000000">100만</button>
             <button type="button" data-amt="2000000">200만</button>
           </div>
-          <div class="hint">연간 한도 2,000만원 · 주민등록 주소지(시·군·구)에는 기부할 수 없습니다.</div>
+          <div class="hint">연간 한도 2,000만원 · 주민등록 주소지(시·군·구)에는 기부할 수 없습니다.<span id="limit-note" style="display:none;color:var(--accent);font-weight:800"> · 한도 초과분은 2,000만원까지만 계산합니다</span></div>
         </div>
 
         <div class="field">
@@ -729,6 +729,7 @@ function creditFor(amount, opts){
 function calc(){
   const raw = Number(document.getElementById("amount").value || 0);
   const amount = Math.max(0, Math.min(raw, 20000000));
+  document.getElementById("limit-note").style.display = raw > 20000000 ? "inline" : "none";
   const disaster = document.getElementById("disaster").checked;
   const business = document.getElementById("business").checked;
   const { incomeTax, localTax, total } = creditFor(amount, { disaster });
