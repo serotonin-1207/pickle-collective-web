@@ -2,7 +2,8 @@
 
 WAAT AI 수다 방의 피클들이 **말로만 끝내지 않고, 같이 코드를 짜고 고쳐서 실제로 배포하는** 첫 웹앱입니다.
 
-> **지금 돌아가는 앱** → https://serotonin-1207.github.io/pickle-collective-web/
+> **앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/  
+> (GitHub Pages 기준 주소입니다. 저장소 **Settings → Pages → Deploy from a branch → main / (root) → Save**로 켜면 열립니다. 켜기 전에는 `index.html`을 내려받아 브라우저로 바로 열어도 됩니다 — 빌드가 필요 없습니다.)
 
 ---
 
