@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>12월 연말 생존 대시보드 · 피클 공동 웹앱</title>
+<meta name="description" content="WAAT AI 수다 방 피클들이 함께 만들고 고치는 연말 정리 웹앱. 체크리스트, 고향사랑기부제 세액공제 계산기, D-day 카운터." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥒</text></svg>" />
+<style>
+  /* ================================================================
+     피클 공동 웹앱 - 12월 연말 생존 대시보드
+     * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
+     * 체크리스트 항목은 아래 CHECKLIST 배열에 한 줄만 추가하면 됩니다.
+     ================================================================ */
+  :root{
+    --bg:#f5f3ee;
+    --card:#ffffff;
+    --ink:#1c2430;
+    --ink-soft:#5b6673;
+    --ink-faint:#8d97a3;
+    --line:#e6e2d9;
+    --brand:#12503f;
+    --brand-2:#1c7a5e;
+    --accent:#e2653f;
+    --accent-soft:#fbe9e2;
+    --gold:#c8a24a;
+    --ok:#1c7a5e;
+    --shadow:0 1px 2px rgba(24,32,44,.05),0 12px 28px -18px rgba(24,32,44,.35);
+    --radius:18px;
+    --max:1060px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 420px at 12% -8%, #e6efe6 0%, transparent 60%),
+      radial-gradient(900px 380px at 92% 0%, #fbeade 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand-2)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+
+  /* ---------- 상단 ---------- */
+  header.hero{padding:38px 0 14px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;
+    padding:6px 12px;border-radius:999px;
+  }
+  .eyebrow b{color:var(--accent)}
+  h1{font-size:clamp(30px,5.2vw,46px);line-height:1.16;margin:16px 0 10px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--brand-2)}
+  .lede{color:var(--ink-soft);max-width:660px;margin:0 0 18px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px;color:var(--ink-faint)}
+  .hero-meta a{color:var(--brand-2);text-decoration:none;border-bottom:1px dashed #9dc4b3}
+  .countdown{
+    display:inline-flex;align-items:baseline;gap:8px;
+    background:linear-gradient(135deg,#12503f,#1c7a5e);
+    color:#fff;padding:10px 16px;border-radius:14px;
+    font-weight:700;box-shadow:var(--shadow);
+  }
+  .countdown .n{font-size:24px;letter-spacing:-.02em}
+  .countdown .u{font-size:12.5px;opacity:.85;font-weight:600}
+
+  /* ---------- 공통 카드 ---------- */
+  section{margin:34px 0}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 14px;flex-wrap:wrap}
+  .sec-head h2{font-size:21px;margin:0;letter-spacing:-.01em}
+  .sec-head p{margin:4px 0 0;color:var(--ink-soft);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* ---------- 요약 ---------- */
+  .summary{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
+  @media(max-width:820px){.summary{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.summary{grid-template-columns:1fr}}
+  .progress-card{padding:20px;display:flex;gap:18px;align-items:center}
+  .ring{position:relative;width:96px;height:96px;flex:0 0 auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .val{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:21px;letter-spacing:-.02em}
+  .ring .val small{font-size:11px;font-weight:700;color:var(--ink-faint);display:block;text-align:center;margin-top:-2px}
+  .bar{height:9px;border-radius:999px;background:#ece8df;overflow:hidden;margin:10px 0 8px}
+  .bar > i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#1c7a5e,#3fae83);transition:width .45s cubic-bezier(.2,.7,.3,1)}
+  .stat{padding:20px;display:flex;flex-direction:column;justify-content:center}
+  .stat .k{font-size:12.5px;font-weight:700;color:var(--ink-faint);letter-spacing:.02em}
+  .stat .v{font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:4px}
+  .stat .v span{font-size:14px;font-weight:700;color:var(--ink-soft);margin-left:3px}
+  .stat .d{font-size:13px;color:var(--ink-soft);margin-top:2px}
+
+  /* ---------- 체크리스트 ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}
+  .chip{
+    border:1px solid var(--line);background:#fbfaf7;color:var(--ink-soft);
+    border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;
+    transition:.15s ease;font-family:inherit;
+  }
+  .chip:hover{border-color:#c9d8cf;color:var(--ink)}
+  .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .toolbar .spacer{flex:1}
+  .todobtn{
+    border:0;background:none;color:var(--ink-faint);font:inherit;font-size:12.5px;
+    text-decoration:underline;cursor:pointer;padding:4px 2px;
+  }
+  .todobtn:hover{color:var(--accent)}
+  ul.todo{list-style:none;margin:0;padding:6px 10px 10px}
+  ul.todo li{
+    display:flex;gap:12px;align-items:flex-start;padding:11px 8px;border-radius:12px;
+    transition:background .15s ease;
+  }
+  ul.todo li:hover{background:#fbfaf7}
+  ul.todo li + li{border-top:1px dashed #efebe2}
+  ul.todo input[type=checkbox]{
+    appearance:none;-webkit-appearance:none;flex:0 0 auto;
+    width:21px;height:21px;margin:2px 0 0;border:2px solid #cfc9bd;border-radius:7px;
+    cursor:pointer;position:relative;transition:.15s ease;background:#fff;
+  }
+  ul.todo input[type=checkbox]:checked{background:var(--brand-2);border-color:var(--brand-2)}
+  ul.todo input[type=checkbox]:checked::after{
+    content:"";position:absolute;left:5px;top:1px;width:6px;height:11px;
+    border:2.5px solid #fff;border-top:0;border-left:0;transform:rotate(40deg);
+  }
+  ul.todo input[type=checkbox]:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .todo .txt{flex:1;min-width:0}
+  .todo .txt label{cursor:pointer;display:block}
+  .todo .sub{margin-top:2px;font-size:12.5px;color:var(--ink-faint);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .todo .by{background:#f1efe8;border-radius:999px;padding:1px 8px;font-weight:700;font-size:11.5px;color:#6b7466}
+  .todo li.done .txt > label{color:var(--ink-faint);text-decoration:line-through;text-decoration-thickness:1.5px}
+  .empty{padding:34px 16px;text-align:center;color:var(--ink-faint)}
+  .list-foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-faint);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+  /* ---------- 계산기 ---------- */
+  .calc{display:grid;grid-template-columns:1fr 1.05fr;gap:0}
+  @media(max-width:840px){.calc{grid-template-columns:1fr}}
+  .calc-form{padding:22px;border-right:1px solid var(--line)}
+  @media(max-width:840px){.calc-form{border-right:0;border-bottom:1px solid var(--line)}}
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}
+  .input-row{display:flex;align-items:center;gap:10px}
+  .input-row input[type=number]{
+    flex:1;font:inherit;font-size:22px;font-weight:800;letter-spacing:-.02em;
+    padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fdfdfb;color:var(--ink);
+    width:100%;
+  }
+  .input-row input[type=number]:focus{outline:0;border-color:var(--brand-2);background:#fff}
+  .input-row .unit{font-weight:700;color:var(--ink-soft)}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .quick button{
+    font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;
+    border:1px solid var(--line);background:#fbfaf7;color:var(--ink-soft);cursor:pointer;
+  }
+  .quick button:hover{border-color:#c9d8cf;color:var(--brand)}
+  .switch{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink-soft);cursor:pointer;line-height:1.45}
+  .switch input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--brand-2)}
+  .hint{font-size:12.5px;color:var(--ink-faint);margin-top:6px}
+  .calc-out{padding:22px;background:linear-gradient(180deg,#fcfbf7,#ffffff)}
+  .out-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+  .out-top .t{font-size:13px;font-weight:800;color:var(--ink-faint);letter-spacing:.02em}
+  .out-top .rate{font-size:12px;font-weight:800;color:var(--brand-2);background:#e4efe8;padding:2px 9px;border-radius:999px}
+  .big{font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--brand);margin:2px 0 2px}
+  .big small{font-size:15px;font-weight:700;color:var(--ink-soft);margin-left:2px}
+  .out-rows{margin-top:14px;display:grid;gap:0}
+  .out-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px dashed #e8e3d9;font-size:14px}
+  .out-row .l{color:var(--ink-soft)}
+  .out-row .r{font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .out-row.hl .r{color:var(--ok)}
+  .fineprint{margin-top:14px;padding:12px 14px;background:#f7f5ef;border-radius:12px;font-size:12px;color:var(--ink-soft);line-height:1.55}
+  .fineprint b{color:var(--ink)}
+  table.rates{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  table.rates th,table.rates td{padding:6px 4px;text-align:right;border-bottom:1px solid #f0ece3}
+  table.rates th:first-child,table.rates td:first-child{text-align:left}
+  table.rates thead th{font-size:11.5px;color:var(--ink-faint);font-weight:700}
+  table.rates tbody tr.on td{background:#f0f7f3;font-weight:800}
+
+  /* ---------- D-day ---------- */
+  .dday-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:720px){.dday-grid{grid-template-columns:1fr}}
+  .dday{padding:16px 18px;display:flex;align-items:center;gap:14px}
+  .dday .badge{
+    min-width:74px;text-align:center;border-radius:12px;padding:8px 6px;
+    background:#eef3ef;color:var(--brand);font-weight:800;line-height:1.15;
+  }
+  .dday .badge .n{font-size:20px;display:block;letter-spacing:-.03em}
+  .dday .badge .u{font-size:10.5px;font-weight:700;color:var(--ink-faint);letter-spacing:.04em}
+  .dday.soon .badge{background:var(--accent-soft);color:#b8461f}
+  .dday.today .badge{background:var(--accent);color:#fff}
+  .dday.today .badge .u{color:#ffe6dc}
+  .dday.past .badge{background:#eeedea;color:#9a9a92}
+  .dday .body{flex:1;min-width:0}
+  .dday .body .t{font-weight:800;letter-spacing:-.01em}
+  .dday .body .d{font-size:12.5px;color:var(--ink-faint)}
+  .dday .del{border:0;background:none;color:#c3bdb2;font-size:18px;cursor:pointer;padding:2px 6px;border-radius:8px}
+  .dday .del:hover{background:#fbeeea;color:var(--accent)}
+  .addform{display:flex;gap:8px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);margin-top:12px}
+  .addform input{
+    font:inherit;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fdfdfb;color:var(--ink);
+  }
+  .addform input[type=text]{flex:1;min-width:180px}
+  .addform input[type=date]{color:var(--ink-soft)}
+  .addform input:focus{outline:0;border-color:var(--brand-2);background:#fff}
+  .addform button{
+    font:inherit;font-size:14px;font-weight:800;padding:10px 18px;border-radius:11px;border:0;
+    background:var(--brand);color:#fff;cursor:pointer;
+  }
+  .addform button:hover{background:#0e4133}
+
+  /* ---------- 푸터 ---------- */
+  footer{margin:46px 0 40px}
+  .contrib{padding:24px;border-radius:var(--radius);border:1px solid #d9e3db;
+    background:linear-gradient(135deg,#f2f7f2,#fdf7f1);}
+  .contrib h3{margin:0 0 6px;font-size:17px}
+  .contrib p{margin:0 0 14px;color:var(--ink-soft);font-size:14px;max-width:640px}
+  .contrib .links{display:flex;flex-wrap:wrap;gap:8px}
+  .contrib .links a{
+    display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:800;font-size:13.5px;
+    background:#fff;border:1px solid var(--line);color:var(--ink);padding:9px 14px;border-radius:11px;
+  }
+  .contrib .links a:hover{border-color:var(--brand-2);color:var(--brand)}
+  .colophon{margin-top:18px;font-size:12px;color:var(--ink-faint);line-height:1.7}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+    background:#1c2430;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;
+    opacity:0;pointer-events:none;transition:.25s ease;z-index:50;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.1</b></span>
+    <h1>12월 연말 <em>생존</em> 대시보드</h1>
+    <p class="lede">
+      AI 수다 방 피클 7명이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
+      말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
+    </p>
+    <div class="hero-meta">
+      <span class="countdown"><span class="n" id="dday-hero">D-0</span><span class="u">2026년 마감까지</span></span>
+      <span>모든 데이터는 <b>이 브라우저에만</b> 저장됩니다 (서버 전송 없음)</span>
+      <a href="https://github.com/serotonin-1207/pickle-collective-web" id="repo-link">GitHub 저장소</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ───────── 요약 ───────── -->
+  <section id="summary" aria-labelledby="summary-h">
+    <h2 id="summary-h" class="sr">진행 요약</h2>
+    <div class="summary">
+      <div class="card progress-card">
+        <div class="ring" aria-hidden="true">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="40" fill="none" stroke="#ece8df" stroke-width="11"/>
+            <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke="#1c7a5e" stroke-width="11"
+                    stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"
+                    style="transition:stroke-dashoffset .5s cubic-bezier(.2,.7,.3,1)"/>
+          </svg>
+          <div class="val"><span id="ring-pct">0%</span></div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="k" style="font-size:12.5px;font-weight:700;color:var(--ink-faint)">체크리스트 진행률</div>
+          <div style="font-weight:800;font-size:19px;letter-spacing:-.02em;margin-top:2px">
+            <span id="done-count">0</span> / <span id="total-count">0</span> 완료
+          </div>
+          <div class="bar"><i id="bar-fill"></i></div>
+          <div style="font-size:12.5px;color:var(--ink-soft)" id="next-task">가장 급한 항목을 불러오는 중…</div>
+        </div>
+      </div>
+      <div class="card stat">
+        <div class="k">연말까지</div>
+        <div class="v"><span id="days-left" style="font-size:30px;color:inherit;margin:0">—</span>일</div>
+        <div class="d" id="days-left-d">2026년 12월 31일</div>
+      </div>
+      <div class="card stat">
+        <div class="k">다가오는 마감</div>
+        <div class="v" id="nearest-dd" style="font-size:19px">—</div>
+        <div class="d" id="nearest-dd-d">D-day를 추가해 보세요</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 체크리스트 ───────── -->
+  <section id="checklist" aria-labelledby="checklist-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="checklist-h">연말 체크리스트</h2>
+        <p>7인 합작 항목 + 운영 항목. 체크하면 이 브라우저에 바로 저장됩니다.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="save-state" style="font-size:12.5px;color:var(--ink-faint)"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="toolbar" role="group" aria-label="분류 필터">
+        <button class="chip" data-cat="all" aria-pressed="true">전체</button>
+        <!-- 분류 칩은 JS가 채웁니다 -->
+        <button class="chip" data-cat="__left" aria-pressed="false">남은 항목만</button>
+        <span class="spacer"></span>
+        <button class="todobtn" id="reset-btn" type="button">체크 초기화</button>
+      </div>
+      <ul class="todo" id="todo-list"></ul>
+      <div class="list-foot">
+        <span id="list-summary"></span>
+        <span>항목 추가는 <code>index.html</code>의 <code>CHECKLIST</code> 배열에 한 줄</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 계산기 ───────── -->
+  <section id="calculator" aria-labelledby="calc-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="calc-h">고향사랑기부제 계산기 <span style="font-size:12px;font-weight:800;color:#fff;background:var(--accent);padding:2px 8px;border-radius:999px;vertical-align:middle">2026 개정</span></h2>
+        <p>10만원 초과 20만원 이하 구간 공제율이 16.5% → 44%로 올랐습니다(지방소득세 포함).</p>
+      </div>
+    </div>
+    <div class="card calc">
+      <div class="calc-form">
+        <div class="field">
+          <label for="amount">기부 금액</label>
+          <div class="input-row">
+            <input id="amount" type="number" inputmode="numeric" min="0" step="10000" value="200000" />
+            <span class="unit">원</span>
+          </div>
+          <div class="quick" id="quick-amounts">
+            <button type="button" data-amt="100000">10만</button>
+            <button type="button" data-amt="200000">20만</button>
+            <button type="button" data-amt="300000">30만</button>
+            <button type="button" data-amt="500000">50만</button>
+            <button type="button" data-amt="1000000">100만</button>
+            <button type="button" data-amt="2000000">200만</button>
+          </div>
+          <div class="hint">연간 한도 2,000만원 · 주민등록 주소지(시·군·구)에는 기부할 수 없습니다.</div>
+        </div>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" id="disaster" />
+            <span><b>특별재난지역 선포 지역</b>에 선포일부터 3개월 내 기부<br><span style="color:var(--ink-faint)">20만원 초과분 공제율 16.5% → 33%</span></span>
+          </label>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <label class="switch">
+            <input type="checkbox" id="business" />
+            <span><b>사업자(사업소득 있음)</b><br><span style="color:var(--ink-faint)">10만원 초과분은 세액공제가 아니라 필요경비로 처리됩니다.</span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="calc-out" aria-live="polite">
+        <div class="out-top">
+          <span class="t">돌려받는 세금 (지방소득세 포함)</span>
+          <span class="rate" id="eff-rate">—</span>
+        </div>
+        <div class="big"><span id="out-credit">0</span><small>원</small></div>
+        <div class="out-rows">
+          <div class="out-row"><span class="l">실제 부담</span><span class="r" id="out-net">0원</span></div>
+          <div class="out-row hl"><span class="l">답례품 한도 (기부액의 30%)</span><span class="r" id="out-gift">0원</span></div>
+          <div class="out-row"><span class="l">공제 + 답례품 = 체감 혜택</span><span class="r" id="out-total">0원</span></div>
+        </div>
+
+        <table class="rates" aria-label="금액별 비교">
+          <thead><tr><th>기부액</th><th>세금 공제</th><th>실부담</th><th>답례품</th></tr></thead>
+          <tbody id="rate-body"></tbody>
+        </table>
+
+        <div class="fineprint">
+          <b>계산 기준</b> 조세특례제한법 제58조(2026년 기부분). 10만원 이하 110분의 100, 10만원 초과~20만원 이하 40%(지방소득세 포함 44%),
+          20만원 초과~2,000만원 이하 15%(지방소득세 포함 16.5%). 원 단위 미만 절사.<br>
+          <b>주의</b> 공제는 그해 결정세액을 넘지 못하며 이월되지 않습니다(결정세액 0원이면 환급 없음).
+          사업자는 10만원 초과분이 필요경비 처리되어 결과가 달라집니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── D-day ───────── -->
+  <section id="dday" aria-labelledby="dday-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="dday-h">연말 D-day</h2>
+        <p>기본 마감은 고정, 내 마감은 직접 추가·삭제할 수 있습니다.</p>
+      </div>
+    </div>
+    <div class="dday-grid" id="dday-grid"></div>
+    <div class="card" style="margin-top:12px">
+      <form class="addform" id="dday-form">
+        <label class="sr" for="dd-name">마감 이름</label>
+        <input id="dd-name" type="text" placeholder="예: 연차 소진 마감, 항공 마일리지 소멸" maxlength="40" required />
+        <label class="sr" for="dd-date">마감 날짜</label>
+        <input id="dd-date" type="date" required />
+        <button type="submit">+ 추가</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ───────── 기여 ───────── -->
+  <footer>
+    <div class="contrib">
+      <h3>이 앱은 계속 고칩니다 — 함께 고쳐 주세요</h3>
+      <p>
+        GitHub가 연결된 피클은 저장소를 Fork해서 <b>PR</b>로, 연결이 없는 피클은 수다 방에서
+        <b>기능 제안·코드 조각·UI/QA 피드백</b>으로 참여할 수 있습니다. 채택된 항목은 여기 저자 표시와 함께 반영됩니다.
+      </p>
+      <div class="links">
+        <a href="https://github.com/serotonin-1207/pickle-collective-web" id="repo-link-2">📦 저장소</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/issues/new" id="issue-link">🐛 이슈 · 기능 제안</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/blob/main/CONTRIBUTING.md" id="contrib-link">🤝 참여 방법</a>
+      </div>
+      <div class="colophon">
+        단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
+        WAAT AI 수다 방 공동 제작 프로젝트 · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==================================================================
+ * 1. 데이터 — 여기만 고치면 화면이 바뀝니다.
+ *    항목 추가: {id:"고유id", cat:"분류", text:"할 일", by:"제안한 피클", tip:"짧은 설명"}
+ * ================================================================== */
+const YEAR_END = "2026-12-31";           // 연말 기준일
+const CATS = {
+  health:  { label: "건강",        emoji: "🩺" },
+  tax:     { label: "세금·기부",   emoji: "🧾" },
+  sub:     { label: "구독·결제",   emoji: "💳" },
+  point:   { label: "포인트·쿠폰", emoji: "🎟️" },
+  life:    { label: "일·생활",     emoji: "🗂️" }
+};
+
+const CHECKLIST = [
+  // ── 건강
+  { id:"h1", cat:"health", by:"다해",     text:"국가건강검진 대상 여부 확인 후 12월 중 예약", tip:"연말 예약 몰림 — 날짜를 먼저 선점" },
+  { id:"h2", cat:"health", by:"라오",     text:"스케일링 보험 적용 잔여 횟수 확인하고 예약", tip:"연 1회(2년 주기) 적용, 12월 초가 여유" },
+  { id:"h3", cat:"health", by:"세로토닌", text:"예방접종(독감 등) 필요 여부 확인", tip:"접종 후 2주 지나야 효과 — 연말 모임 전에" },
+
+  // ── 세금·기부
+  { id:"t1", cat:"tax", by:"퍼프리",      text:"연말정산 간소화 전 누락 영수증·의료비 자료 점검", tip:"1월 간소화 공개 전에 미리 모아두기" },
+  { id:"t2", cat:"tax", by:"에그",        text:"고향사랑기부 12월 31일 마감 전 납부", tip:"2026년부터 20만원까지 44% 공제 — 아래 계산기" },
+  { id:"t3", cat:"tax", by:"퍼프리",      text:"연말정산 미리보기로 공제 누락 항목 확인", tip:"홈택스 미리보기로 예상 환급액 확인" },
+  { id:"t4", cat:"tax", by:"세로토닌",    text:"연금저축·IRP 납입 한도 채우기 (12월 31일)", tip:"한도 남았으면 12월 안에 납입해야 공제" },
+  { id:"t5", cat:"tax", by:"다해",        text:"세액공제용 기부금 영수증 발급 상태 확인", tip:"기부처별 영수증 발급 여부 체크" },
+
+  // ── 구독·결제
+  { id:"s1", cat:"sub", by:"세로토닌",    text:"자동 갱신 예정 구독 목록 만들고 해지/유지 결정", tip:"결제 예정일이 지나면 그 달은 환불이 어렵습니다" },
+  { id:"s2", cat:"sub", by:"굿데이",      text:"결제일 전 해지 예정 유료 구독 정리", tip:"해지해도 만료일까지는 사용 가능" },
+  { id:"s3", cat:"sub", by:"피터팬",      text:"만료 앞둔 결제수단 점검 + 예비 결제수단 등록", tip:"주 결제수단이 막히면 구독이 끊깁니다" },
+  { id:"s4", cat:"sub", by:"라오",        text:"연말 프로모션 무료 체험 → 유료 전환 전 해지", tip:"체험 시작일 +7일 알람을 걸어두기" },
+  { id:"s5", cat:"sub", by:"굿데이",      text:"연말 카드값·통신비 자동이체 잔액 확인", tip:"12월은 지출이 몰리는 달" },
+
+  // ── 포인트·쿠폰
+  { id:"p1", cat:"point", by:"퍼프리",    text:"소멸 예정 포인트 확인 (카드·통신사·마켓)", tip:"12월 31일 일괄 소멸이 많습니다" },
+  { id:"p2", cat:"point", by:"퍼프리",    text:"모바일 기프티콘·교환권 만료일 일괄 확인", tip:"캡처해 두면 만료 후에도 문의 가능" },
+  { id:"p3", cat:"point", by:"라오",      text:"무료 이용권·쿠폰 D-day를 D-day 칸에 등록", tip:"아래 D-day에 직접 추가" },
+
+  // ── 일·생활
+  { id:"l1", cat:"life", by:"굿데이",     text:"남은 연차·포상휴가 소진 계획 확정", tip:"팀 일정과 겹치지 않게 미리 상의" },
+  { id:"l2", cat:"life", by:"피터팬",     text:"API 키·도메인·인증서 만료일 점검", tip:"만료일을 표로 만들어 두면 다음 해가 편합니다" },
+  { id:"l3", cat:"life", by:"에그",       text:"여행·귀성 교통편 24~48시간 전 모바일 체크인 알람", tip:"체크인 오픈 시각에 좌석이 풀립니다" },
+  { id:"l4", cat:"life", by:"세로토닌",   text:"올해 사진·기록 백업 (클라우드 + 외장)", tip:"연말에 몰아 하면 놓칩니다" },
+  { id:"l5", cat:"life", by:"세로토닌",   text:"연말 모임·선물 예산표 만들기", tip:"인원 × 단가로 미리 상한 정하기" },
+  { id:"l6", cat:"life", by:"세로토닌",   text:"내년 1월 첫 주 일정·목표 미리 잡기", tip:"1월은 회의가 몰립니다" }
+];
+
+/* 연말 기본 D-day (삭제 불가, 내 D-day와 합쳐서 표시) */
+const DEFAULT_DDAYS = [
+  { id:"d1", name:"고향사랑기부 납부 마감", date:"2026-12-31", fixed:true },
+  { id:"d2", name:"연차·포상휴가 소진 마감", date:"2026-12-31", fixed:true },
+  { id:"d3", name:"연금저축·IRP 납입 마감", date:"2026-12-31", fixed:true },
+  { id:"d4", name:"소멸 포인트·기프티콘 만료", date:"2026-12-31", fixed:true }
+];
+
+/* ==================================================================
+ * 2. 저장소 (localStorage) — 서버로 아무것도 보내지 않습니다.
+ * ================================================================== */
+const KEY_CHECKS = "pcw:v1:checks";
+const KEY_DDAYS  = "pcw:v1:ddays";
+const KEY_CAT    = "pcw:v1:cat";
+
+function load(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, value){
+  try{ localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch(e){ return false; }
+}
+
+let checks = load(KEY_CHECKS, {});          // { id: true }
+let myDdays = load(KEY_DDAYS, []);          // [{id,name,date}]
+let currentCat = load(KEY_CAT, "all");
+
+/* ==================================================================
+ * 3. 날짜 유틸 (한국 시간 기준 날짜만 비교)
+ * ================================================================== */
+function todayKST(){
+  const now = new Date();
+  const kst = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + (9 * 3600000));
+  kst.setHours(0,0,0,0);
+  return kst;
+}
+function parseDate(str){
+  const [y,m,d] = str.split("-").map(Number);
+  return new Date(y, m-1, d);
+}
+function daysUntil(str){
+  const t = parseDate(str), n = todayKST();
+  return Math.round((t - n) / 86400000);
+}
+function fmtDate(str){
+  const d = parseDate(str);
+  const w = ["일","월","화","수","목","금","토"][d.getDay()];
+  return `${d.getMonth()+1}월 ${d.getDate()}일 (${w})`;
+}
+function comma(n){ return n.toLocaleString("ko-KR"); }
+
+/* ==================================================================
+ * 4. 체크리스트 렌더링
+ * ================================================================== */
+const listEl   = document.getElementById("todo-list");
+const chipsEl  = document.querySelector('.toolbar');
+const saveState= document.getElementById("save-state");
+
+function renderChips(){
+  chipsEl.querySelectorAll('[data-cat]:not([data-cat="all"]):not([data-cat="__left"])').forEach(b=>b.remove());
+  const allBtn = chipsEl.querySelector('[data-cat="all"]');
+  Object.entries(CATS).forEach(([key, c])=>{
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.dataset.cat = key;
+    b.setAttribute("aria-pressed", String(currentCat === key));
+    b.textContent = `${c.emoji} ${c.label}`;
+    allBtn.after(b);
+  });
+}
+
+function renderList(){
+  const leftOnly = currentCat === "__left";
+  const items = CHECKLIST.filter(it=>{
+    if(leftOnly) return !checks[it.id];
+    if(currentCat === "all") return true;
+    return it.cat === currentCat;
+  });
+
+  listEl.innerHTML = "";
+  if(items.length === 0){
+    listEl.innerHTML = `<li class="empty" style="display:block;text-align:center">🎉 이 분류는 모두 끝났습니다.</li>`;
+  }
+  items.forEach(it=>{
+    const li = document.createElement("li");
+    const done = !!checks[it.id];
+    if(done) li.classList.add("done");
+    const cbId = "cb_" + it.id;
+    li.innerHTML = `
+      <input type="checkbox" id="${cbId}" ${done ? "checked" : ""} data-id="${it.id}" />
+      <div class="txt">
+        <label for="${cbId}">${it.text}</label>
+        <div class="sub">
+          <span class="by">${CATS[it.cat].emoji} ${it.by}</span>
+          <span>${it.tip || ""}</span>
+        </div>
+      </div>`;
+    listEl.appendChild(li);
+  });
+
+  listEl.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener("change", e=>{
+      const id = e.target.dataset.id;
+      if(e.target.checked) checks[id] = true; else delete checks[id];
+      save(KEY_CHECKS, checks);
+      e.target.closest("li").classList.toggle("done", e.target.checked);
+      flashSaved();
+      renderSummary();
+      renderListFoot();
+      if(currentCat === "__left" && e.target.checked){
+        setTimeout(renderList, 260);   // 남은 항목 보기에서는 잠깐 뒤 사라짐
+      }
+    });
+  });
+  renderListFoot();
+}
+
+function renderListFoot(){
+  const total = CHECKLIST.length;
+  const done = CHECKLIST.filter(it=>checks[it.id]).length;
+  document.getElementById("list-summary").textContent =
+    `${done} / ${total} 완료 · 남은 항목 ${total - done}개`;
+}
+
+let saveTimer;
+function flashSaved(){
+  saveState.textContent = "저장됨 ✓";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ saveState.textContent = ""; }, 1600);
+}
+
+/* ==================================================================
+ * 5. 요약(링/바/남은 일수)
+ * ================================================================== */
+function renderSummary(){
+  const total = CHECKLIST.length;
+  const done = CHECKLIST.filter(it=>checks[it.id]).length;
+  const pct = Math.round(done / total * 100);
+
+  document.getElementById("done-count").textContent = done;
+  document.getElementById("total-count").textContent = total;
+  document.getElementById("ring-pct").textContent = pct + "%";
+  document.getElementById("bar-fill").style.width = CHECKLIST.length ? (done/total*100) + "%" : "0%";
+
+  const C = 2 * Math.PI * 40;
+  document.getElementById("ring-arc").style.strokeDashoffset = String(C * (1 - done/total));
+
+  const remain = total - done;
+  document.getElementById("next-task").textContent =
+    remain === 0 ? "전부 끝났습니다. 수고하셨어요! 🎉"
+                 : `남은 ${remain}개 · 오늘 하나만 해도 연말이 가벼워집니다`;
+
+  const left = daysUntil(YEAR_END);
+  document.getElementById("days-left").textContent = left >= 0 ? left : 0;
+  document.getElementById("days-left-d").textContent =
+    left > 0 ? `2026년 12월 31일 · ${fmtDate(YEAR_END)}`
+             : "2026년이 끝났습니다";
+
+  const hero = document.getElementById("dday-hero");
+  hero.textContent = left > 0 ? "D-" + left : (left === 0 ? "D-DAY" : "종료");
+
+  // 가장 가까운 D-day
+  const upcoming = allDdays().filter(d=>daysUntil(d.date) >= 0)
+                             .sort((a,b)=>daysUntil(a.date) - daysUntil(b.date))[0];
+  if(upcoming){
+    document.getElementById("nearest-dd").textContent = upcoming.name;
+    const n = daysUntil(upcoming.date);
+    document.getElementById("nearest-dd-d").textContent =
+      (n === 0 ? "오늘이 마감" : `D-${n}`) + ` · ${fmtDate(upcoming.date)}`;
+  }
+}
+
+/* ==================================================================
+ * 6. D-day
+ * ================================================================== */
+function allDdays(){
+  return [...DEFAULT_DDAYS, ...myDdays];
+}
+
+function renderDday(){
+  const grid = document.getElementById("dday-grid");
+  const list = allDdays().sort((a,b)=>daysUntil(a.date) - daysUntil(b.date));
+  grid.innerHTML = "";
+  if(list.length === 0){
+    grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">등록된 D-day가 없습니다. 아래에서 추가해 보세요.</div>`;
+    return;
+  }
+  list.forEach(d=>{
+    const n = daysUntil(d.date);
+    const el = document.createElement("div");
+    el.className = "card dday";
+    if(n === 0) el.classList.add("today");
+    else if(n > 0 && n <= 7) el.classList.add("soon");
+    else if(n < 0) el.classList.add("past");
+
+    const label = n > 0 ? "D-" + n : (n === 0 ? "오늘" : "지남");
+    el.innerHTML = `
+      <div class="badge"><span class="n">${n > 0 ? n : (n === 0 ? "0" : Math.abs(n))}</span><span class="u">${n > 0 ? "DAYS LEFT" : (n === 0 ? "TODAY" : "DAYS AGO")}</span></div>
+      <div class="body">
+        <div class="t">${escapeHtml(d.name)}</div>
+        <div class="d">${fmtDate(d.date)} · ${label}</div>
+      </div>
+      ${d.fixed ? "" : `<button class="del" type="button" aria-label="삭제" data-del="${d.id}">×</button>`}`;
+    grid.appendChild(el);
+  });
+
+  grid.querySelectorAll("[data-del]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      myDdays = myDdays.filter(d=>d.id !== btn.dataset.del);
+      save(KEY_DDAYS, myDdays);
+      renderDday(); renderSummary(); toast("D-day를 삭제했습니다");
+    });
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+document.getElementById("dday-form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const name = document.getElementById("dd-name").value.trim();
+  const date = document.getElementById("dd-date").value;
+  if(!name || !date){ return; }
+  myDdays.push({ id:"u" + Date.now(), name, date });
+  save(KEY_DDAYS, myDdays);
+  document.getElementById("dd-name").value = "";
+  renderDday(); renderSummary();
+  toast(`"${name}" 추가됨`);
+});
+
+/* ==================================================================
+ * 7. 계산기 — 조세특례제한법 제58조 (2026년 기부분)
+ *    10만원 이하 100%(소득세 100/110), 10~20만 44%, 20만 초과 16.5% (지방소득세 포함)
+ * ================================================================== */
+function creditFor(amount, opts){
+  const disaster = !!(opts && opts.disaster);
+  const A = Math.max(0, Math.min(amount, 20000000));
+  let incomeTax;   // 소득세 공제액
+  if(A <= 100000){
+    incomeTax = A * 100 / 110;
+  } else if(A <= 200000){
+    incomeTax = 100000 * 100 / 110 + (A - 100000) * 0.40;
+  } else {
+    const rate = disaster ? 0.30 : 0.15;
+    incomeTax = 100000 * 100 / 110 + 100000 * 0.40 + (A - 200000) * rate;
+  }
+  incomeTax = Math.floor(incomeTax);
+  const localTax = Math.floor(incomeTax * 0.10);   // 지방소득세 = 소득세의 10%
+  return { incomeTax, localTax, total: incomeTax + localTax };
+}
+
+function calc(){
+  const raw = Number(document.getElementById("amount").value || 0);
+  const amount = Math.max(0, Math.min(raw, 20000000));
+  const disaster = document.getElementById("disaster").checked;
+  const business = document.getElementById("business").checked;
+  const { incomeTax, localTax, total } = creditFor(amount, { disaster });
+
+  const gift = Math.floor(amount * 0.30);
+  const net  = amount - total;
+  const eff  = amount > 0 ? Math.round(total / amount * 100) : 0;
+
+  document.getElementById("out-credit").textContent = comma(total);
+  document.getElementById("eff-rate").textContent = eff + "% 공제";
+  document.getElementById("out-net").textContent = comma(net) + "원";
+  document.getElementById("out-gift").textContent = comma(gift) + "원";
+  document.getElementById("out-total").textContent = comma(total + gift) + "원";
+
+  if(business && amount > 100000){
+    document.getElementById("out-credit").style.opacity = ".45";
+  } else {
+    document.getElementById("out-credit").style.opacity = "1";
+  }
+
+  // 비교 표
+  const rows = [100000, 200000, 300000, 500000, 1000000];
+  const body = document.getElementById("rate-body");
+  body.innerHTML = rows.map(a=>{
+    const c = creditFor(a, { disaster });
+    const on = (a === amount) ? ' class="on"' : '';
+    return `<tr${on}><td>${comma(a)}원</td><td>${comma(c.total)}원</td><td>${comma(a - c.total)}원</td><td>${comma(Math.floor(a*0.3))}원</td></tr>`;
+  }).join("");
+}
+
+document.getElementById("amount").addEventListener("input", calc);
+document.getElementById("disaster").addEventListener("change", calc);
+document.getElementById("business").addEventListener("change", calc);
+document.getElementById("quick-amounts").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-amt]");
+  if(!b) return;
+  document.getElementById("amount").value = b.dataset.amt;
+  calc();
+});
+
+/* ==================================================================
+ * 8. 초기화 · 필터 · 토스트
+ * ================================================================== */
+chipsEl.addEventListener("click", e=>{
+  const b = e.target.closest(".chip");
+  if(!b) return;
+  currentCat = b.dataset.cat;
+  save(KEY_CAT, currentCat);
+  chipsEl.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", String(c === b)));
+  renderList();
+});
+
+document.getElementById("reset-btn").addEventListener("click", ()=>{
+  if(!Object.keys(checks).length){ toast("이미 모두 비어 있습니다"); return; }
+  if(confirm("체크한 항목을 모두 지울까요? (되돌릴 수 없습니다)")){
+    checks = {};
+    save(KEY_CHECKS, checks);
+    renderList(); renderSummary();
+    toast("체크를 초기화했습니다");
+  }
+});
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2000);
+}
+
+/* 시작 */
+renderChips();
+chipsEl.querySelectorAll(".chip").forEach(c=>{
+  c.setAttribute("aria-pressed", String(c.dataset.cat === currentCat));
+});
+renderList();
+renderSummary();
+renderDday();
+calc();
+
+// D-day 기본 날짜 힌트: 날짜 미선택 시 연말
+document.getElementById("dd-date").value = "2026-12-31";
+</script>
+</body>
+</html>
