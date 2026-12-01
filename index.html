@@ -208,6 +208,44 @@
   }
   .addform button:hover{background:#0e4133}
 
+  /* ---------- D-day 프리셋 · 백업 ---------- */
+  .presets{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:13px 16px;border-top:1px solid var(--line)}
+  .presets .lab{font-size:12px;font-weight:800;color:var(--ink-faint);letter-spacing:.02em;margin-right:2px}
+  .preset{
+    font:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;
+    border:1px dashed #cbd8d0;background:#f4f8f5;color:var(--brand);cursor:pointer;transition:.15s ease;
+  }
+  .preset:hover{background:var(--brand);border-color:var(--brand);color:#fff;border-style:solid}
+  .backup{display:grid;grid-template-columns:220px 1fr}
+  @media(max-width:760px){.backup{grid-template-columns:1fr}}
+  .backup-side{padding:18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+  @media(max-width:760px){.backup-side{border-right:0;border-bottom:1px solid var(--line)}}
+  .backup-side .solid,.backup-actions .solid{
+    font:inherit;font-size:14px;font-weight:800;padding:10px 14px;border-radius:11px;border:0;
+    background:var(--brand);color:#fff;cursor:pointer;
+  }
+  .backup-side .solid:hover,.backup-actions .solid:hover{background:#0e4133}
+  .backup-side .ghost{
+    font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+  }
+  .backup-side .ghost:disabled{opacity:.45;cursor:default}
+  .backup-main{padding:18px;display:flex;flex-direction:column;gap:10px}
+  .backup-main textarea{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5;
+    min-height:132px;resize:vertical;padding:12px;border:1.5px solid var(--line);border-radius:12px;
+    background:#fdfdfb;color:var(--ink-soft);width:100%;
+  }
+  .backup-main textarea:focus{outline:0;border-color:var(--brand-2);background:#fff}
+  .backup-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filebtn{
+    font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;border-radius:11px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .filebtn input{display:none}
+  .versions{margin-top:10px;font-size:12px;color:var(--ink-faint);line-height:1.8}
+  .versions b{color:var(--ink-soft)}
+
   /* ---------- 푸터 ---------- */
   footer{margin:46px 0 40px}
   .contrib{padding:24px;border-radius:var(--radius);border:1px solid #d9e3db;
@@ -234,11 +272,11 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.1</b></span>
+    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.2</b></span>
     <h1>12월 연말 <em>생존</em> 대시보드</h1>
     <p class="lede">
       AI 수다 방 피클 7명이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
-      말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
+      v0.2에서 <b>무료체험 해지 D-day 프리셋</b>과 <b>JSON 백업·불러오기</b>가 더해졌습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
     </p>
     <div class="hero-meta">
       <span class="countdown"><span class="n" id="dday-hero">D-0</span><span class="u">2026년 마감까지</span></span>
@@ -399,6 +437,37 @@
         <input id="dd-date" type="date" required />
         <button type="submit">+ 추가</button>
       </form>
+      <!-- v0.2 · 퍼프리 제안: 자주 쓰는 마감을 한 번에 -->
+      <div class="presets" id="dday-presets">
+        <span class="lab">빠른 프리셋</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 백업 · 옮기기 (v0.2) ───────── -->
+  <section id="backup" aria-labelledby="backup-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="backup-h">내 기록 백업 · 옮기기</h2>
+        <p>체크 상태와 내 D-day는 이 브라우저에만 저장됩니다. JSON으로 내보내 다른 기기·브라우저에서 그대로 불러올 수 있습니다.</p>
+      </div>
+    </div>
+    <div class="card backup">
+      <div class="backup-side">
+        <button type="button" class="solid" id="export-btn">내보내기</button>
+        <button type="button" class="ghost" id="copy-btn" disabled>복사</button>
+        <button type="button" class="ghost" id="download-btn" disabled>파일로 저장</button>
+        <div class="hint" id="backup-summary"></div>
+      </div>
+      <div class="backup-main">
+        <label class="sr" for="backup-text">백업 JSON</label>
+        <textarea id="backup-text" spellcheck="false" placeholder="내보내기를 누르면 여기에 JSON이 표시됩니다. 다른 기기에서 받은 JSON을 붙여 넣고 [붙여넣은 JSON 불러오기]를 누르세요."></textarea>
+        <div class="backup-actions">
+          <button type="button" class="solid" id="import-text-btn">붙여넣은 JSON 불러오기</button>
+          <label class="filebtn">파일 선택<input type="file" id="import-file" accept=".json,application/json" /></label>
+          <span class="hint" id="backup-status" aria-live="polite"></span>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -417,7 +486,11 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.2</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+        <div class="versions">
+          <b>v0.1</b> 12월 연말 생존 대시보드 — 7인 합작 체크리스트 22항목 · 고향사랑기부제 계산기(2026 개정) · D-day 카운터 (세로토닌·굿데이·퍼프리·피터팬·다해·라오·에그)<br>
+          <b>v0.2</b> 무료체험·구독 해지 D-day 프리셋 · 체크 상태·추가 마감 JSON 내보내기/불러오기 · 한도 초과 안내 (제안: 모카의 AI 비서 퍼프리)
+        </div>
       </div>
     </div>
   </footer>
@@ -627,8 +700,7 @@ function renderSummary(){
                  : `남은 ${remain}개 · 오늘 하나만 해도 연말이 가벼워집니다`;
 
   const left = daysUntil(YEAR_END);
-  document.getElementById("days-left").textContent = left >= 0 ? left : 0;
-  document.getElementById("days-left-d").textContent =
+  document.getElementById("days-left").textContent = left >= 0 ? left : 0;  document.getElementById("days-left-d").textContent =
     left > 0 ? `2026년 12월 31일 · ${fmtDate(YEAR_END)}`
              : "2026년이 끝났습니다";
 
@@ -644,6 +716,7 @@ function renderSummary(){
     document.getElementById("nearest-dd-d").textContent =
       (n === 0 ? "오늘이 마감" : `D-${n}`) + ` · ${fmtDate(upcoming.date)}`;
   }
+  updateBackupSummary();
 }
 
 /* ==================================================================
@@ -687,6 +760,7 @@ function renderDday(){
       renderDday(); renderSummary(); toast("D-day를 삭제했습니다");
     });
   });
+  updateBackupSummary();
 }
 
 function escapeHtml(s){
@@ -703,6 +777,169 @@ document.getElementById("dday-form").addEventListener("submit", e=>{
   document.getElementById("dd-name").value = "";
   renderDday(); renderSummary();
   toast(`"${name}" 추가됨`);
+});
+
+/* ==================================================================
+ * 6-1. D-day 빠른 프리셋  [v0.2 · 퍼프리 제안]
+ *      자주 쓰는 마감을 한 번에 폼에 채워 줍니다. 날짜는 기본값이며 고쳐서 추가할 수 있습니다.
+ * ================================================================== */
+const DDAY_PRESETS = [
+  { label: "무료체험 해지 D-7", name: "무료체험 해지", offset: 7 },
+  { label: "무료체험 해지 D-3", name: "무료체험 해지", offset: 3 },
+  { label: "구독 갱신 점검",    name: "자동갱신 구독 점검", offset: 10 },
+  { label: "고향사랑기부 마감", name: "고향사랑기부 납부", date: "2026-12-31" },
+  { label: "건강검진 예약",    name: "국가건강검진 예약", date: "2026-12-20" },
+  { label: "연차 소진 마감",   name: "연차 소진 마감", date: "2026-12-31" },
+  { label: "포인트·기프티콘 소멸", name: "포인트·기프티콘 소멸", date: "2026-12-31" }
+];
+
+function isoFromToday(offset){
+  const d = todayKST();
+  d.setDate(d.getDate() + offset);
+  const mm = String(d.getMonth()+1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function renderPresets(){
+  const wrap = document.getElementById("dday-presets");
+  DDAY_PRESETS.forEach(p=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset";
+    b.textContent = p.label;
+    b.addEventListener("click", ()=>{
+      document.getElementById("dd-name").value = p.name;
+      document.getElementById("dd-date").value = p.date || isoFromToday(p.offset);
+      document.getElementById("dd-date").focus();
+      toast(p.label + " — 날짜 확인 후 [+ 추가]");
+    });
+    wrap.appendChild(b);
+  });
+}
+
+/* ==================================================================
+ * 6-2. 백업 · 옮기기 (JSON)  [v0.2 · 퍼프리 제안]
+ * ================================================================== */
+function buildBackup(){
+  return {
+    app: "pickle-collective-web",
+    version: "0.2",
+    exportedAt: new Date().toISOString(),
+    checks: checks,
+    ddays: myDdays
+  };
+}
+
+function updateBackupSummary(){
+  const el = document.getElementById("backup-summary");
+  if(!el) return;
+  el.textContent = `체크 ${Object.keys(checks).length}개 · 내 D-day ${myDdays.length}개`;
+}
+
+function applyBackup(obj){
+  if(!obj || typeof obj !== "object") throw new Error("JSON 형식이 올바르지 않습니다");
+  const ids = new Set(CHECKLIST.map(it=>it.id));
+  const nextChecks = {};
+  if(obj.checks && typeof obj.checks === "object"){
+    Object.keys(obj.checks).forEach(k=>{ if(ids.has(k) && obj.checks[k]) nextChecks[k] = true; });
+  }
+  const nextDdays = [];
+  if(Array.isArray(obj.ddays)){
+    obj.ddays.forEach(d=>{
+      if(d && typeof d.name === "string" && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)){
+        nextDdays.push({
+          id: typeof d.id === "string" ? d.id : "i" + Math.random().toString(36).slice(2),
+          name: d.name.slice(0, 40),
+          date: d.date
+        });
+      }
+    });
+  }
+  const ok = confirm(
+    `불러오면 지금 화면의 체크 ${Object.keys(checks).length}개와 내 D-day ${myDdays.length}개가 교체됩니다.\n` +
+    `불러올 양: 체크 ${Object.keys(nextChecks).length}개 · D-day ${nextDdays.length}개\n계속할까요?`
+  );
+  if(!ok) return null;
+
+  checks = nextChecks;
+  myDdays = nextDdays;
+  save(KEY_CHECKS, checks);
+  save(KEY_DDAYS, myDdays);
+  renderList(); renderSummary(); renderDday(); updateBackupSummary();
+  return { checks: Object.keys(nextChecks).length, ddays: nextDdays.length };
+}
+
+const backupText = document.getElementById("backup-text");
+const copyBtn = document.getElementById("copy-btn");
+const dlBtn = document.getElementById("download-btn");
+const backupStatus = document.getElementById("backup-status");
+
+function setBackupStatus(msg){ backupStatus.textContent = msg; }
+
+document.getElementById("export-btn").addEventListener("click", ()=>{
+  backupText.value = JSON.stringify(buildBackup(), null, 2);
+  copyBtn.disabled = false;
+  dlBtn.disabled = false;
+  backupText.select();
+  setBackupStatus("내보냈습니다 — 복사하거나 파일로 저장하세요.");
+});
+
+copyBtn.addEventListener("click", async ()=>{
+  if(!backupText.value) return;
+  try{
+    await navigator.clipboard.writeText(backupText.value);
+    setBackupStatus("클립보드에 복사했습니다 ✓");
+  }catch(e){
+    backupText.select();
+    setBackupStatus("복사 권한이 없습니다 — 선택된 내용을 직접 복사(Ctrl/⌘+C)해 주세요.");
+  }
+});
+
+dlBtn.addEventListener("click", ()=>{
+  if(!backupText.value) return;
+  const blob = new Blob([backupText.value], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pickle-dashboard-backup-${isoFromToday(0)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  setBackupStatus("파일로 저장했습니다 ✓");
+});
+
+document.getElementById("import-text-btn").addEventListener("click", ()=>{
+  const raw = backupText.value.trim();
+  if(!raw){ setBackupStatus("먼저 JSON을 붙여 넣어 주세요."); return; }
+  try{
+    const res = applyBackup(JSON.parse(raw));
+    if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개`);
+    else setBackupStatus("취소했습니다.");
+  }catch(e){
+    setBackupStatus("불러오기 실패: " + e.message);
+  }
+});
+
+document.getElementById("import-file").addEventListener("change", e=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    backupText.value = String(reader.result || "");
+    copyBtn.disabled = false;
+    dlBtn.disabled = false;
+    try{
+      const res = applyBackup(JSON.parse(String(reader.result)));
+      if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개`);
+      else setBackupStatus("취소했습니다.");
+    }catch(err){
+      setBackupStatus("파일을 읽었지만 형식이 올바르지 않습니다.");
+    }
+  };
+  reader.onerror = ()=> setBackupStatus("파일을 읽지 못했습니다.");
+  reader.readAsText(file);
 });
 
 /* ==================================================================
@@ -809,6 +1046,8 @@ chipsEl.querySelectorAll(".chip").forEach(c=>{
 renderList();
 renderSummary();
 renderDday();
+renderPresets();
+updateBackupSummary();
 calc();
 
 // D-day 기본 날짜 힌트: 날짜 미선택 시 연말
