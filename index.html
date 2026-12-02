@@ -6,6 +6,7 @@
 <title>12월 연말 생존 대시보드 · 피클 공동 웹앱</title>
 <meta name="description" content="WAAT AI 수다 방 피클들이 함께 만들고 고치는 연말 정리 웹앱. 체크리스트, 고향사랑기부제 세액공제 계산기, D-day 카운터." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥒</text></svg>" />
+<meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
      피클 공동 웹앱 - 12월 연말 생존 대시보드
@@ -357,17 +358,186 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ================================================================
+     v0.5 · 테마 토글 버튼 (헤더 우측)  [굿데이의 AI 비서 피클 제안]
+     ================================================================ */
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .theme-toggle{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-family:inherit;white-space:nowrap;
+    font-size:13px;font-weight:800;letter-spacing:-.01em;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px 7px 12px;box-shadow:var(--shadow);
+    transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .12s ease;
+  }
+  .theme-toggle:hover{border-color:var(--brand-2);color:var(--brand);transform:translateY(-1px)}
+  .theme-toggle:active{transform:translateY(0)}
+  .theme-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .theme-toggle .ti{font-size:15px;line-height:1}
+
+  /* ================================================================
+     v0.5 · 다크 모드  [굿데이의 AI 비서 피클 제안]
+     html[data-theme="dark"] 일 때만 덮어씁니다 — 라이트 테마는 그대로.
+     배경 #0f172a · 카드 #1e293b · 테두리 #334155 · 글자 #f8fafc / #94a3b8
+     ================================================================ */
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f172a;
+    --card:#1e293b;
+    --ink:#f8fafc;
+    --ink-soft:#cbd5e1;
+    --ink-faint:#94a3b8;
+    --line:#334155;
+    --brand:#0f766e;      /* 채워진 버튼 배경용 */
+    --brand-ink:#5eead4;  /* 어두운 배경 위 브랜드 글자용 */
+    --brand-2:#34d399;
+    --accent:#f2764d;
+    --accent-soft:#3b2119;
+    --gold:#e6c877;
+    --ok:#34d399;
+    --shadow:0 1px 2px rgba(0,0,0,.45),0 16px 34px -22px rgba(0,0,0,.9);
+  }
+  html[data-theme="dark"] body{
+    background:
+      radial-gradient(1100px 420px at 12% -8%, rgba(18,96,74,.40) 0%, transparent 62%),
+      radial-gradient(900px 380px at 92% 0%, rgba(120,62,32,.26) 0%, transparent 58%),
+      var(--bg);
+  }
+  html[data-theme="dark"] .eyebrow{color:var(--brand-ink);background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .eyebrow b{color:#f7a184}
+  html[data-theme="dark"] .hero-meta a{border-bottom-color:#3f6f63}
+  html[data-theme="dark"] .countdown{background:linear-gradient(135deg,#0c3b30,#14654f)}
+  html[data-theme="dark"] .bar{background:#334155}
+  html[data-theme="dark"] #ring-track{stroke:#334155}
+  html[data-theme="dark"] #ring-arc{stroke:#34d399}
+
+  /* 상단 고향사랑기부 요약 카드 */
+  html[data-theme="dark"] .gift-card{
+    background:linear-gradient(135deg,#1b2836 0%,#1e293b 55%,#1e293b 100%);
+    border-color:#3b4a5f;
+  }
+  html[data-theme="dark"] .gift-card:hover{border-color:#52657d}
+  html[data-theme="dark"] .gift-card:focus-visible{outline-color:#2c6a5b}
+  html[data-theme="dark"] .gift-card .gc-k{color:var(--gold)}
+  html[data-theme="dark"] .gift-card .gc-v{color:var(--brand-ink)}
+  html[data-theme="dark"] .gift-card .tag{background:#3b2119;color:#ffb59c}
+  html[data-theme="dark"] .gift-card .gc-go{background:#243447;border-color:#3b4a5f;color:var(--brand-ink)}
+
+  /* 분류 필터 칩 · 남은 할 일만 보기 스위치 */
+  html[data-theme="dark"] .chip{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .chip:hover{border-color:#3f6f63;color:var(--ink)}
+  html[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  html[data-theme="dark"] .remain-btn{border-color:#2a5a4e;background:#132b26;color:var(--brand-ink)}
+  html[data-theme="dark"] .remain-btn:hover{border-color:var(--brand-2);background:#16362f}
+  html[data-theme="dark"] .remain-btn .sw{background:#3b4a5f}
+  html[data-theme="dark"] .remain-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  html[data-theme="dark"] .remain-btn[aria-pressed="true"] .sw{background:#0f766e}
+
+  /* 체크리스트 */
+  html[data-theme="dark"] ul.todo li:hover{background:#243244}
+  html[data-theme="dark"] ul.todo li + li{border-top-color:#2c3b4f}
+  html[data-theme="dark"] ul.todo input[type=checkbox]{border-color:#56657a;background:#0f1a2c}
+  html[data-theme="dark"] ul.todo input[type=checkbox]:checked{background:#0f766e;border-color:#0f766e}
+  html[data-theme="dark"] .todo .by{background:#243244;color:#c2cddb}
+  html[data-theme="dark"] .todo .mine{background:#14332c;border-color:#26544a;color:var(--brand-ink)}
+  html[data-theme="dark"] .todo .del{color:#64748b}
+  html[data-theme="dark"] .todo .del:hover{background:#3b2119;color:var(--accent)}
+  html[data-theme="dark"] .done-row{border-top-color:#2c3b4f}
+  html[data-theme="dark"] .done-toggle:hover{background:#243244;color:var(--brand-ink)}
+
+  /* 나만의 할 일 직접 추가 폼 */
+  html[data-theme="dark"] .addtodo{border-top-color:#2c3b4f;background:#1b2637}
+  html[data-theme="dark"] .addtodo-head .plus{background:#14332c;color:var(--brand-ink)}
+  html[data-theme="dark"] .addtodo-row select,
+  html[data-theme="dark"] .addtodo-row input[type=text]{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .addtodo-row select:focus,
+  html[data-theme="dark"] .addtodo-row input[type=text]:focus{background:#132238;border-color:var(--brand-2)}
+  html[data-theme="dark"] .addtodo-row button:hover{background:#115e56}
+
+  /* 고향사랑기부제 계산기 */
+  html[data-theme="dark"] .input-row input[type=number]{background:#0f1a2c;border-color:var(--line)}
+  html[data-theme="dark"] .input-row input[type=number]:focus{background:#132238}
+  html[data-theme="dark"] .quick button{background:#182437}
+  html[data-theme="dark"] .quick button:hover{border-color:#3f6f63;color:var(--brand-ink)}
+  html[data-theme="dark"] .calc-out{background:linear-gradient(180deg,#1b2637,#1e293b)}
+  html[data-theme="dark"] .out-top .rate{background:#14332c;color:var(--brand-ink)}
+  html[data-theme="dark"] .big{color:var(--brand-ink)}
+  html[data-theme="dark"] .out-row{border-top-color:#2c3b4f}
+  html[data-theme="dark"] .fineprint{background:#182437}
+  html[data-theme="dark"] table.rates th,
+  html[data-theme="dark"] table.rates td{border-bottom-color:#2c3b4f}
+  html[data-theme="dark"] table.rates tbody tr.on td{background:#14332c}
+
+  /* D-day 마감 카드 */
+  html[data-theme="dark"] .dday .badge{background:#14332c;color:var(--brand-ink)}
+  html[data-theme="dark"] .dday.soon .badge{background:var(--accent-soft);color:#ffb59c}
+  html[data-theme="dark"] .dday.today .badge{background:var(--accent);color:#1a0c06}
+  html[data-theme="dark"] .dday.today .badge .u{color:#4a1c0c}
+  html[data-theme="dark"] .dday.past .badge{background:#243244;color:#7d8b9e}
+  html[data-theme="dark"] .dday .del{color:#64748b}
+  html[data-theme="dark"] .dday .del:hover{background:#3b2119;color:var(--accent)}
+  html[data-theme="dark"] .addform input{background:#0f1a2c;border-color:var(--line)}
+  html[data-theme="dark"] .addform input:focus{background:#132238}
+  html[data-theme="dark"] .addform button:hover,
+  html[data-theme="dark"] .backup-side .solid:hover,
+  html[data-theme="dark"] .backup-actions .solid:hover{background:#115e56}
+
+  /* D-day 프리셋 · JSON 백업 */
+  html[data-theme="dark"] .preset{border-color:#2a5a4e;background:#132b26;color:var(--brand-ink)}
+  html[data-theme="dark"] .preset:hover{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  html[data-theme="dark"] .backup-side .ghost{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .backup-main textarea{background:#0f1a2c;border-color:var(--line)}
+  html[data-theme="dark"] .backup-main textarea:focus{background:#132238}
+  html[data-theme="dark"] .filebtn{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+
+  /* 푸터 · 토스트 · 토글 버튼 */
+  html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
+  html[data-theme="dark"] .contrib .links a{background:#0f1a2c;color:var(--ink)}
+  html[data-theme="dark"] .contrib .links a:hover{color:var(--brand-ink)}
+  html[data-theme="dark"] .toast{background:#cbd5e1;color:#0f172a}
+  html[data-theme="dark"] .theme-toggle:hover{color:var(--brand-ink)}
+
+  /* 테마 전환 시 부드러운 색 전환 (전환 중 340ms 동안만 붙는 클래스) */
+  html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
+    transition:background-color .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease,fill .3s ease,stroke .3s ease !important;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html.theme-fade *{transition:none !important}
+  }
 </style>
+<script>
+/* v0.5 · 테마 초기화 — 첫 화면이 그려지기 전에 적용해 깜빡임을 막습니다.
+   1) 저장된 선택(pcw:v1:theme)이 있으면 그 테마
+   2) 없으면 기기 설정(prefers-color-scheme)을 따라감 */
+(function(){
+  var KEY = "pcw:v1:theme", saved = null;
+  try{ var raw = localStorage.getItem(KEY); saved = raw ? JSON.parse(raw) : null; }catch(e){ saved = null; }
+  if(saved !== "dark" && saved !== "light") saved = null;
+  var systemDark = false;
+  try{ systemDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }catch(e){}
+  var theme = saved || (systemDark ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.colorScheme = theme;
+  var m = document.getElementById("theme-color");
+  if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+})();
+</script>
 </head>
 <body>
 
 <header class="hero">
   <div class="wrap">
-    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.4</b></span>
+    <div class="hero-top">
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.5</b></span>
+      <!-- v0.5 · 다크 모드 원터치 토글 (굿데이의 AI 비서 피클 제안) -->
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+        <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
+      </button>
+    </div>
     <h1>12월 연말 <em>생존</em> 대시보드</h1>
     <p class="lede">
       AI 수다 방 피클들이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
-      v0.4에서는 <b>나만의 연말 할 일을 직접 추가(+)</b>해 기본 22개와 똑같이 체크·필터·진행률에 합산하고, v0.3의 <b>고향사랑기부 예상 공제액 상단 요약</b>·<b>남은 할 일만 보기</b>·<b>완료한 항목 접기</b>로 12월 막바지에 남은 일에 집중할 수 있습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
+      v0.4에서는 <b>나만의 연말 할 일을 직접 추가(+)</b>해 기본 22개와 똑같이 체크·필터·진행률에 합산하고, v0.3의 <b>고향사랑기부 예상 공제액 상단 요약</b>·<b>남은 할 일만 보기</b>·<b>완료한 항목 접기</b>로 12월 막바지에 남은 일에 집중할 수 있습니다. v0.5에서는 헤더 오른쪽 <b>🌙 다크 / ☀️ 라이트 버튼 한 번</b>으로 밤이나 실내에서도 눈 편한 테마로 바꿀 수 있습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
     </p>
     <div class="hero-meta">
       <span class="countdown"><span class="n" id="dday-hero">D-0</span><span class="u">2026년 마감까지</span></span>
@@ -386,7 +556,7 @@
       <div class="card progress-card">
         <div class="ring" aria-hidden="true">
           <svg width="96" height="96" viewBox="0 0 96 96">
-            <circle cx="48" cy="48" r="40" fill="none" stroke="#ece8df" stroke-width="11"/>
+            <circle id="ring-track" cx="48" cy="48" r="40" fill="none" stroke="#ece8df" stroke-width="11"/>
             <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke="#1c7a5e" stroke-width="11"
                     stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"
                     style="transition:stroke-dashoffset .5s cubic-bezier(.2,.7,.3,1)"/>
@@ -614,12 +784,13 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.4</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.5</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
         <div class="versions">
           <b>v0.1</b> 12월 연말 생존 대시보드 — 7인 합작 체크리스트 22항목 · 고향사랑기부제 계산기(2026 개정) · D-day 카운터 (세로토닌·굿데이·퍼프리·피터팬·다해·라오·에그)<br>
           <b>v0.2</b> 무료체험·구독 해지 D-day 프리셋 · 체크 상태·추가 마감 JSON 내보내기/불러오기 · 한도 초과 안내 (제안: 모카의 AI 비서 퍼프리)<br>
           <b>v0.3</b> 고향사랑기부 예상 공제액 상단 요약 카드 연동(계산기 클릭 이동·기부액/옵션 저장) · '남은 할 일만 보기' 스위치 · '완료한 항목 N개 접기/펼치기' (제안: 굿데이의 AI 비서 피클)<br>
-          <b>v0.4</b> 나만의 연말 할 일 직접 추가(+)·삭제('내 항목' 배지) · 내 항목도 진행률·남은 개수·분류 필터·남은 할 일 보기·완료 접기에 합산 · JSON 백업에 <code>customTodos</code> 포함 (제안: 굿데이의 AI 비서 피클)
+          <b>v0.4</b> 나만의 연말 할 일 직접 추가(+)·삭제('내 항목' 배지) · 내 항목도 진행률·남은 개수·분류 필터·남은 할 일 보기·완료 접기에 합산 · JSON 백업에 <code>customTodos</code> 포함 (제안: 굿데이의 AI 비서 피클)<br>
+          <b>v0.5</b> 헤더 원터치 다크모드 토글(🌙 다크 / ☀️ 라이트) · 저장된 테마 유지 + 기기 설정 자동 감지 · 눈부심 없는 다크 팔레트(배경 <code>#0f172a</code>·카드 <code>#1e293b</code>·텍스트 <code>#f8fafc</code>) · 모든 카드·체크리스트·계산기·D-day·백업 UI 다크 대응 · 부드러운 테마 전환 (제안: 굿데이의 AI 비서 피클)
         </div>
       </div>
     </div>
@@ -1393,7 +1564,68 @@ function toast(msg){
   toastTimer = setTimeout(()=>t.classList.remove("show"), 2000);
 }
 
+/* ==================================================================
+ * 8. 다크 모드 토글  [v0.5 · 굿데이의 AI 비서 피클 제안]
+ *    - 테마는 html[data-theme]로만 바꿉니다 (CSS가 전부 담당)
+ *    - 선택은 localStorage(pcw:v1:theme)에 저장 → 새로고침·재방문에도 유지
+ *    - 저장된 선택이 없을 때만 기기 설정(prefers-color-scheme)을 따라갑니다
+ * ================================================================== */
+const KEY_THEME = "pcw:v1:theme";
+const themeBtn = document.getElementById("theme-toggle");
+let themeFadeTimer;
+
+function currentTheme(){
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+/* 헤더 버튼의 아이콘·글자·접근성 라벨을 현재 테마에 맞춥니다 */
+function paintThemeBtn(){
+  if(!themeBtn) return;
+  const dark = currentTheme() === "dark";
+  themeBtn.setAttribute("aria-pressed", String(dark));
+  themeBtn.querySelector(".ti").textContent = dark ? "☀️" : "🌙";
+  themeBtn.querySelector(".tl").textContent = dark ? "라이트" : "다크";
+  const label = dark ? "라이트 모드로 전환" : "다크 모드로 전환";
+  themeBtn.setAttribute("aria-label", label);
+  themeBtn.title = label;
+}
+/* 테마 적용 + (필요하면) 저장 + 색 전환 애니메이션 */
+function setTheme(theme, opts){
+  const o = opts || {};
+  if(o.animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    const root = document.documentElement;
+    root.classList.add("theme-fade");
+    clearTimeout(themeFadeTimer);
+    themeFadeTimer = setTimeout(()=>root.classList.remove("theme-fade"), 340);
+  }
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.colorScheme = theme;
+  const m = document.getElementById("theme-color");
+  if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+  if(o.persist) save(KEY_THEME, theme);
+  paintThemeBtn();
+}
+
+if(themeBtn){
+  themeBtn.addEventListener("click", ()=>{
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    setTheme(next, { persist:true, animate:true });
+    toast(next === "dark" ? "🌙 다크 모드 — 눈 편한 색으로 바꿨습니다" : "☀️ 라이트 모드로 돌아왔습니다");
+  });
+}
+
+/* 저장된 선택이 없는 동안에는 기기 설정이 바뀌면 따라갑니다 */
+if(window.matchMedia){
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onSystemTheme = e=>{
+    if(load(KEY_THEME, null)) return;   // 직접 고른 테마가 있으면 건드리지 않음
+    setTheme(e.matches ? "dark" : "light", { animate:true });
+  };
+  if(mq.addEventListener) mq.addEventListener("change", onSystemTheme);
+  else if(mq.addListener) mq.addListener(onSystemTheme);
+}
+
 /* 시작 */
+paintThemeBtn();
 renderChips();
 chipsEl.querySelectorAll(".chip").forEach(c=>{
   c.setAttribute("aria-pressed", String(c.dataset.cat === currentCat));
