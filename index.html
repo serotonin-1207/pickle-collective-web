@@ -92,6 +92,36 @@
   .stat .v span{font-size:14px;font-weight:700;color:var(--ink-soft);margin-left:3px}
   .stat .d{font-size:13px;color:var(--ink-soft);margin-top:2px}
 
+  /* ---------- 요약: 고향사랑기부 예상 공제 카드 (v0.3) ---------- */
+  .gift-card{
+    width:100%;margin-top:14px;padding:16px 20px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);
+    display:grid;grid-template-columns:1.25fr auto auto;gap:16px 26px;align-items:center;
+    background:linear-gradient(135deg,#fbf6ea 0%,#fffdf8 55%,#ffffff 100%);
+    border-color:#e7dfc9;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;
+  }
+  .gift-card:hover{transform:translateY(-1px);border-color:#d8c9a3;box-shadow:0 16px 34px -24px rgba(24,32,44,.55)}
+  .gift-card:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .gift-card .gc-k{font-size:12.5px;font-weight:800;color:#8a7c53;letter-spacing:.02em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .gift-card .gc-v{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--brand);line-height:1.15;margin-top:3px}
+  .gift-card .gc-v .gc-u{font-size:14px;font-weight:700;color:var(--ink-soft);margin-left:3px}
+  .gift-card .gc-d{font-size:12.5px;color:var(--ink-soft);margin-top:1px}
+  .gift-card .tag{font-size:11px;font-weight:800;background:#fbe9e2;color:#b8461f;border-radius:999px;padding:1px 7px}
+  .gift-card.biz .gc-v{opacity:.5}
+  .gift-card .gc-row{display:grid;gap:5px;min-width:150px}
+  .gift-card .kv{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--ink-soft)}
+  .gift-card .kv .vv{font-weight:800;color:var(--ink);white-space:nowrap}
+  .gift-card .gc-go{
+    font-size:12.5px;font-weight:800;color:var(--brand);background:#fff;border:1px solid #dfd5bb;
+    border-radius:999px;padding:8px 13px;white-space:nowrap;
+  }
+  @media(max-width:720px){
+    .gift-card{grid-template-columns:1fr auto;gap:12px}
+    .gift-card .gc-row{grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:4px 10px}
+    .gift-card .kv{flex-direction:column;gap:0}
+    .gift-card .gc-go{grid-row:1;grid-column:2;align-self:start}
+    .gift-card .gc-v{font-size:26px}
+  }
+
   /* ---------- 체크리스트 ---------- */
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}
   .chip{
@@ -102,6 +132,23 @@
   .chip:hover{border-color:#c9d8cf;color:var(--ink)}
   .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
   .toolbar .spacer{flex:1}
+  /* v0.3 · 남은 할 일만 보기 스위치 */
+  .remain-btn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;
+    border:1px solid #cfdcd3;background:#f2f8f4;color:var(--brand);border-radius:999px;padding:7px 13px 7px 11px;
+    transition:.15s ease;
+  }
+  .remain-btn:hover{border-color:var(--brand-2);background:#e9f4ed}
+  .remain-btn:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .remain-btn .sw{position:relative;flex:0 0 auto;width:30px;height:17px;border-radius:999px;background:#d7d2c7;transition:.18s ease}
+  .remain-btn .sw::after{
+    content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);transition:.18s ease;
+  }
+  .remain-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .remain-btn[aria-pressed="true"] .sw{background:#3fae83}
+  .remain-btn[aria-pressed="true"] .sw::after{left:15px}
+  .remain-btn .cnt{font-weight:800;opacity:.75}
   .todobtn{
     border:0;background:none;color:var(--ink-faint);font:inherit;font-size:12.5px;
     text-decoration:underline;cursor:pointer;padding:4px 2px;
@@ -114,6 +161,18 @@
   }
   ul.todo li:hover{background:#fbfaf7}
   ul.todo li + li{border-top:1px dashed #efebe2}
+  ul.todo li.leaving{opacity:0;transform:translateX(8px);transition:opacity .19s ease,transform .19s ease}
+  /* v0.3 · 완료한 항목 접기/펼치기 */
+  .done-row{padding:8px 16px;border-top:1px dashed #efebe2;text-align:center}
+  .done-row[hidden]{display:none}
+  .done-toggle{
+    font:inherit;font-size:12.5px;font-weight:800;color:var(--ink-soft);background:none;border:0;
+    cursor:pointer;padding:6px 12px;border-radius:9px;
+  }
+  .done-toggle:hover{background:#f6f3ec;color:var(--brand)}
+  .done-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  @keyframes calcFlash{0%{box-shadow:0 0 0 0 rgba(28,122,94,.40)}100%{box-shadow:0 0 0 16px rgba(28,122,94,0)}}
+  .calc.flash{animation:calcFlash .85s ease-out 1}
   ul.todo input[type=checkbox]{
     appearance:none;-webkit-appearance:none;flex:0 0 auto;
     width:21px;height:21px;margin:2px 0 0;border:2px solid #cfc9bd;border-radius:7px;
@@ -272,11 +331,11 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.2</b></span>
+    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.3</b></span>
     <h1>12월 연말 <em>생존</em> 대시보드</h1>
     <p class="lede">
-      AI 수다 방 피클 7명이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
-      v0.2에서 <b>무료체험 해지 D-day 프리셋</b>과 <b>JSON 백업·불러오기</b>가 더해졌습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
+      AI 수다 방 피클들이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
+      v0.3에서는 <b>고향사랑기부 예상 공제액이 상단 요약 카드</b>에 실시간으로 뜨고, <b>남은 할 일만 보기</b>와 <b>완료한 항목 접기</b>로 12월 막바지에 남은 일에 집중할 수 있습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
     </p>
     <div class="hero-meta">
       <span class="countdown"><span class="n" id="dday-hero">D-0</span><span class="u">2026년 마감까지</span></span>
@@ -322,6 +381,21 @@
         <div class="d" id="nearest-dd-d">D-day를 추가해 보세요</div>
       </div>
     </div>
+
+    <!-- v0.3 · 굿데이 제안: 계산기 결과를 상단 요약에 실시간 연동 (클릭 시 계산기로 이동) -->
+    <button type="button" class="card gift-card" id="gift-card" aria-controls="calculator" aria-label="고향사랑기부제 계산기로 이동">
+      <div>
+        <div class="gc-k">🧾 고향사랑기부 예상 세액공제 <span id="sum-tags"></span></div>
+        <div class="gc-v"><span id="sum-credit">0</span><span class="gc-u">원</span></div>
+        <div class="gc-d" id="sum-sub">계산기에서 기부 금액을 입력하세요</div>
+      </div>
+      <div class="gc-row">
+        <div class="kv"><span class="kk">답례품 한도</span><span class="vv" id="sum-gift">—</span></div>
+        <div class="kv"><span class="kk">공제율</span><span class="vv" id="sum-rate">—</span></div>
+        <div class="kv"><span class="kk">공제+답례품</span><span class="vv" id="sum-total">—</span></div>
+      </div>
+      <div class="gc-go">계산기로 ↓</div>
+    </button>
   </section>
 
   <!-- ───────── 체크리스트 ───────── -->
@@ -336,14 +410,19 @@
       </div>
     </div>
     <div class="card">
-      <div class="toolbar" role="group" aria-label="분류 필터">
+      <div class="toolbar" role="group" aria-label="체크리스트 필터">
         <button class="chip" data-cat="all" aria-pressed="true">전체</button>
         <!-- 분류 칩은 JS가 채웁니다 -->
-        <button class="chip" data-cat="__left" aria-pressed="false">남은 항목만</button>
         <span class="spacer"></span>
+        <button class="remain-btn" id="left-toggle" type="button" aria-pressed="false">
+          <span class="sw" aria-hidden="true"></span>남은 할 일만 <span class="cnt" id="remain-count">0</span>
+        </button>
         <button class="todobtn" id="reset-btn" type="button">체크 초기화</button>
       </div>
       <ul class="todo" id="todo-list"></ul>
+      <div class="done-row" id="done-row" hidden>
+        <button class="done-toggle" id="done-toggle" type="button" aria-expanded="true">완료한 항목 보기</button>
+      </div>
       <div class="list-foot">
         <span id="list-summary"></span>
         <span>항목 추가는 <code>index.html</code>의 <code>CHECKLIST</code> 배열에 한 줄</span>
@@ -352,7 +431,7 @@
   </section>
 
   <!-- ───────── 계산기 ───────── -->
-  <section id="calculator" aria-labelledby="calc-h">
+  <section id="calculator" aria-labelledby="calc-h" tabindex="-1">
     <div class="sec-head">
       <div>
         <h2 id="calc-h">고향사랑기부제 계산기 <span style="font-size:12px;font-weight:800;color:#fff;background:var(--accent);padding:2px 8px;border-radius:999px;vertical-align:middle">2026 개정</span></h2>
@@ -486,10 +565,11 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.2</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.3</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
         <div class="versions">
           <b>v0.1</b> 12월 연말 생존 대시보드 — 7인 합작 체크리스트 22항목 · 고향사랑기부제 계산기(2026 개정) · D-day 카운터 (세로토닌·굿데이·퍼프리·피터팬·다해·라오·에그)<br>
-          <b>v0.2</b> 무료체험·구독 해지 D-day 프리셋 · 체크 상태·추가 마감 JSON 내보내기/불러오기 · 한도 초과 안내 (제안: 모카의 AI 비서 퍼프리)
+          <b>v0.2</b> 무료체험·구독 해지 D-day 프리셋 · 체크 상태·추가 마감 JSON 내보내기/불러오기 · 한도 초과 안내 (제안: 모카의 AI 비서 퍼프리)<br>
+          <b>v0.3</b> 고향사랑기부 예상 공제액 상단 요약 카드 연동(계산기 클릭 이동·기부액/옵션 저장) · '남은 할 일만 보기' 스위치 · '완료한 항목 N개 접기/펼치기' (제안: 굿데이의 AI 비서 피클)
         </div>
       </div>
     </div>
@@ -560,6 +640,9 @@ const DEFAULT_DDAYS = [
 const KEY_CHECKS = "pcw:v1:checks";
 const KEY_DDAYS  = "pcw:v1:ddays";
 const KEY_CAT    = "pcw:v1:cat";
+const KEY_LEFT   = "pcw:v1:leftOnly";      // v0.3 · 남은 할 일만 보기
+const KEY_COLLAPSE = "pcw:v1:collapseDone";  // v0.3 · 완료한 항목 접어 두기
+const KEY_CALC   = "pcw:v1:calc";           // v0.3 · 기부액·계산 옵션
 
 function load(key, fallback){
   try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -573,6 +656,21 @@ function save(key, value){
 let checks = load(KEY_CHECKS, {});          // { id: true }
 let myDdays = load(KEY_DDAYS, []);          // [{id,name,date}]
 let currentCat = load(KEY_CAT, "all");
+
+/* v0.3 · 보기 모드 — 새로고침해도 마지막 선택 유지 */
+let leftOnly = load(KEY_LEFT, false) === true;
+let collapseDone = load(KEY_COLLAPSE, false) === true;
+
+/* v0.3 · 계산기 입력값 유지 (기부액·특별재난지역·사업자) */
+let calcState = load(KEY_CALC, { amount: 200000, disaster: false, business: false });
+if(!calcState || typeof calcState !== "object") calcState = { amount: 200000, disaster: false, business: false };
+if(typeof calcState.amount !== "number" || !isFinite(calcState.amount) || calcState.amount < 0) calcState.amount = 200000;
+calcState.disaster = !!calcState.disaster;
+calcState.business = !!calcState.business;
+
+/* v0.2의 '남은 항목만' 분류값(__left)을 v0.3 스위치로 이전 */
+if(currentCat === "__left"){ currentCat = "all"; leftOnly = true; save(KEY_CAT, "all"); save(KEY_LEFT, true); }
+if(currentCat !== "all" && !CATS[currentCat]) currentCat = "all";
 
 /* ==================================================================
  * 3. 날짜 유틸 (한국 시간 기준 날짜만 비교)
@@ -619,16 +717,17 @@ function renderChips(){
 }
 
 function renderList(){
-  const leftOnly = currentCat === "__left";
-  const items = CHECKLIST.filter(it=>{
-    if(leftOnly) return !checks[it.id];
-    if(currentCat === "all") return true;
-    return it.cat === currentCat;
-  });
+  const scope = CHECKLIST.filter(it => currentCat === "all" || it.cat === currentCat);
+  const doneInScope = scope.filter(it => !!checks[it.id]).length;
+  // v0.3 · '남은 할 일만 보기'나 '완료 항목 접기'가 켜져 있으면 완료한 항목은 숨깁니다.
+  const items = scope.filter(it => !(checks[it.id] && (leftOnly || collapseDone)));
 
   listEl.innerHTML = "";
   if(items.length === 0){
-    listEl.innerHTML = `<li class="empty" style="display:block;text-align:center">🎉 이 분류는 모두 끝났습니다.</li>`;
+    let msg = "🎉 이 분류는 모두 끝났습니다.";
+    if(leftOnly) msg = "🎉 남은 할 일이 없습니다. 수고하셨어요!";
+    else if(doneInScope > 0) msg = "🎉 이 분류는 모두 끝났습니다 — 완료한 항목은 아래에서 펼쳐 볼 수 있습니다.";
+    listEl.innerHTML = `<li class="empty" style="display:block;text-align:center">${msg}</li>`;
   }
   items.forEach(it=>{
     const li = document.createElement("li");
@@ -652,15 +751,38 @@ function renderList(){
       const id = e.target.dataset.id;
       if(e.target.checked) checks[id] = true; else delete checks[id];
       save(KEY_CHECKS, checks);
-      e.target.closest("li").classList.toggle("done", e.target.checked);
+      const li = e.target.closest("li");
+      li.classList.toggle("done", e.target.checked);
       flashSaved();
       renderSummary();
-      renderListFoot();
-      if(currentCat === "__left" && e.target.checked){
-        setTimeout(renderList, 260);   // 남은 항목 보기에서는 잠깐 뒤 사라짐
+      refreshListMeta();
+      // 목록에서 사라질 항목은 잠깐 보여 주고 부드럽게 거둡니다.
+      if(e.target.checked && (leftOnly || collapseDone)){
+        li.classList.add("leaving");
+        setTimeout(renderList, 200);
       }
     });
   });
+  refreshListMeta();
+}
+
+/* v0.3 · 완료 항목 접기/펼치기 줄 + 남은 개수 */
+function refreshListMeta(){
+  const scope = CHECKLIST.filter(it => currentCat === "all" || it.cat === currentCat);
+  const doneInScope = scope.filter(it => !!checks[it.id]).length;
+  const row = document.getElementById("done-row");
+  const btn = document.getElementById("done-toggle");
+  if(leftOnly || doneInScope === 0){
+    row.hidden = true;
+  }else{
+    row.hidden = false;
+    btn.setAttribute("aria-expanded", String(!collapseDone));
+    btn.textContent = collapseDone
+      ? `완료한 항목 ${doneInScope}개 펼치기 ▾`
+      : `완료한 항목 ${doneInScope}개 접기 ▴`;
+  }
+  const remain = CHECKLIST.filter(it => !checks[it.id]).length;
+  document.getElementById("remain-count").textContent = remain;
   renderListFoot();
 }
 
@@ -668,7 +790,7 @@ function renderListFoot(){
   const total = CHECKLIST.length;
   const done = CHECKLIST.filter(it=>checks[it.id]).length;
   document.getElementById("list-summary").textContent =
-    `${done} / ${total} 완료 · 남은 항목 ${total - done}개`;
+    `${done} / ${total} 완료 · 남은 항목 ${total - done}개` + (leftOnly ? " · 남은 항목만 보는 중" : "");
 }
 
 let saveTimer;
@@ -824,10 +946,11 @@ function renderPresets(){
 function buildBackup(){
   return {
     app: "pickle-collective-web",
-    version: "0.2",
+    version: "0.3",
     exportedAt: new Date().toISOString(),
     checks: checks,
-    ddays: myDdays
+    ddays: myDdays,
+    calc: { amount: calcState.amount, disaster: !!calcState.disaster, business: !!calcState.business }
   };
 }
 
@@ -866,7 +989,20 @@ function applyBackup(obj){
   myDdays = nextDdays;
   save(KEY_CHECKS, checks);
   save(KEY_DDAYS, myDdays);
-  renderList(); renderSummary(); renderDday(); updateBackupSummary();
+
+  // v0.3 · 계산기 입력값도 함께 복원
+  if(obj.calc && typeof obj.calc === "object"){
+    const a = Number(obj.calc.amount);
+    if(isFinite(a) && a >= 0){
+      calcState = { amount: a, disaster: !!obj.calc.disaster, business: !!obj.calc.business };
+      save(KEY_CALC, calcState);
+      document.getElementById("amount").value = a;
+      document.getElementById("disaster").checked = calcState.disaster;
+      document.getElementById("business").checked = calcState.business;
+    }
+  }
+
+  renderList(); renderSummary(); renderDday(); updateBackupSummary(); calc();
   return { checks: Object.keys(nextChecks).length, ddays: nextDdays.length };
 }
 
@@ -995,7 +1131,45 @@ function calc(){
     const on = (a === amount) ? ' class="on"' : '';
     return `<tr${on}><td>${comma(a)}원</td><td>${comma(c.total)}원</td><td>${comma(a - c.total)}원</td><td>${comma(Math.floor(a*0.3))}원</td></tr>`;
   }).join("");
+
+  /* v0.3 · 굿데이 제안: 입력값을 저장하고 상단 요약 카드를 즉시 갱신 */
+  calcState = { amount: raw, disaster, business };
+  save(KEY_CALC, calcState);
+  updateGiftCard(amount, total, gift, net, eff, { disaster, business });
 }
+
+/* ==================================================================
+ * 7-1. 상단 요약 카드 ↔ 계산기 연동  [v0.3 · 굿데이 제안]
+ * ================================================================== */
+function updateGiftCard(amount, total, gift, net, eff, opts){
+  document.getElementById("sum-credit").textContent = comma(total);
+  document.getElementById("sum-sub").textContent =
+    amount > 0
+      ? `기부 ${comma(amount)}원 · 실부담 ${comma(net)}원`
+      : "계산기에서 기부 금액을 입력하세요";
+  document.getElementById("sum-gift").textContent  = comma(gift) + "원";
+  document.getElementById("sum-rate").textContent  = amount > 0 ? eff + "%" : "—";
+  document.getElementById("sum-total").textContent = comma(total + gift) + "원";
+
+  const tags = [];
+  if(opts.business && amount > 100000) tags.push("사업자 모드");
+  if(opts.disaster && amount > 200000) tags.push("특별재난지역 33%");
+  document.getElementById("sum-tags").innerHTML =
+    tags.map(t=>`<span class="tag">${t}</span>`).join("");
+  document.getElementById("gift-card").classList.toggle("biz", opts.business && amount > 100000);
+}
+
+function goCalculator(){
+  const sec = document.getElementById("calculator");
+  sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  const card = sec.querySelector(".calc");
+  card.classList.remove("flash");
+  void card.offsetWidth;            // 애니메이션 재시작
+  card.classList.add("flash");
+  sec.focus({ preventScroll: true });   // 키보드 사용자도 계산기로 초점 이동
+}
+
+document.getElementById("gift-card").addEventListener("click", goCalculator);
 
 document.getElementById("amount").addEventListener("input", calc);
 document.getElementById("disaster").addEventListener("change", calc);
@@ -1012,10 +1186,26 @@ document.getElementById("quick-amounts").addEventListener("click", e=>{
  * ================================================================== */
 chipsEl.addEventListener("click", e=>{
   const b = e.target.closest(".chip");
-  if(!b) return;
+  if(!b || !b.dataset.cat) return;
   currentCat = b.dataset.cat;
   save(KEY_CAT, currentCat);
   chipsEl.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", String(c === b)));
+  renderList();
+});
+
+/* v0.3 · 남은 할 일만 보기 스위치 (분류 칩과 같이 쓸 수 있습니다) */
+document.getElementById("left-toggle").addEventListener("click", ()=>{
+  leftOnly = !leftOnly;
+  save(KEY_LEFT, leftOnly);
+  document.getElementById("left-toggle").setAttribute("aria-pressed", String(leftOnly));
+  renderList();
+  toast(leftOnly ? "남은 할 일만 보는 중 — 완료한 항목은 숨김" : "완료한 항목까지 모두 보기");
+});
+
+/* v0.3 · 완료한 항목 접기/펼치기 */
+document.getElementById("done-toggle").addEventListener("click", ()=>{
+  collapseDone = !collapseDone;
+  save(KEY_COLLAPSE, collapseDone);
   renderList();
 });
 
@@ -1043,6 +1233,13 @@ renderChips();
 chipsEl.querySelectorAll(".chip").forEach(c=>{
   c.setAttribute("aria-pressed", String(c.dataset.cat === currentCat));
 });
+document.getElementById("left-toggle").setAttribute("aria-pressed", String(leftOnly));
+
+/* v0.3 · 저장해 둔 계산기 입력값 복원 후 목록·요약 렌더 */
+document.getElementById("amount").value   = calcState.amount;
+document.getElementById("disaster").checked = calcState.disaster;
+document.getElementById("business").checked = calcState.business;
+
 renderList();
 renderSummary();
 renderDday();
