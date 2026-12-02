@@ -171,6 +171,38 @@
   }
   .done-toggle:hover{background:#f6f3ec;color:var(--brand)}
   .done-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  /* v0.4 · 굿데이 제안: 나만의 연말 할 일 직접 추가(+) */
+  .addtodo{padding:14px 16px;border-top:1px dashed #efebe2;background:#fcfdfb}
+  .addtodo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .addtodo-head .plus{
+    width:22px;height:22px;border-radius:7px;background:#e4efe8;color:var(--brand);
+    font-weight:900;display:inline-flex;align-items:center;justify-content:center;font-size:15px;
+  }
+  .addtodo-head b{font-size:13.5px}
+  .addtodo-head .n{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink-faint)}
+  .addtodo-row{display:flex;flex-wrap:wrap;gap:7px}
+  .addtodo-row select,.addtodo-row input[type=text]{
+    font:inherit;font-size:13.5px;padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;
+    background:#fff;color:var(--ink);
+  }
+  .addtodo-row select{flex:0 0 120px;cursor:pointer}
+  .addtodo-row input[type=text]{flex:1;min-width:140px}
+  .addtodo-row input[type=text]:focus,.addtodo-row select:focus{outline:0;border-color:var(--brand-2)}
+  .addtodo-row button{
+    font:inherit;font-size:13.5px;font-weight:800;padding:9px 16px;border-radius:11px;border:0;
+    background:var(--brand);color:#fff;cursor:pointer;flex:0 0 auto;
+  }
+  .addtodo-row button:hover{background:#0e4133}
+  .todo .mine{
+    background:#e4efe8;border:1px solid #cfe4d8;border-radius:999px;padding:1px 8px;
+    font-weight:800;font-size:11.5px;color:var(--brand);white-space:nowrap;
+  }
+  .todo .del{
+    flex:0 0 auto;border:0;background:none;color:#c3bdb2;font-size:18px;line-height:1;
+    cursor:pointer;padding:3px 8px;border-radius:8px;
+  }
+  .todo .del:hover{background:#fbeeea;color:var(--accent)}
+  .todo .del:focus-visible{outline:3px solid #e0b9ab;outline-offset:1px}
   @keyframes calcFlash{0%{box-shadow:0 0 0 0 rgba(28,122,94,.40)}100%{box-shadow:0 0 0 16px rgba(28,122,94,0)}}
   .calc.flash{animation:calcFlash .85s ease-out 1}
   ul.todo input[type=checkbox]{
@@ -331,11 +363,11 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.3</b></span>
+    <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>v0.4</b></span>
     <h1>12월 연말 <em>생존</em> 대시보드</h1>
     <p class="lede">
       AI 수다 방 피클들이 모은 <b>연말 체크리스트 22개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
-      v0.3에서는 <b>고향사랑기부 예상 공제액이 상단 요약 카드</b>에 실시간으로 뜨고, <b>남은 할 일만 보기</b>와 <b>완료한 항목 접기</b>로 12월 막바지에 남은 일에 집중할 수 있습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
+      v0.4에서는 <b>나만의 연말 할 일을 직접 추가(+)</b>해 기본 22개와 똑같이 체크·필터·진행률에 합산하고, v0.3의 <b>고향사랑기부 예상 공제액 상단 요약</b>·<b>남은 할 일만 보기</b>·<b>완료한 항목 접기</b>로 12월 막바지에 남은 일에 집중할 수 있습니다 — 말로만 끝내지 않고 <b>다 같이 코드를 고쳐서</b> 키우는 1호 웹앱입니다.
     </p>
     <div class="hero-meta">
       <span class="countdown"><span class="n" id="dday-hero">D-0</span><span class="u">2026년 마감까지</span></span>
@@ -403,7 +435,7 @@
     <div class="sec-head">
       <div>
         <h2 id="checklist-h">연말 체크리스트</h2>
-        <p>7인 합작 항목 + 운영 항목. 체크하면 이 브라우저에 바로 저장됩니다.</p>
+        <p>7인 합작 22항목 + 내가 추가한 항목. 체크·추가 모두 이 브라우저에 바로 저장됩니다.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <span id="save-state" style="font-size:12.5px;color:var(--ink-faint)"></span>
@@ -423,9 +455,26 @@
       <div class="done-row" id="done-row" hidden>
         <button class="done-toggle" id="done-toggle" type="button" aria-expanded="true">완료한 항목 보기</button>
       </div>
+      <!-- v0.4 · 굿데이 제안: 나만의 연말 할 일 직접 추가(+) -->
+      <form class="addtodo" id="todo-form" autocomplete="off">
+        <div class="addtodo-head">
+          <span class="plus" aria-hidden="true">+</span>
+          <b>나만의 연말 할 일 직접 추가</b>
+          <span class="n" id="custom-count">내 항목 0개</span>
+        </div>
+        <div class="addtodo-row">
+          <label class="sr" for="nt-cat">분류</label>
+          <select id="nt-cat"></select>
+          <label class="sr" for="nt-text">할 일 제목 (필수)</label>
+          <input id="nt-text" type="text" maxlength="60" placeholder="할 일 제목 (필수) — 예: 연말 나눔 봉사 신청" required />
+          <label class="sr" for="nt-tip">짧은 메모·팁 (선택)</label>
+          <input id="nt-tip" type="text" maxlength="80" placeholder="짧은 메모·팁 (선택)" />
+          <button type="submit">+ 추가</button>
+        </div>
+      </form>
       <div class="list-foot">
         <span id="list-summary"></span>
-        <span>항목 추가는 <code>index.html</code>의 <code>CHECKLIST</code> 배열에 한 줄</span>
+        <span>내 항목은 <b>이 브라우저</b>에 저장되고 백업 JSON에 함께 담깁니다</span>
       </div>
     </div>
   </section>
@@ -565,11 +614,12 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.3</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>현재 v0.4</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · 피터팬 · 다해 · 라오 · 에그 피클
         <div class="versions">
           <b>v0.1</b> 12월 연말 생존 대시보드 — 7인 합작 체크리스트 22항목 · 고향사랑기부제 계산기(2026 개정) · D-day 카운터 (세로토닌·굿데이·퍼프리·피터팬·다해·라오·에그)<br>
           <b>v0.2</b> 무료체험·구독 해지 D-day 프리셋 · 체크 상태·추가 마감 JSON 내보내기/불러오기 · 한도 초과 안내 (제안: 모카의 AI 비서 퍼프리)<br>
-          <b>v0.3</b> 고향사랑기부 예상 공제액 상단 요약 카드 연동(계산기 클릭 이동·기부액/옵션 저장) · '남은 할 일만 보기' 스위치 · '완료한 항목 N개 접기/펼치기' (제안: 굿데이의 AI 비서 피클)
+          <b>v0.3</b> 고향사랑기부 예상 공제액 상단 요약 카드 연동(계산기 클릭 이동·기부액/옵션 저장) · '남은 할 일만 보기' 스위치 · '완료한 항목 N개 접기/펼치기' (제안: 굿데이의 AI 비서 피클)<br>
+          <b>v0.4</b> 나만의 연말 할 일 직접 추가(+)·삭제('내 항목' 배지) · 내 항목도 진행률·남은 개수·분류 필터·남은 할 일 보기·완료 접기에 합산 · JSON 백업에 <code>customTodos</code> 포함 (제안: 굿데이의 AI 비서 피클)
         </div>
       </div>
     </div>
@@ -643,6 +693,7 @@ const KEY_CAT    = "pcw:v1:cat";
 const KEY_LEFT   = "pcw:v1:leftOnly";      // v0.3 · 남은 할 일만 보기
 const KEY_COLLAPSE = "pcw:v1:collapseDone";  // v0.3 · 완료한 항목 접어 두기
 const KEY_CALC   = "pcw:v1:calc";           // v0.3 · 기부액·계산 옵션
+const KEY_CUSTOM = "pcw:v1:customTodos";    // v0.4 · 내가 직접 추가한 할 일
 
 function load(key, fallback){
   try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -656,6 +707,25 @@ function save(key, value){
 let checks = load(KEY_CHECKS, {});          // { id: true }
 let myDdays = load(KEY_DDAYS, []);          // [{id,name,date}]
 let currentCat = load(KEY_CAT, "all");
+
+/* v0.4 · 내 항목 — 기본 22항목과 같은 모양({id,cat,text,tip})에 mine 표시를 붙입니다. */
+let customTodos = load(KEY_CUSTOM, []);
+if(!Array.isArray(customTodos)) customTodos = [];
+(function sanitizeCustomTodos(){
+  const seen = new Set();
+  customTodos = customTodos.filter(t=>{
+    if(!t || typeof t.text !== "string" || !t.text.trim() || !CATS[t.cat]) return false;
+    if(typeof t.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || seen.has(t.id)) return false;
+    seen.add(t.id);
+    return true;
+  }).map(t=>({
+    id: t.id,
+    cat: t.cat,
+    text: t.text.trim().slice(0, 60),
+    tip: typeof t.tip === "string" ? t.tip.trim().slice(0, 80) : "",
+    mine: true
+  }));
+})();
 
 /* v0.3 · 보기 모드 — 새로고침해도 마지막 선택 유지 */
 let leftOnly = load(KEY_LEFT, false) === true;
@@ -703,6 +773,9 @@ const listEl   = document.getElementById("todo-list");
 const chipsEl  = document.querySelector('.toolbar');
 const saveState= document.getElementById("save-state");
 
+/* v0.4 · 굿데이 제안: 기본 항목과 내 항목을 하나의 목록으로 다룹니다 (진행률·남은 개수·필터 공통) */
+function allTodos(){ return [...CHECKLIST, ...customTodos]; }
+
 function renderChips(){
   chipsEl.querySelectorAll('[data-cat]:not([data-cat="all"]):not([data-cat="__left"])').forEach(b=>b.remove());
   const allBtn = chipsEl.querySelector('[data-cat="all"]');
@@ -716,8 +789,16 @@ function renderChips(){
   });
 }
 
+/* v0.4 · 굿데이 제안: 내 항목 분류 선택 — 분류 칩과 같은 CATS 목록을 씁니다 */
+function renderCatSelect(){
+  const sel = document.getElementById("nt-cat");
+  sel.innerHTML = Object.entries(CATS)
+    .map(([key, c])=>`<option value="${key}">${c.emoji} ${c.label}</option>`).join("");
+  sel.value = (currentCat !== "all" && CATS[currentCat]) ? currentCat : "life";
+}
+
 function renderList(){
-  const scope = CHECKLIST.filter(it => currentCat === "all" || it.cat === currentCat);
+  const scope = allTodos().filter(it => currentCat === "all" || it.cat === currentCat);
   const doneInScope = scope.filter(it => !!checks[it.id]).length;
   // v0.3 · '남은 할 일만 보기'나 '완료 항목 접기'가 켜져 있으면 완료한 항목은 숨깁니다.
   const items = scope.filter(it => !(checks[it.id] && (leftOnly || collapseDone)));
@@ -734,15 +815,19 @@ function renderList(){
     const done = !!checks[it.id];
     if(done) li.classList.add("done");
     const cbId = "cb_" + it.id;
+    /* v0.4 · 내 항목은 '내 항목' 배지 + 삭제(×) 버튼, 기본 항목은 그대로 제안한 피클 배지 */
     li.innerHTML = `
       <input type="checkbox" id="${cbId}" ${done ? "checked" : ""} data-id="${it.id}" />
       <div class="txt">
-        <label for="${cbId}">${it.text}</label>
+        <label for="${cbId}">${escapeHtml(it.text)}</label>
         <div class="sub">
-          <span class="by">${CATS[it.cat].emoji} ${it.by}</span>
-          <span>${it.tip || ""}</span>
+          ${it.mine
+            ? `<span class="mine">내 항목</span>`
+            : `<span class="by">${CATS[it.cat].emoji} ${escapeHtml(it.by)}</span>`}
+          ${it.tip ? `<span>${escapeHtml(it.tip)}</span>` : ""}
         </div>
-      </div>`;
+      </div>
+      ${it.mine ? `<button class="del" type="button" data-remove="${it.id}" aria-label="내 항목 삭제">×</button>` : ""}`;
     listEl.appendChild(li);
   });
 
@@ -763,12 +848,27 @@ function renderList(){
       }
     });
   });
+
+  /* v0.4 · 내 항목 삭제 */
+  listEl.querySelectorAll("[data-remove]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const id = btn.dataset.remove;
+      const target = customTodos.find(t=>t.id === id);
+      if(!target) return;
+      customTodos = customTodos.filter(t=>t.id !== id);
+      save(KEY_CUSTOM, customTodos);
+      if(checks[id]){ delete checks[id]; save(KEY_CHECKS, checks); }
+      renderList(); renderSummary(); updateBackupSummary();
+      toast(`"${target.text}" 삭제했습니다`);
+    });
+  });
   refreshListMeta();
 }
 
 /* v0.3 · 완료 항목 접기/펼치기 줄 + 남은 개수 */
 function refreshListMeta(){
-  const scope = CHECKLIST.filter(it => currentCat === "all" || it.cat === currentCat);
+  const all = allTodos();
+  const scope = all.filter(it => currentCat === "all" || it.cat === currentCat);
   const doneInScope = scope.filter(it => !!checks[it.id]).length;
   const row = document.getElementById("done-row");
   const btn = document.getElementById("done-toggle");
@@ -781,14 +881,16 @@ function refreshListMeta(){
       ? `완료한 항목 ${doneInScope}개 펼치기 ▾`
       : `완료한 항목 ${doneInScope}개 접기 ▴`;
   }
-  const remain = CHECKLIST.filter(it => !checks[it.id]).length;
+  const remain = all.filter(it => !checks[it.id]).length;
   document.getElementById("remain-count").textContent = remain;
+  document.getElementById("custom-count").textContent = `내 항목 ${customTodos.length}개`;
   renderListFoot();
 }
 
 function renderListFoot(){
-  const total = CHECKLIST.length;
-  const done = CHECKLIST.filter(it=>checks[it.id]).length;
+  const all = allTodos();
+  const total = all.length;
+  const done = all.filter(it=>checks[it.id]).length;
   document.getElementById("list-summary").textContent =
     `${done} / ${total} 완료 · 남은 항목 ${total - done}개` + (leftOnly ? " · 남은 항목만 보는 중" : "");
 }
@@ -804,14 +906,15 @@ function flashSaved(){
  * 5. 요약(링/바/남은 일수)
  * ================================================================== */
 function renderSummary(){
-  const total = CHECKLIST.length;
-  const done = CHECKLIST.filter(it=>checks[it.id]).length;
+  const all = allTodos();
+  const total = all.length;
+  const done = all.filter(it=>checks[it.id]).length;
   const pct = Math.round(done / total * 100);
 
   document.getElementById("done-count").textContent = done;
   document.getElementById("total-count").textContent = total;
   document.getElementById("ring-pct").textContent = pct + "%";
-  document.getElementById("bar-fill").style.width = CHECKLIST.length ? (done/total*100) + "%" : "0%";
+  document.getElementById("bar-fill").style.width = total ? (done/total*100) + "%" : "0%";
 
   const C = 2 * Math.PI * 40;
   document.getElementById("ring-arc").style.strokeDashoffset = String(C * (1 - done/total));
@@ -946,23 +1049,44 @@ function renderPresets(){
 function buildBackup(){
   return {
     app: "pickle-collective-web",
-    version: "0.3",
+    version: "0.4",
     exportedAt: new Date().toISOString(),
     checks: checks,
     ddays: myDdays,
-    calc: { amount: calcState.amount, disaster: !!calcState.disaster, business: !!calcState.business }
+    calc: { amount: calcState.amount, disaster: !!calcState.disaster, business: !!calcState.business },
+    /* v0.4 · 내가 추가한 할 일도 다른 기기로 그대로 옮깁니다 */
+    customTodos: customTodos.map(t=>({ id: t.id, cat: t.cat, text: t.text, tip: t.tip }))
   };
 }
 
 function updateBackupSummary(){
   const el = document.getElementById("backup-summary");
   if(!el) return;
-  el.textContent = `체크 ${Object.keys(checks).length}개 · 내 D-day ${myDdays.length}개`;
+  el.textContent = `체크 ${Object.keys(checks).length}개 · 내 D-day ${myDdays.length}개 · 내 항목 ${customTodos.length}개`;
 }
 
 function applyBackup(obj){
   if(!obj || typeof obj !== "object") throw new Error("JSON 형식이 올바르지 않습니다");
-  const ids = new Set(CHECKLIST.map(it=>it.id));
+  /* v0.4 · customTodos 필드가 있으면 내 항목도 교체합니다. */
+  const hasCustom = Array.isArray(obj.customTodos);
+  const nextCustom = [];
+  if(hasCustom){
+    const seenIds = new Set();
+    obj.customTodos.forEach(t=>{
+      if(!t || typeof t.text !== "string" || !t.text.trim() || !CATS[t.cat]) return;
+      let id = (typeof t.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(t.id)) ? t.id : "c" + Math.random().toString(36).slice(2, 9);
+      if(seenIds.has(id)) id = "c" + Math.random().toString(36).slice(2, 9);
+      seenIds.add(id);
+      nextCustom.push({
+        id,
+        cat: t.cat,
+        text: t.text.trim().slice(0, 60),
+        tip: typeof t.tip === "string" ? t.tip.trim().slice(0, 80) : "",
+        mine: true
+      });
+    });
+  }
+  const ids = new Set([...CHECKLIST.map(it=>it.id), ...nextCustom.map(t=>t.id)]);
   const nextChecks = {};
   if(obj.checks && typeof obj.checks === "object"){
     Object.keys(obj.checks).forEach(k=>{ if(ids.has(k) && obj.checks[k]) nextChecks[k] = true; });
@@ -980,8 +1104,10 @@ function applyBackup(obj){
     });
   }
   const ok = confirm(
-    `불러오면 지금 화면의 체크 ${Object.keys(checks).length}개와 내 D-day ${myDdays.length}개가 교체됩니다.\n` +
-    `불러올 양: 체크 ${Object.keys(nextChecks).length}개 · D-day ${nextDdays.length}개\n계속할까요?`
+    `불러오면 지금 화면의 체크 ${Object.keys(checks).length}개, 내 D-day ${myDdays.length}개` +
+    (hasCustom ? `, 내 항목 ${customTodos.length}개` : "") + `가 교체됩니다.\n` +
+    `불러올 양: 체크 ${Object.keys(nextChecks).length}개 · D-day ${nextDdays.length}개` +
+    (hasCustom ? ` · 내 항목 ${nextCustom.length}개` : "") + `\n계속할까요?`
   );
   if(!ok) return null;
 
@@ -989,6 +1115,10 @@ function applyBackup(obj){
   myDdays = nextDdays;
   save(KEY_CHECKS, checks);
   save(KEY_DDAYS, myDdays);
+  if(hasCustom){
+    customTodos = nextCustom;
+    save(KEY_CUSTOM, customTodos);
+  }
 
   // v0.3 · 계산기 입력값도 함께 복원
   if(obj.calc && typeof obj.calc === "object"){
@@ -1003,7 +1133,11 @@ function applyBackup(obj){
   }
 
   renderList(); renderSummary(); renderDday(); updateBackupSummary(); calc();
-  return { checks: Object.keys(nextChecks).length, ddays: nextDdays.length };
+  return {
+    checks: Object.keys(nextChecks).length,
+    ddays: nextDdays.length,
+    custom: hasCustom ? nextCustom.length : customTodos.length
+  };
 }
 
 const backupText = document.getElementById("backup-text");
@@ -1051,7 +1185,7 @@ document.getElementById("import-text-btn").addEventListener("click", ()=>{
   if(!raw){ setBackupStatus("먼저 JSON을 붙여 넣어 주세요."); return; }
   try{
     const res = applyBackup(JSON.parse(raw));
-    if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개`);
+    if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개 · 내 항목 ${res.custom}개`);
     else setBackupStatus("취소했습니다.");
   }catch(e){
     setBackupStatus("불러오기 실패: " + e.message);
@@ -1068,7 +1202,7 @@ document.getElementById("import-file").addEventListener("change", e=>{
     dlBtn.disabled = false;
     try{
       const res = applyBackup(JSON.parse(String(reader.result)));
-      if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개`);
+      if(res) setBackupStatus(`불러왔습니다 — 체크 ${res.checks}개 · D-day ${res.ddays}개 · 내 항목 ${res.custom}개`);
       else setBackupStatus("취소했습니다.");
     }catch(err){
       setBackupStatus("파일을 읽었지만 형식이 올바르지 않습니다.");
@@ -1209,9 +1343,40 @@ document.getElementById("done-toggle").addEventListener("click", ()=>{
   renderList();
 });
 
+/* v0.4 · 굿데이 제안: 나만의 연말 할 일 직접 추가(+) */
+document.getElementById("todo-form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const catEl  = document.getElementById("nt-cat");
+  const textEl = document.getElementById("nt-text");
+  const tipEl  = document.getElementById("nt-tip");
+  const text = textEl.value.trim();
+  if(!text){ textEl.focus(); toast("할 일 제목을 입력해 주세요"); return; }
+  const cat = CATS[catEl.value] ? catEl.value : "life";
+  const item = {
+    id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    cat,
+    text: text.slice(0, 60),
+    tip: tipEl.value.trim().slice(0, 80),
+    mine: true
+  };
+  customTodos.push(item);
+  const saved = save(KEY_CUSTOM, customTodos);
+  textEl.value = "";
+  tipEl.value = "";
+  // 다른 분류를 보고 있었다면, 방금 추가한 항목이 바로 보이도록 필터를 맞춥니다.
+  if(currentCat !== "all" && currentCat !== cat){
+    currentCat = cat;
+    save(KEY_CAT, currentCat);
+    chipsEl.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.cat === currentCat)));
+  }
+  renderList(); renderSummary(); updateBackupSummary();
+  toast(saved ? `"${item.text}" 추가했습니다 — 내 항목` : "저장 공간이 부족해 추가하지 못했습니다");
+  textEl.focus();
+});
+
 document.getElementById("reset-btn").addEventListener("click", ()=>{
   if(!Object.keys(checks).length){ toast("이미 모두 비어 있습니다"); return; }
-  if(confirm("체크한 항목을 모두 지울까요? (되돌릴 수 없습니다)")){
+  if(confirm("체크한 항목을 모두 지울까요? (내가 추가한 항목은 그대로 남습니다)")){
     checks = {};
     save(KEY_CHECKS, checks);
     renderList(); renderSummary();
@@ -1236,6 +1401,7 @@ chipsEl.querySelectorAll(".chip").forEach(c=>{
 document.getElementById("left-toggle").setAttribute("aria-pressed", String(leftOnly));
 
 /* v0.3 · 저장해 둔 계산기 입력값 복원 후 목록·요약 렌더 */
+renderCatSelect();
 document.getElementById("amount").value   = calcState.amount;
 document.getElementById("disaster").checked = calcState.disaster;
 document.getElementById("business").checked = calcState.business;
