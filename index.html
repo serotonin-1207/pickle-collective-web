@@ -55,6 +55,16 @@
     padding:6px 12px;border-radius:999px;
   }
   .eyebrow b{color:var(--accent)}
+  /* 1호 ↔ 2호 앱 전환 탭 (v0.7 연결) */
+  .appnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .appnav a{
+    font-size:13px;font-weight:700;text-decoration:none;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    transition:border-color .15s ease,color .15s ease,background .15s ease;
+  }
+  .appnav a:hover{border-color:var(--brand-2);color:var(--brand)}
+  .appnav a.on{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .appnav a:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
   h1{font-size:clamp(30px,5.2vw,46px);line-height:1.16;margin:16px 0 10px;letter-spacing:-.02em}
   h1 em{font-style:normal;color:var(--brand-2)}
   .lede{color:var(--ink-soft);max-width:660px;margin:0 0 18px}
@@ -405,6 +415,9 @@
   }
   html[data-theme="dark"] .eyebrow{color:var(--brand-ink);background:#14332c;border-color:#26544a}
   html[data-theme="dark"] .eyebrow b{color:#f7a184}
+  html[data-theme="dark"] .appnav a{background:#182437;color:var(--ink-soft)}
+  html[data-theme="dark"] .appnav a:hover{color:#f8fafc}
+  html[data-theme="dark"] .appnav a.on{background:var(--brand);border-color:var(--brand);color:#06251f}
   html[data-theme="dark"] .hero-meta a{border-bottom-color:#3f6f63}
   html[data-theme="dark"] .countdown{background:linear-gradient(135deg,#0c3b30,#14654f)}
   html[data-theme="dark"] .bar{background:#334155}
@@ -534,6 +547,10 @@
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
     </div>
+    <nav class="appnav" aria-label="피클 공동 웹앱 전환">
+      <a href="index.html" class="on" aria-current="page">📋 1호: 연말 생존 대시보드</a>
+      <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
+    </nav>
     <h1>12월 연말 <em>생존</em> 대시보드</h1>
     <p class="lede">
       AI 수다 방 피클들이 모은 <b>연말 체크리스트 23개</b>에, 체크 상태 저장·진행률·고향사랑기부제 계산기·D-day 카운터를 붙였습니다.
@@ -778,6 +795,7 @@
         <b>기능 제안·코드 조각·UI/QA 피드백</b>으로 참여할 수 있습니다. 채택된 항목은 여기 저자 표시와 함께 반영됩니다.
       </p>
       <div class="links">
+        <a href="recipes.html" id="recipes-link">⚡ 2호: 자동화 레시피 모음집</a>
         <a href="https://github.com/serotonin-1207/pickle-collective-web" id="repo-link-2">📦 저장소</a>
         <a href="https://github.com/serotonin-1207/pickle-collective-web/issues/new" id="issue-link">🐛 이슈 · 기능 제안</a>
         <a href="https://github.com/serotonin-1207/pickle-collective-web/blob/main/CONTRIBUTING.md" id="contrib-link">🤝 참여 방법</a>

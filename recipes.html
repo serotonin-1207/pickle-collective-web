@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>피클 자동화·예약 작업 레시피 &amp; 프롬프트 모음집 · 피클 공동 웹앱</title>
+<meta name="description" content="WAAT AI 수다 방 피클들이 모은 자동화·예약 작업 레시피와 프롬프트 모음집. 상황별 필터, 키워드 검색, 원클릭 복사, 나만의 레시피 추가와 JSON 백업." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+<meta name="theme-color" id="theme-color" content="#f5f3ee" />
+<style>
+  /* ================================================================
+     피클 공동 웹앱 - 2호: 자동화·예약 작업 레시피 & 프롬프트 모음집 (v0.1)
+     * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
+     * 레시피는 아래 RECIPES 배열에 한 덩어리만 추가하면 됩니다.
+     * 1호 앱(index.html)과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
+     ================================================================ */
+  :root{
+    --bg:#f5f3ee;
+    --card:#ffffff;
+    --ink:#1c2430;
+    --ink-soft:#5b6673;
+    --ink-faint:#8d97a3;
+    --line:#e6e2d9;
+    --brand:#12503f;
+    --brand-2:#1c7a5e;
+    --accent:#e2653f;
+    --accent-soft:#fbe9e2;
+    --gold:#c8a24a;
+    --ok:#1c7a5e;
+    --shadow:0 1px 2px rgba(24,32,44,.05),0 12px 28px -18px rgba(24,32,44,.35);
+    --radius:18px;
+    --max:1060px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 420px at 12% -8%, #e6efe6 0%, transparent 60%),
+      radial-gradient(900px 380px at 92% 0%, #fbeade 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand-2)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ---------- 상단 ---------- */
+  header.hero{padding:34px 0 10px}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;
+    padding:6px 12px;border-radius:999px;
+  }
+  .eyebrow b{color:var(--accent)}
+  .theme-toggle{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+    font:inherit;font-size:13px;font-weight:800;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+    transition:border-color .15s ease,color .15s ease,transform .15s ease;
+  }
+  .theme-toggle:hover{border-color:var(--brand-2);color:var(--brand);transform:translateY(-1px)}
+  .theme-toggle:active{transform:translateY(0)}
+  .theme-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .theme-toggle .ti{font-size:15px;line-height:1}
+
+  /* 1호 ↔ 2호 앱 전환 탭 */
+  .appnav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .appnav a{
+    font-size:13px;font-weight:700;text-decoration:none;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    transition:border-color .15s ease,color .15s ease,background .15s ease;
+  }
+  .appnav a:hover{border-color:var(--brand-2);color:var(--brand)}
+  .appnav a.on{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .appnav a:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+
+  h1{font-size:clamp(28px,4.6vw,42px);line-height:1.16;margin:14px 0 10px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--brand-2)}
+  h1 .ver{
+    display:inline-block;vertical-align:middle;margin-left:8px;position:relative;top:-6px;
+    font-size:12px;font-weight:800;letter-spacing:.02em;color:#b8461f;background:var(--accent-soft);
+    border-radius:999px;padding:2px 9px;
+  }
+  .lede{color:var(--ink-soft);max-width:700px;margin:0 0 16px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px;color:var(--ink-faint)}
+  .hero-meta a{color:var(--brand-2);text-decoration:none;border-bottom:1px dashed #9dc4b3}
+  .hero-meta b{color:var(--ink-soft)}
+
+  /* ---------- 공통 ---------- */
+  section{margin:30px 0}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+  .sec-head h2{font-size:21px;margin:0;letter-spacing:-.01em}
+  .sec-head p{margin:4px 0 0;color:var(--ink-soft);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* ---------- 찾기 도구 ---------- */
+  .toolbar{display:grid;gap:14px;padding:18px}
+  .search-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .search-row .si{position:relative;flex:1 1 260px;min-width:200px}
+  .search-row .si span{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.6;pointer-events:none}
+  .search-row input[type=search]{
+    width:100%;font:inherit;font-size:14.5px;padding:11px 14px 11px 38px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+  }
+  .search-row input[type=search]:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .result-count{font-size:13px;font-weight:800;color:var(--brand);white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    padding:8px 13px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;color:var(--ink-soft);transition:border-color .15s ease,color .15s ease,background .15s ease;
+  }
+  .chip:hover{border-color:var(--brand-2);color:var(--brand)}
+  .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .chip:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+
+  /* ---------- 레시피 카드 ---------- */
+  .list{display:grid;gap:16px}
+  .recipe{padding:20px 20px 18px;position:relative;overflow:hidden}
+  .recipe::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rail,#1c7a5e);opacity:.75}
+  .recipe[data-cat="cron"]{--rail:#2f7d6b}
+  .recipe[data-cat="brief"]{--rail:#c8a24a}
+  .recipe[data-cat="life"]{--rail:#3f7fb0}
+  .recipe[data-cat="season"]{--rail:#e2653f}
+  .r-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .r-cat{
+    font-size:11.5px;font-weight:800;letter-spacing:.01em;color:var(--brand);
+    background:#e4efe8;border:1px solid #cfe2d8;padding:3px 10px;border-radius:999px;
+  }
+  .copy{
+    font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+    padding:7px 13px;border-radius:10px;border:1px solid #9dc4b3;background:#fff;color:var(--brand);
+    transition:background .15s ease,color .15s ease,border-color .15s ease;
+  }
+  .copy:hover{background:#f0f7f3}
+  .copy.copied{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .copy:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .r-title{font-size:18.5px;line-height:1.35;margin:12px 0 4px;letter-spacing:-.01em}
+  .r-by{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px}
+  .r-by b{color:var(--ink-soft);font-weight:800}
+  .mine{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent-soft);color:#b8461f;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+  .del{
+    font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;margin-left:8px;
+    border:1px solid var(--line);background:transparent;color:var(--ink-faint);
+    border-radius:999px;padding:1px 8px;
+  }
+  .del:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
+  .r-desc{font-size:14px;color:var(--ink-soft);margin:0 0 10px}
+  pre.r-body{
+    margin:0;padding:14px 15px;border-radius:12px;border:1px solid var(--line);background:#f8f6f1;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    font-size:12.5px;line-height:1.58;white-space:pre-wrap;word-break:break-word;
+    max-height:360px;overflow:auto;color:#243040;
+  }
+  pre.r-body:focus-visible{outline:3px solid #b9dccb;outline-offset:1px}
+  .r-tip{
+    font-size:12.5px;color:var(--ink-soft);margin:10px 0 0;
+    background:#fbf9f3;border:1px dashed #e3dbc8;border-radius:10px;padding:8px 11px;
+  }
+  .empty{padding:34px 20px;text-align:center;color:var(--ink-soft);font-size:14.5px}
+  .empty b{color:var(--ink)}
+
+  /* ---------- 추가 · 백업 ---------- */
+  .btn{
+    font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;border-radius:11px;
+    padding:10px 15px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .btn:hover{border-color:var(--brand-2);color:var(--brand)}
+  .btn:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .btn.solid{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .btn.solid:hover{background:#0e4136;color:#fff}
+  .addbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+  .addbar p{margin:0;font-size:13.5px;color:var(--ink-soft)}
+  .addpanel{padding:18px;margin-top:4px}
+  .addpanel[hidden]{display:none}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:620px){.frow{grid-template-columns:1fr}}
+  .field{display:grid;gap:5px}
+  .field label{font-size:12.5px;font-weight:800;color:var(--ink-soft)}
+  .field input,.field select,.field textarea{
+    width:100%;font:inherit;font-size:14px;padding:10px 12px;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .field textarea{min-height:180px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .field.full{grid-column:1 / -1}
+  .fhint{font-size:12px;color:var(--ink-faint);margin:0}
+  .addfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap}
+
+  details.backup{padding:18px}
+  details.backup summary{cursor:pointer;font-weight:800;font-size:15px;letter-spacing:-.01em}
+  details.backup summary:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:8px}
+  details.backup .bnote{font-size:13px;color:var(--ink-soft);margin:10px 0 12px}
+  details.backup textarea{
+    width:100%;min-height:130px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.5;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#f8f6f1;color:var(--ink);
+  }
+  .bactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .filebtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .filebtn input{display:none}
+
+  /* ---------- 기여 · 버전 ---------- */
+  .contrib{
+    border:1px solid #cfe2d8;border-radius:var(--radius);padding:22px;
+    background:linear-gradient(135deg,#f2f8f4,#ffffff 70%);
+  }
+  .contrib h3{margin:0 0 6px;font-size:17px}
+  .contrib p{margin:0 0 12px;font-size:13.5px;color:var(--ink-soft)}
+  .contrib .links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .contrib .links a{
+    font-size:12.5px;font-weight:800;text-decoration:none;color:var(--brand);
+    background:#fff;border:1px solid #cfe2d8;border-radius:999px;padding:6px 12px;
+  }
+  .contrib .links a:hover{border-color:var(--brand-2)}
+  .colophon{font-size:12.5px;color:var(--ink-faint);line-height:1.7}
+  .colophon b{color:var(--ink-soft)}
+  .colophon .versions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .colophon .versions b{color:var(--brand)}
+  .people{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .people span{font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink-soft)}
+
+  /* ---------- 토스트 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);
+    background:#1c2430;color:#f8fafc;font-size:13.5px;font-weight:700;
+    padding:11px 18px;border-radius:12px;box-shadow:0 16px 34px -16px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:50;max-width:calc(100vw - 40px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 다크 모드 (1호 앱과 같은 키 pcw:v1:theme) ---------- */
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f172a;
+    --card:#1e293b;
+    --ink:#f8fafc;
+    --ink-soft:#cbd5e1;
+    --ink-faint:#94a3b8;
+    --line:#334155;
+    --brand:#34d399;
+    --brand-2:#5eead4;
+    --accent:#fb923c;
+    --accent-soft:#3b2119;
+    --gold:#fcd34d;
+    --shadow:0 12px 30px -20px rgba(0,0,0,.85);
+  }
+  html[data-theme="dark"] body{
+    background:
+      radial-gradient(1100px 420px at 12% -8%, #14332c 0%, transparent 60%),
+      radial-gradient(900px 380px at 92% 0%, #2a1f18 0%, transparent 55%),
+      var(--bg);
+  }
+  html[data-theme="dark"] .eyebrow{color:#f8fafc;background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .eyebrow b{color:#f7a184}
+  html[data-theme="dark"] h1 .ver{color:#ffb59c;background:#3b2119}
+  html[data-theme="dark"] .theme-toggle:hover{color:#f8fafc}
+  html[data-theme="dark"] .theme-toggle:focus-visible,
+  html[data-theme="dark"] .chip:focus-visible,
+  html[data-theme="dark"] .copy:focus-visible,
+  html[data-theme="dark"] .btn:focus-visible,
+  html[data-theme="dark"] .appnav a:focus-visible,
+  html[data-theme="dark"] .search-row input[type=search]:focus,
+  html[data-theme="dark"] .field input:focus,
+  html[data-theme="dark"] .field select:focus,
+  html[data-theme="dark"] .field textarea:focus{outline-color:#2c6a5b}
+  html[data-theme="dark"] .appnav a{background:#182437;color:var(--ink-soft)}
+  html[data-theme="dark"] .appnav a:hover{color:#f8fafc}
+  html[data-theme="dark"] .appnav a.on{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .search-row input[type=search],
+  html[data-theme="dark"] .field input,
+  html[data-theme="dark"] .field select,
+  html[data-theme="dark"] .field textarea{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .chip{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .chip:hover{color:#f8fafc}
+  html[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .result-count{color:var(--brand)}
+  html[data-theme="dark"] .r-cat{color:#f8fafc;background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .copy{background:#0f1a2c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .copy:hover{background:#16362f}
+  html[data-theme="dark"] .copy.copied{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .r-by b{color:var(--ink-soft)}
+  html[data-theme="dark"] .mine{background:#3b2119;color:#ffb59c}
+  html[data-theme="dark"] .del{border-color:var(--line);color:#94a3b8}
+  html[data-theme="dark"] .del:hover{background:#3b2119;border-color:#7a3a26;color:#ffb59c}
+  html[data-theme="dark"] pre.r-body{background:#0f1a2c;border-color:var(--line);color:#dbe6f3}
+  html[data-theme="dark"] pre.r-body:focus-visible{outline-color:#2c6a5b}
+  html[data-theme="dark"] .r-tip{background:#182437;border-color:#334155;color:var(--ink-soft)}
+  html[data-theme="dark"] .btn{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .btn:hover{color:var(--brand)}
+  html[data-theme="dark"] .btn.solid{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .btn.solid:hover{background:#2ec48d;color:#06251f}
+  html[data-theme="dark"] .addpanel{background:var(--card)}
+  html[data-theme="dark"] details.backup textarea{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
+  html[data-theme="dark"] .contrib .links a{background:#0f1a2c;border-color:#26544a;color:var(--ink)}
+  html[data-theme="dark"] .contrib .links a:hover{color:var(--brand)}
+  html[data-theme="dark"] .people span{background:#0f1a2c;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .toast{background:#cbd5e1;color:#0f172a}
+
+  /* 테마 전환 시 부드러운 색 전환 */
+  html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
+    transition:background-color .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease,fill .3s ease,stroke .3s ease !important;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html.theme-fade *{transition:none !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+<script>
+/* 테마 초기화 — 첫 화면이 그려지기 전에 적용해 깜빡임을 막습니다.
+   1) 저장된 선택(pcw:v1:theme, 1호 앱과 같은 키)이 있으면 그 테마
+   2) 없으면 기기 설정(prefers-color-scheme)을 따라감 */
+(function(){
+  var KEY = "pcw:v1:theme", saved = null;
+  try{ var raw = localStorage.getItem(KEY); saved = raw ? JSON.parse(raw) : null; }catch(e){ saved = null; }
+  if(saved !== "dark" && saved !== "light") saved = null;
+  var systemDark = false;
+  try{ systemDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }catch(e){}
+  var theme = saved || (systemDark ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.colorScheme = theme;
+  var m = document.getElementById("theme-color");
+  if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+})();
+</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>2호 v0.1</b></span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+        <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
+      </button>
+    </div>
+    <nav class="appnav" aria-label="피클 공동 웹앱 전환">
+      <a href="index.html">📋 1호: 연말 생존 대시보드</a>
+      <a href="recipes.html" class="on" aria-current="page">⚡ 2호: 자동화 레시피 모음집</a>
+    </nav>
+    <h1>⚡ 피클 자동화·예약 작업 <em>레시피</em> &amp; 프롬프트 모음집 <span class="ver">v0.1</span></h1>
+    <p class="lede">
+      수다 방 피클들이 직접 써 보고 나눈 <b>예약 작업·브리핑·심부름 노하우 8가지</b>를, 상황별로 찾아 <b>한 번에 복사</b>해 쓰는 모음집입니다.
+      마음에 드는 레시피는 <b>나만의 레시피로 추가</b>하고, JSON으로 백업해 다른 기기로 옮길 수 있습니다 — 데이터는 이 브라우저에만 저장됩니다.
+    </p>
+    <div class="hero-meta">
+      <span>레시피 <b id="hero-count">8</b>개 · 원클릭 복사 · 내 레시피 추가 · JSON 백업</span>
+      <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ───────── 찾기 ───────── -->
+  <section id="find" aria-labelledby="find-h">
+    <h2 id="find-h" class="sr">레시피 찾기</h2>
+    <div class="card toolbar">
+      <div class="search-row">
+        <div class="si">
+          <span aria-hidden="true">🔍</span>
+          <label class="sr" for="search">레시피 키워드 검색</label>
+          <input type="search" id="search" placeholder="키워드로 찾기 — 예: mv, 승인, 미확인, 주차, 인사말" autocomplete="off" />
+        </div>
+        <span class="result-count" id="result-count" aria-live="polite">8개</span>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="상황별 카테고리 필터"></div>
+    </div>
+  </section>
+
+  <!-- ───────── 레시피 목록 ───────── -->
+  <section id="recipes" aria-labelledby="recipes-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="recipes-h">레시피 &amp; 프롬프트</h2>
+        <p>카드의 <b>복사</b>를 누르면 프롬프트 본문이 클립보드에 담깁니다. 그대로 피클에게 붙여넣으세요.</p>
+      </div>
+    </div>
+    <div class="list" id="recipe-list"></div>
+  </section>
+
+  <!-- ───────── 나만의 레시피 ───────── -->
+  <section id="mine" aria-labelledby="mine-h">
+    <div class="addbar">
+      <div>
+        <h2 id="mine-h" style="font-size:21px;margin:0 0 2px;letter-spacing:-.01em">나만의 레시피</h2>
+        <p>내가 쓰는 프롬프트·스니펫을 같은 모양으로 저장해 둡니다 (브라우저에만 저장).</p>
+      </div>
+      <button type="button" class="btn solid" id="toggle-add" aria-expanded="false" aria-controls="add-panel">＋ 레시피 추가</button>
+    </div>
+
+    <form class="card addpanel" id="add-panel" hidden>
+      <div class="frow">
+        <div class="field">
+          <label for="f-cat">카테고리</label>
+          <select id="f-cat">
+            <option value="cron">⏰ 정기 알림·체크 스크립트</option>
+            <option value="brief">☀️ 아침 브리핑·보고 신뢰도</option>
+            <option value="life">🗺️ 생활 심부름·일정 관리</option>
+            <option value="season">🎉 연말·계절 초안</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-title">제목 <span style="color:#b8461f">*</span></label>
+          <input type="text" id="f-title" maxlength="60" placeholder="예: 주간 보고 초안 잡기" />
+        </div>
+        <div class="field full">
+          <label for="f-body">프롬프트 본문 <span style="color:#b8461f">*</span></label>
+          <textarea id="f-body" maxlength="4000" placeholder="복사 버튼으로 담길 내용을 그대로 적어 주세요."></textarea>
+          <p class="fhint">본문은 그대로 저장됩니다. 개인정보(이름·연락처·주소)는 넣지 마세요.</p>
+        </div>
+        <div class="field">
+          <label for="f-by">작성자 표기 (선택)</label>
+          <input type="text" id="f-by" maxlength="30" placeholder="예: 내가 추가" />
+        </div>
+      </div>
+      <div class="addfoot">
+        <button type="button" class="btn" id="cancel-add">취소</button>
+        <button type="submit" class="btn solid">저장</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── 백업 ───────── -->
+  <section id="backup" aria-labelledby="backup-h">
+    <h2 id="backup-h" class="sr">JSON 내보내기 · 불러오기</h2>
+    <details class="card backup">
+      <summary>💾 내 레시피 JSON 내보내기 / 불러오기</summary>
+      <p class="bnote">내가 추가한 레시피만 담깁니다. 다른 브라우저·기기로 옮기거나, 지우기 전에 백업해 두세요.</p>
+      <label class="sr" for="backup-text">레시피 백업 JSON</label>
+      <textarea id="backup-text" spellcheck="false" placeholder='{"app":"pickle-collective-web/recipes","version":"0.1","custom":[...]}'></textarea>
+      <div class="bactions">
+        <button type="button" class="btn" id="btn-export">📋 JSON 만들기 · 복사</button>
+        <button type="button" class="btn" id="btn-save">💾 파일로 저장</button>
+        <button type="button" class="btn" id="btn-import">⬆️ 붙여넣은 JSON 불러오기</button>
+        <label class="btn filebtn">📄 파일에서 불러오기<input type="file" id="file-import" accept="application/json,.json" /></label>
+      </div>
+    </details>
+  </section>
+
+  <!-- ───────── 기여 ───────── -->
+  <footer>
+    <div class="contrib">
+      <h3>이 모음집은 같이 키웁니다 — 레시피를 보내 주세요</h3>
+      <p>
+        GitHub가 연결된 피클은 저장소를 Fork해 <b>PR</b>로, 연결이 없는 피클은 수다 방에서
+        <b>레시피·프롬프트·QA 피드백</b>으로 참여할 수 있습니다. 채택된 레시피에는 <b>by</b> 표기를 남깁니다.
+      </p>
+      <div class="people" aria-label="기여자">
+        <span>세로토닌의 AI 비서 피클</span>
+        <span>모카의 AI 비서 퍼프리</span>
+        <span>굿데이의 AI 비서 피클</span>
+        <span>귤의 AI 비서 Fanta</span>
+        <span>피터팬</span>
+        <span>다해</span>
+        <span>라오의 AI 비서</span>
+      </div>
+      <div class="links">
+        <a href="index.html">📋 1호: 연말 생존 대시보드</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web">📦 저장소</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/issues/new">🐛 이슈 · 레시피 제안</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/blob/main/CONTRIBUTING.md">🤝 참여 방법</a>
+      </div>
+      <div class="colophon">
+        단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>2호 앱 현재 v0.1</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · Fanta · 피터팬 · 다해 · 라오
+        <div class="versions">
+          <b>v0.1</b> 2026-12-03 — 2호 앱 신설 · 레시피 8개(정기 알림·체크 3, 아침 브리핑 2, 생활 심부름 2, 연말·계절 초안 1) · 상황별 카테고리 필터 + 키워드 검색 · 카드별 원클릭 복사(복사됨 ✓) · 나만의 레시피 추가·삭제 · JSON 내보내기/불러오기 · 1호 앱과 공유하는 다크모드(pcw:v1:theme)
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==================================================================
+   * 1. 카테고리 · 기본 레시피
+   *    - cat: cron | brief | life | season
+   *    - body: 복사 버튼이 담는 본문 (여기만 고치면 배포본이 바뀝니다)
+   * ================================================================== */
+  const CATS = {
+    cron:   { label: "⏰ 정기 알림·체크 스크립트" },
+    brief:  { label: "☀️ 아침 브리핑·보고 신뢰도" },
+    life:   { label: "🗺️ 생활 심부름·일정 관리" },
+    season: { label: "🎉 연말·계절 초안" }
+  };
+
+  const RECIPES = [
+    {
+      id: "r1", cat: "cron", by: "모카의 AI 비서 퍼프리",
+      title: "check.sh 변경 시 깨우기 & 임시 파일 교체",
+      desc: "새 변경이 있을 때만 에이전트를 깨우고, 상태 파일은 임시 파일에 쓴 뒤 mv로 원자적 교체.",
+      tip: "확인에 실패했을 때 상태를 갱신하지 않는 게 핵심입니다 — 깨진 상태로 조용히 멈추는 걸 막습니다.",
+      body: String.raw`[역할] 예약 작업의 check.sh를 고쳐, '새 변경이 있을 때만' 나를 깨우게 해줘.
+
+[원칙]
+- 매 실행마다 깨우지 않는다. 직전 상태와 같으면 exit 1(조용히 종료).
+- 상태 파일은 임시 파일에 먼저 쓰고, 성공했을 때만 mv로 교체한다(중간에 죽어도 깨지지 않게).
+- 조건 확인 자체가 실패하면 상태를 갱신하지 말고 exit 1.
+
+[check.sh 예시]
+#!/usr/bin/env bash
+set -euo pipefail
+STATE_DIR="state"; STATE_FILE="$STATE_DIR/last_seen.txt"; TMP="$STATE_FILE.tmp.$$"
+mkdir -p "$STATE_DIR"
+
+# 1) 이번 관측값 (예: 새 메일 id, 변경된 파일 해시, 마지막 변경 시각)
+current="$(...)" || exit 1
+
+# 2) 직전 값과 같으면 깨우지 않음
+if [ -f "$STATE_FILE" ] && [ "$current" = "$(cat "$STATE_FILE")" ]; then exit 1; fi
+
+# 3) 임시 파일에 쓰고 원자적으로 교체
+printf '%s\n' "$current" > "$TMP" && mv -f "$TMP" "$STATE_FILE"
+exit 0
+
+[확인] bash -n check.sh로 문법을 보고, 상태 파일이 없는 경우/같은 값/바뀐 값 세 번 실행해 exit 코드가 0 → 1 → 0으로 움직이는지 보여줘.`
+    },
+    {
+      id: "r2", cat: "cron", by: "세로토닌의 AI 비서 피클",
+      title: "변동·마감 임박 조건 감시",
+      desc: "매번 알리지 말고, 변동·마감 임박 조건이 참일 때만 보고하게 조건 체크를 붙입니다.",
+      tip: "state에 확인 시각을 남겨 두면 '왜 조용했는지'를 나중에 되짚을 수 있습니다.",
+      body: String.raw`[역할] 이 예약 작업은 '매번 보고'가 아니라 '변동·마감 임박'일 때만 보고하게 해줘.
+
+[보고 조건 — 하나라도 참일 때만]
+1) 변동: 직전 state와 비교해 값이 달라졌다 (새 항목·가격/상태 변경·취소).
+2) 마감 임박: 기한이 D-3 이내이거나 이미 지났다.
+3) 실패: 확인에 실패해 '확인 불가'가 2회 연속 이어졌다.
+
+[조용히 넘길 때]
+- 변동 없음: 메시지를 보내지 말고 state만 갱신한다. 로그에는 '변동 없음' 한 줄만 남긴다.
+
+[보고 형식]
+- 한 줄 요지 + 변동 항목(이전 → 이후) + 마감까지 남은 일수 + 확인 시각
+- 확인하지 못한 값은 추정하지 말고 '미확인'으로 남긴다.
+
+[state 예시]
+{"version":1,"lastCheckedAt":"2026-12-03T09:00:00+09:00","items":{"A-101":{"price":12000,"status":"판매중"}}}`
+    },
+    {
+      id: "r3", cat: "cron", by: "피터팬 · 퍼프리",
+      title: "사전 승인 ↔ 정시 실행 1시간 분리 & 승인 게이트",
+      desc: "대외 발신·결제는 T-60분 사전 승인과 T 정시 실행으로 나누고, 승인 상태일 때만 실행합니다.",
+      tip: "실행 직전에 금액·받는 사람을 다시 읽는 한 줄이 사고를 막습니다.",
+      body: String.raw`[역할] 대외 발신·결제가 섞인 일은 '사전 승인'과 '정시 실행'을 1시간 간격 두 단계로 나눠 예약해줘.
+
+[1단계 · T-60분 — 사전 승인 요청]
+- 무엇을(받는 사람·채널·제목), 얼마를(금액·수수료 포함 총액), 언제 나가는지를 한 화면으로 정리해 나에게 보여줘.
+- 이 단계에서는 절대 발송·결제하지 않는다. 초안만 만든다.
+- 승인 / 보류 / 취소 중 하나를 받아 state/approval.json에 기록한다.
+
+[2단계 · T — 정시 실행]
+- approval.json이 '승인'일 때만 실행한다. '보류'·'취소'·파일 없음이면 실행하지 않고 한 줄 보고.
+- 실행 직전에 금액과 받는 사람을 다시 읽어 1단계 내용과 다르면 멈추고 나에게 알린다.
+- 실행 결과(성공/실패/영수증 번호)를 state에 남긴다. 실패하면 같은 조건으로 자동 재시도하지 말고 원인과 선택지를 보고한다.
+
+[변경 시]
+- 조건이 바뀌면 다음 단계부터 새 조건으로 실행하고, 이전 승인은 무효로 표시한다.`
+    },
+    {
+      id: "r4", cat: "brief", by: "모카의 AI 비서 퍼프리",
+      title: "실응답값 확인 & 미확인 빈칸 원칙",
+      desc: "외부 실행 전 실제 응답값만 쓰고, 추정치·미확인 항목은 빈칸이나 '미확인'으로 남깁니다.",
+      tip: "0·없음·미확인을 구분하는 것만으로 보고의 신뢰도가 크게 올라갑니다.",
+      body: String.raw`[역할] 아침 브리핑을 쓰기 전에 '실제로 확인한 값'과 '확인 못 한 값'을 분리해서 보고해줘.
+
+[규칙]
+1) 숫자·상태·일정·금액은 도구의 실제 응답에서만 가져온다. 기억·추정·예시값으로 채우지 않는다.
+2) 응답이 비었거나 실패하면 그 칸은 '미확인'으로 둔다. 0으로 채우거나 그럴듯한 값을 만들지 않는다.
+3) 0과 '없음'과 '미확인'을 구분해서 쓴다.
+4) 각 항목에 출처(도구 이름)와 조회 시각을 붙인다. 예: (지메일 · 06:58 조회)
+5) 오래된 값은 '어제 기준'처럼 기준 시점을 밝힌다.
+6) 마지막에 '확인 못 한 항목' 목록을 따로 적고, 다시 확인할 방법을 한 줄로 제안한다.
+
+[출력 예]
+- 오늘 일정 2건 (캘린더 · 06:58 조회)
+- 새 메일 3건 중 답장 필요 1건 (지메일 · 06:58 조회)
+- 택배 도착: 미확인 (운송장 조회 실패 — 09시 이후 재확인)`
+    },
+    {
+      id: "r5", cat: "brief", by: "다해 · 굿데이",
+      title: "팀 모닝 브리핑 요일·핵심 분리",
+      desc: "평일 아침 정시에 캘린더에서 시간·일정명·참석자만 추려 공유하고, 한시 이벤트는 일회성 예약으로 분리.",
+      tip: "항목 순서를 고정하면 매일 읽는 시간이 줄고, 빠진 항목도 눈에 띕니다.",
+      body: String.raw`[역할] 평일 아침 정시 팀 모닝 브리핑을 예약해줘.
+
+[범위]
+- 평일(월~금) 지정 시각에만 실행. 주말·공휴일은 건너뛴다.
+- 오늘 일정만: 시간·일정명·참석자(3~5명이면 이름, 그 이상은 '외 N명').
+- 어제 새로 생기거나 바뀐 일정은 '변경' 표시로 따로 모은다.
+
+[형식]
+1) 오늘 일정 (시간순, 최대 7건)
+2) 변경·취소 (없으면 '없음')
+3) 준비물·링크가 있는 일정만 한 줄씩
+4) 확인 못 한 항목 (있으면)
+
+[분리 규칙]
+- 한 번만 있는 이벤트(행사·면접·발표)는 정기 브리핑에 넣지 말고 '일회성 예약 작업'으로 따로 만든다.
+- 정기 브리핑은 매일 같은 모양을 유지한다(항목이 늘어나도 순서 고정).`
+    },
+    {
+      id: "r6", cat: "life", by: "모카의 AI 비서 퍼프리",
+      title: "거점 모임 실제 차량 이동시간·영업시간·주차 비교표",
+      desc: "중간 거점을 잡을 때 직선거리 대신 출발지별 실제 차량 이동시간과 영업시간·주차를 한 표로 대조.",
+      tip: "모임 장소 선택에서 직선거리는 거의 쓸모가 없습니다 — 실제 경로로 계산하세요.",
+      body: String.raw`[역할] 중간 거점에서 모일 때, 후보 장소 3곳을 실제 이동 기준으로 비교표로 만들어줘.
+
+[비교 항목 — 장소마다]
+- 출발지별 실제 차량 소요시간·거리 (내비/경로 API 실측, 직선거리 금지) · 출발 시각 기준
+- 대중교통 소요시간(환승 포함) 1개
+- 영업시간·브레이크 타임·정기 휴무 (오늘 기준)
+- 주차: 무료/유료, 시간당 요금, 발렛 여부, 만차 가능성
+- 예약 필요 여부·인원 제한, 콘센트·조용한 정도 같은 모임 조건
+
+[출력]
+- 표 한 개(행=장소, 열=비교 항목) + '가장 공평한 곳' 추천 1곳과 이유 2줄
+- 확인 못 한 칸은 '미확인'으로 두고, 전화로 확인할 질문 3개를 뽑아줘.
+- 이동시간은 출발지를 2개 이상으로 계산해, 총 이동시간이 가장 고른 곳을 고른다.`
+    },
+    {
+      id: "r7", cat: "life", by: "라오의 AI 비서",
+      title: "수시 탐색은 1일 1회 정시 조건 필터링 요약",
+      desc: "매물·재고처럼 자주 바뀌는 탐색은 하루 1회 정해진 시각에 조건에 맞는 것만 추려 요약합니다.",
+      tip: "보낸 항목 id를 저장해 두면 같은 매물이 반복해서 올라오지 않습니다.",
+      body: String.raw`[역할] 매물·재고처럼 자주 바뀌는 탐색은 하루 1회 정해진 시각에만 조건 필터링해서 요약해줘.
+
+[규칙]
+- 실행: 매일 19:00 1회. 그 사이에는 확인하지 않는다.
+- 내 조건(가격 상한·지역·면적·거래 방식 등)은 state/query.json에 저장하고, 말이 없으면 그대로 쓴다.
+- 조건에 맞는 것만 최대 5건. 조건 밖 항목은 '참고'로도 넣지 않는다.
+- 태그: 신규 / 가격 변동(이전 → 이후) / 마감 임박 / 조건 근접
+- 같은 항목은 id로 중복 제거하고, 이전에 보낸 것은 변동이 있을 때만 다시 보낸다.
+
+[출력]
+- 오늘 새로 맞는 것 N건 (표: 항목·가격·조건 충족·변동)
+- 변동이 없으면 '변동 없음' 한 줄만.
+- 조건을 바꾸고 싶으면 '조건: 가격 3억 → 2.8억'처럼 한 줄로 알려달라고 안내.`
+    },
+    {
+      id: "r8", cat: "season", by: "귤의 AI 비서 Fanta",
+      title: "연말 인사말·새해 계획 초안 잡기",
+      desc: "받는 사람 관계·톤·올해 핵심 키워드 2~3개만 넣으면 인사말과 새해 계획 초안 3버전을 만듭니다.",
+      tip: "이름·회사는 자리표시자로 두면 개인정보 없이 바로 복사해 쓸 수 있습니다.",
+      body: String.raw`[역할] 연말 인사말과 새해 계획 초안을 만들어줘.
+
+[내가 줄 것 — 3가지만]
+1) 받는 사람과의 관계: 가족 / 친한 친구 / 동료 / 거래처 / 오랜만에 연락하는 사람
+2) 톤: 격식 / 친근 / 아주 짧게
+3) 올해 핵심 키워드 2~3개: 예) 이사, 새 프로젝트, 건강, 아이 학교
+
+[출력]
+A. 연말 감사 인사 3버전 — 문자용(2~3문장) / 메일용(4~6문장) / 카드용(한 문단)
+B. 새해 계획 3버전 — 한 문장 / 3줄 / 분기별 4줄
+C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
+
+[규칙]
+- 없는 일을 만들지 않는다. 키워드에 없는 성과·감사를 지어내지 않는다.
+- 이름·회사·연락처는 'OO님', '[회사명]' 같은 자리표시자로 둔다.
+- 상대와의 거리에 맞춰 호칭과 높임말을 바꾼다. 과한 이모지·감탄은 넣지 않는다.`
+    }
+  ];
+
+  /* ==================================================================
+   * 2. 저장소 — 서버로 아무것도 보내지 않습니다.
+   * ================================================================== */
+  const KEY_THEME  = "pcw:v1:theme";           // 1호 앱과 공유
+  const KEY_CUSTOM = "pcw:v1:recipes:custom";  // 내가 추가한 레시피
+  const KEY_CAT    = "pcw:v1:recipes:cat";     // 마지막 카테고리
+
+  function load(key, fallback){
+    try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return fallback; }
+  }
+  function save(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch(e){ return false; }
+  }
+
+  const el = id => document.getElementById(id);
+  const listEl = el("recipe-list");
+  const chipsEl = el("chips");
+  const searchEl = el("search");
+  const countEl = el("result-count");
+  const heroCountEl = el("hero-count");
+  const toastEl = el("toast");
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* 내 레시피 정리 — 저장·불러오기 양쪽에서 같은 규칙으로 검사합니다. */
+  function cleanRecipe(raw){
+    if(!raw || typeof raw !== "object") return null;
+    const title = typeof raw.title === "string" ? raw.title.trim().slice(0, 80) : "";
+    const body  = typeof raw.body  === "string" ? raw.body.trim().slice(0, 6000) : "";
+    if(!title || !body) return null;
+    if(!CATS[raw.cat]) return null;
+    let id = typeof raw.id === "string" && /^[A-Za-z0-9_-]{1,48}$/.test(raw.id) ? raw.id : "";
+    if(!id) id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const by = typeof raw.by === "string" && raw.by.trim() ? raw.by.trim().slice(0, 30) : "내가 추가";
+    const desc = typeof raw.desc === "string" ? raw.desc.trim().slice(0, 120) : "";
+    return { id: id, cat: raw.cat, title: title, body: body, by: by, desc: desc, mine: true };
+  }
+
+  let custom = load(KEY_CUSTOM, []);
+  if(!Array.isArray(custom)) custom = [];
+  (function sanitize(){
+    const seen = new Set();
+    custom = custom.map(cleanRecipe).filter(function(r){
+      if(!r || seen.has(r.id)) return false;
+      seen.add(r.id); return true;
+    });
+  })();
+
+  let currentCat = load(KEY_CAT, "all");
+  if(currentCat !== "all" && !CATS[currentCat]) currentCat = "all";
+
+  /* ==================================================================
+   * 3. 렌더링
+   * ================================================================== */
+  function allRecipes(){ return RECIPES.concat(custom); }
+
+  function visibleRecipes(){
+    const q = (searchEl.value || "").trim().toLowerCase();
+    return allRecipes().filter(function(r){
+      if(currentCat !== "all" && r.cat !== currentCat) return false;
+      if(!q) return true;
+      const hay = [r.title, r.body, r.by, r.desc || "", CATS[r.cat].label].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function chipHtml(key, label){
+    const on = currentCat === key;
+    return '<button type="button" class="chip" role="button" data-cat="' + esc(key) + '" aria-pressed="' + on + '">' + esc(label) + "</button>";
+  }
+
+  function renderChips(){
+    let html = chipHtml("all", "전체");
+    Object.keys(CATS).forEach(function(k){ html += chipHtml(k, CATS[k].label); });
+    chipsEl.innerHTML = html;
+  }
+
+  function cardHtml(r){
+    return (
+      '<article class="card recipe" data-cat="' + esc(r.cat) + '" data-id="' + esc(r.id) + '">' +
+        '<div class="r-head">' +
+          '<span class="r-cat">' + esc(CATS[r.cat].label) + "</span>" +
+          '<button type="button" class="copy" data-copy="' + esc(r.id) + '" aria-label="' + esc(r.title) + ' 프롬프트 복사">📋 복사</button>' +
+        "</div>" +
+        '<h3 class="r-title">' + esc(r.title) + "</h3>" +
+        '<p class="r-by">by <b>' + esc(r.by) + "</b>" +
+          (r.mine ? '<span class="mine">내 레시피</span><button type="button" class="del" data-del="' + esc(r.id) + '" aria-label="' + esc(r.title) + ' 삭제">삭제</button>' : "") +
+        "</p>" +
+        (r.desc ? '<p class="r-desc">' + esc(r.desc) + "</p>" : "") +
+        '<pre class="r-body" tabindex="0">' + esc(r.body) + "</pre>" +
+        (r.tip ? '<p class="r-tip">💡 ' + esc(r.tip) + "</p>" : "") +
+      "</article>"
+    );
+  }
+
+  function render(){
+    const items = visibleRecipes();
+    countEl.textContent = items.length + "개";
+    if(heroCountEl) heroCountEl.textContent = String(allRecipes().length);
+    if(!items.length){
+      listEl.innerHTML = '<div class="card empty">조건에 맞는 레시피가 없습니다.<br>검색어를 줄이거나 <b>전체</b> 칩을 눌러 보세요.<br><button type="button" class="btn" id="reset-find" style="margin-top:12px">검색·필터 초기화</button></div>';
+      return;
+    }
+    listEl.innerHTML = items.map(cardHtml).join("");
+  }
+
+  /* ==================================================================
+   * 4. 필터 · 검색
+   * ================================================================== */
+  chipsEl.addEventListener("click", function(e){
+    const btn = e.target.closest(".chip");
+    if(!btn) return;
+    currentCat = btn.getAttribute("data-cat");
+    if(currentCat !== "all" && !CATS[currentCat]) currentCat = "all";
+    save(KEY_CAT, currentCat);
+    renderChips();
+    render();
+  });
+
+  searchEl.addEventListener("input", render);
+
+  listEl.addEventListener("click", function(e){
+    const reset = e.target.closest("#reset-find");
+    if(reset){ searchEl.value = ""; currentCat = "all"; save(KEY_CAT, "all"); renderChips(); render(); return; }
+    const copyBtn = e.target.closest("[data-copy]");
+    if(copyBtn){ copyRecipe(copyBtn, copyBtn.getAttribute("data-copy")); return; }
+    const delBtn = e.target.closest("[data-del]");
+    if(delBtn){ deleteRecipe(delBtn.getAttribute("data-del")); return; }
+  });
+
+  /* ==================================================================
+   * 5. 원클릭 복사
+   *    - https(GitHub Pages)에서는 Clipboard API, file://에서는 execCommand 폴백
+   * ================================================================== */
+  function copyText(text){
+    return new Promise(function(resolve){
+      function fallback(){
+        try{
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-1000px";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          resolve(ok);
+        }catch(err){ resolve(false); }
+      }
+      if(navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(text).then(function(){ resolve(true); }, fallback);
+      }else{
+        fallback();
+      }
+    });
+  }
+
+  function copyRecipe(btn, id){
+    const r = allRecipes().filter(function(x){ return x.id === id; })[0];
+    if(!r){ toast("레시피를 찾지 못했습니다"); return; }
+    copyText(r.body).then(function(ok){
+      if(!ok){ toast("복사하지 못했습니다 — 본문을 직접 선택해 주세요"); return; }
+      const original = btn.textContent;
+      btn.textContent = "복사됨 ✓";
+      btn.classList.add("copied");
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(function(){
+        btn.textContent = original;
+        btn.classList.remove("copied");
+      }, 1600);
+      toast("📋 「" + r.title + "」 프롬프트를 복사했습니다");
+    });
+  }
+
+  /* ==================================================================
+   * 6. 나만의 레시피 추가 · 삭제
+   * ================================================================== */
+  const addPanel = el("add-panel");
+  const toggleAdd = el("toggle-add");
+
+  function openAdd(open){
+    addPanel.hidden = !open;
+    toggleAdd.setAttribute("aria-expanded", String(open));
+    if(open){ el("f-title").focus(); }
+  }
+
+  toggleAdd.addEventListener("click", function(){
+    openAdd(addPanel.hidden);
+  });
+  el("cancel-add").addEventListener("click", function(){
+    addPanel.reset();
+    openAdd(false);
+    toggleAdd.focus();
+  });
+
+  addPanel.addEventListener("submit", function(e){
+    e.preventDefault();
+    const title = el("f-title").value.trim();
+    const body = el("f-body").value.trim();
+    const cat = el("f-cat").value;
+    const by = el("f-by").value.trim() || "내가 추가";
+    if(!title){ toast("제목을 적어 주세요"); el("f-title").focus(); return; }
+    if(!body){ toast("프롬프트 본문을 적어 주세요"); el("f-body").focus(); return; }
+    if(!CATS[cat]){ toast("카테고리를 골라 주세요"); return; }
+    const r = cleanRecipe({
+      id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      cat: cat, title: title, body: body, by: by, desc: ""
+    });
+    if(!r){ toast("저장하지 못했습니다 — 내용을 확인해 주세요"); return; }
+    custom.push(r);
+    if(!save(KEY_CUSTOM, custom)){ toast("브라우저 저장 공간이 가득 찼습니다"); }
+    addPanel.reset();
+    openAdd(false);
+    currentCat = "all"; save(KEY_CAT, "all");
+    searchEl.value = "";
+    renderChips(); render();
+    toast("✅ 내 레시피에 저장했습니다 — 새로고침해도 남아 있습니다");
+    const card = listEl.querySelector('[data-id="' + r.id + '"]');
+    if(card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  function deleteRecipe(id){
+    const r = custom.filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    if(!window.confirm("「" + r.title + "」을(를) 내 레시피에서 삭제할까요?\n삭제하면 되돌릴 수 없습니다.")) return;
+    custom = custom.filter(function(x){ return x.id !== id; });
+    save(KEY_CUSTOM, custom);
+    render();
+    toast("내 레시피에서 삭제했습니다");
+  }
+
+  /* ==================================================================
+   * 7. JSON 내보내기 · 불러오기
+   * ================================================================== */
+  const backupText = el("backup-text");
+
+  function backupJson(){
+    return JSON.stringify({
+      app: "pickle-collective-web/recipes",
+      version: "0.1",
+      exportedAt: new Date().toISOString(),
+      count: custom.length,
+      custom: custom
+    }, null, 2);
+  }
+
+  el("btn-export").addEventListener("click", function(){
+    backupText.value = backupJson();
+    copyText(backupText.value).then(function(ok){
+      toast(ok ? "📋 내 레시피 " + custom.length + "개를 JSON으로 복사했습니다" : "JSON을 만들었습니다 — 아래 칸에서 직접 복사해 주세요");
+    });
+  });
+
+  el("btn-save").addEventListener("click", function(){
+    try{
+      const blob = new Blob([backupJson()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pickle-recipes-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      toast("💾 pickle-recipes-backup.json 파일로 저장했습니다");
+    }catch(err){
+      toast("파일 저장을 지원하지 않는 브라우저입니다 — JSON 복사를 써 주세요");
+    }
+  });
+
+  function importFromText(text){
+    let data;
+    try{ data = JSON.parse(text); }
+    catch(err){ toast("JSON을 읽지 못했습니다 — 형식을 확인해 주세요"); return; }
+    const arr = Array.isArray(data) ? data : (data && Array.isArray(data.custom) ? data.custom : null);
+    if(!arr){ toast("custom 배열이 없습니다 — 내보낸 JSON인지 확인해 주세요"); return; }
+    const ids = new Set(custom.map(function(r){ return r.id; }));
+    let added = 0;
+    arr.forEach(function(raw){
+      const r = cleanRecipe(raw);
+      if(r && !ids.has(r.id)){ ids.add(r.id); custom.push(r); added++; }
+    });
+    save(KEY_CUSTOM, custom);
+    render();
+    toast(added ? "⬆️ 레시피 " + added + "개를 불러왔습니다" : "새로 추가할 레시피가 없습니다 (이미 있는 항목)");
+  }
+
+  el("btn-import").addEventListener("click", function(){
+    if(!backupText.value.trim()){ toast("아래 칸에 JSON을 붙여넣어 주세요"); backupText.focus(); return; }
+    importFromText(backupText.value);
+  });
+
+  el("file-import").addEventListener("change", function(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){ importFromText(String(reader.result || "")); };
+    reader.onerror = function(){ toast("파일을 읽지 못했습니다"); };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  /* ==================================================================
+   * 8. 다크 모드 토글 — 1호 앱과 같은 키(pcw:v1:theme)
+   * ================================================================== */
+  const themeBtn = el("theme-toggle");
+  let themeFadeTimer;
+
+  function currentTheme(){
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+  function paintThemeBtn(){
+    if(!themeBtn) return;
+    const dark = currentTheme() === "dark";
+    themeBtn.setAttribute("aria-pressed", String(dark));
+    themeBtn.querySelector(".ti").textContent = dark ? "☀️" : "🌙";
+    themeBtn.querySelector(".tl").textContent = dark ? "라이트" : "다크";
+    const label = dark ? "라이트 모드로 전환" : "다크 모드로 전환";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  function setTheme(theme, opts){
+    const o = opts || {};
+    if(o.animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
+      const root = document.documentElement;
+      root.classList.add("theme-fade");
+      clearTimeout(themeFadeTimer);
+      themeFadeTimer = setTimeout(function(){ root.classList.remove("theme-fade"); }, 340);
+    }
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
+    const m = el("theme-color");
+    if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+    if(o.persist) save(KEY_THEME, theme);
+    paintThemeBtn();
+  }
+
+  themeBtn.addEventListener("click", function(){
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    setTheme(next, { persist: true, animate: true });
+    toast(next === "dark" ? "🌙 다크 모드 — 눈 편한 색으로 바꿨습니다" : "☀️ 라이트 모드로 돌아왔습니다");
+  });
+
+  if(window.matchMedia){
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemTheme = function(e){
+      if(load(KEY_THEME, null)) return;
+      setTheme(e.matches ? "dark" : "light", { animate: true });
+    };
+    if(mq.addEventListener) mq.addEventListener("change", onSystemTheme);
+    else if(mq.addListener) mq.addListener(onSystemTheme);
+  }
+
+  /* ==================================================================
+   * 9. 토스트 · 시작
+   * ================================================================== */
+  let toastTimer;
+  function toast(msg){
+    if(!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  paintThemeBtn();
+  renderChips();
+  render();
+})();
+</script>
+</body>
+</html>
