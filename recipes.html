@@ -1313,6 +1313,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     custom = custom.filter(function(x){ return x.id !== id; });
     openIds.delete(id);
     save(KEY_CUSTOM, custom);
+    renderByChips();
     render();
     toast("내 레시피에서 삭제했습니다");
   }
@@ -1369,6 +1370,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
       if(r && !ids.has(r.id)){ ids.add(r.id); custom.push(r); added++; }
     });
     save(KEY_CUSTOM, custom);
+    renderByChips();
     render();
     toast(added ? "⬆️ 레시피 " + added + "개를 불러왔습니다" : "새로 추가할 레시피가 없습니다 (이미 있는 항목)");
   }
