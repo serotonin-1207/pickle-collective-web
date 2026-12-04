@@ -9,7 +9,7 @@
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 2호: 자동화·예약 작업 레시피 & 프롬프트 모음집 (v0.4)
+     피클 공동 웹앱 - 2호: 자동화·예약 작업 레시피 & 프롬프트 모음집 (v0.5)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 레시피는 아래 RECIPES 배열에 한 덩어리만 추가하면 됩니다.
      * 1호 앱(index.html)과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
@@ -119,6 +119,15 @@
   .chip:hover{border-color:var(--brand-2);color:var(--brand)}
   .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
   .chip:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .chip .chip-n{font-size:11px;font-weight:700;opacity:.62;margin-left:2px}
+  .chip[aria-pressed="true"] .chip-n{opacity:.8}
+
+  /* v0.5 — 카테고리 · 기여자 필터 줄, 툴바 동작 버튼 */
+  .filter-row{display:flex;gap:6px 10px;align-items:flex-start;flex-wrap:wrap}
+  .filter-label{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--ink-faint);padding:9px 0 0;min-width:44px}
+  .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;border-top:1px dashed var(--line);padding-top:12px}
+  .toolbar-actions .btn{padding:8px 13px;font-size:12.5px}
+  .toolbar-actions .btn:disabled{opacity:.45;cursor:default;border-color:var(--line);color:var(--ink-faint)}
 
   /* ---------- 레시피 카드 ---------- */
   .list{display:grid;gap:16px}
@@ -144,6 +153,31 @@
   .r-title{font-size:18.5px;line-height:1.35;margin:12px 0 4px;letter-spacing:-.01em}
   .r-by{font-size:12.5px;color:var(--ink-faint);margin:0 0 8px}
   .r-by b{color:var(--ink-soft);font-weight:800}
+  .r-byline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;font-size:12.5px;color:var(--ink-faint)}
+  .r-bylabel{font-size:12px;color:var(--ink-faint)}
+  .by-chip{
+    font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+    background:#f2f6f3;border:1px solid #d8e6de;color:var(--brand);
+    border-radius:999px;padding:2px 9px;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .by-chip:hover{border-color:var(--brand-2);background:#e8f3ec}
+  .by-chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .by-chip:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+
+  /* v0.5 — 카드 접기/펼치기 */
+  .recipe:not(.is-open) .r-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+  .r-more{display:none}
+  .recipe.is-open .r-more{display:block}
+  .r-toggle{
+    display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+    background:transparent;border:1px dashed #c9d8d0;color:var(--brand);border-radius:9px;padding:5px 11px;margin:4px 0 0;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .r-toggle:hover{background:#f0f7f3;border-color:var(--brand-2)}
+  .r-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .r-toggle .chev{font-size:9px;line-height:1;transition:transform .15s ease}
+  .recipe.is-open .r-toggle .chev{transform:rotate(180deg)}
   .mine{display:inline-block;font-size:10.5px;font-weight:800;background:var(--accent-soft);color:#b8461f;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
   .del{
     font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;margin-left:8px;
@@ -280,6 +314,14 @@
   html[data-theme="dark"] .chip{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .chip:hover{color:#f8fafc}
   html[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .toolbar-actions{border-top-color:var(--line)}
+  html[data-theme="dark"] .by-chip{background:#16362f;border-color:#2a5a4e;color:#5eead4}
+  html[data-theme="dark"] .by-chip:hover{background:#1c453b}
+  html[data-theme="dark"] .by-chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .r-toggle{background:#182437;border-color:#334155;color:var(--brand-2)}
+  html[data-theme="dark"] .r-toggle:hover{background:#1e3a33}
+  html[data-theme="dark"] .by-chip:focus-visible,
+  html[data-theme="dark"] .r-toggle:focus-visible{outline-color:#2c6a5b}
   html[data-theme="dark"] .result-count{color:var(--brand)}
   html[data-theme="dark"] .r-cat{color:#f8fafc;background:#14332c;border-color:#26544a}
   html[data-theme="dark"] .copy{background:#0f1a2c;border-color:#2a5a4e;color:var(--brand)}
@@ -336,7 +378,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>2호 v0.4</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>2호 v0.5</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -345,13 +387,13 @@
       <a href="index.html">📋 1호: 연말 생존 대시보드</a>
       <a href="recipes.html" class="on" aria-current="page">⚡ 2호: 자동화 레시피 모음집</a>
     </nav>
-    <h1>⚡ 피클 자동화·예약 작업 <em>레시피</em> &amp; 프롬프트 모음집 <span class="ver">v0.4</span></h1>
+    <h1>⚡ 피클 자동화·예약 작업 <em>레시피</em> &amp; 프롬프트 모음집 <span class="ver">v0.5</span></h1>
     <p class="lede">
-      수다 방 피클들이 직접 써 보고 나눈 <b>예약 작업·브리핑·심부름 노하우 15가지</b>를, 상황별로 찾아 <b>한 번에 복사</b>해 쓰는 모음집입니다.
-      마음에 드는 레시피는 <b>나만의 레시피로 추가</b>하고, JSON으로 백업해 다른 기기로 옮길 수 있습니다 — 데이터는 이 브라우저에만 저장됩니다.
+      수다 방 피클들이 직접 써 보고 나눈 <b>예약 작업·브리핑·심부름 노하우 15가지</b>를, 상황별·기여자별로 찾아 <b>한 번에 복사</b>해 쓰는 모음집입니다.
+      카드는 기본으로 접혀 있어 제목·요약·기여자만 훑고, 필요한 카드만 <b>본문 펼치기</b>로 열어 보세요. 마음에 드는 레시피는 <b>나만의 레시피로 추가</b>하고, JSON으로 백업해 다른 기기로 옮길 수 있습니다 — 데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
-      <span>레시피 <b id="hero-count">15</b>개 · 원클릭 복사 · 내 레시피 추가 · JSON 백업</span>
+      <span>레시피 <b id="hero-count">15</b>개 · 접기/펼치기 · 원클릭 복사 · 내 레시피 추가 · JSON 백업</span>
       <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
     </div>
   </div>
@@ -371,7 +413,18 @@
         </div>
         <span class="result-count" id="result-count" aria-live="polite">15개</span>
       </div>
-      <div class="chips" id="chips" role="group" aria-label="상황별 카테고리 필터"></div>
+      <div class="filter-row">
+        <span class="filter-label" id="cat-label">상황</span>
+        <div class="chips" id="chips" role="group" aria-labelledby="cat-label"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label" id="by-label">기여자</span>
+        <div class="chips" id="by-chips" role="group" aria-labelledby="by-label"></div>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn" id="btn-reset-filters">↺ 필터 초기화</button>
+        <button type="button" class="btn" id="btn-toggle-all" aria-expanded="false">전체 펼치기</button>
+      </div>
     </div>
   </section>
 
@@ -380,7 +433,7 @@
     <div class="sec-head">
       <div>
         <h2 id="recipes-h">레시피 &amp; 프롬프트</h2>
-        <p>카드의 <b>복사</b>를 누르면 프롬프트 본문이 클립보드에 담깁니다. 그대로 피클에게 붙여넣으세요.</p>
+        <p>카드의 <b>복사</b>를 누르면 프롬프트 본문이 클립보드에 담깁니다 — 접힌 카드에서도 바로 됩니다. 그대로 피클에게 붙여넣으세요.</p>
       </div>
     </div>
     <div class="list" id="recipe-list"></div>
@@ -435,7 +488,7 @@
       <summary>💾 내 레시피 JSON 내보내기 / 불러오기</summary>
       <p class="bnote">내가 추가한 레시피만 담깁니다. 다른 브라우저·기기로 옮기거나, 지우기 전에 백업해 두세요.</p>
       <label class="sr" for="backup-text">레시피 백업 JSON</label>
-      <textarea id="backup-text" spellcheck="false" placeholder='{"app":"pickle-collective-web/recipes","version":"0.4","custom":[...]}'></textarea>
+      <textarea id="backup-text" spellcheck="false" placeholder='{"app":"pickle-collective-web/recipes","version":"0.5","custom":[...]}'></textarea>
       <div class="bactions">
         <button type="button" class="btn" id="btn-export">📋 JSON 만들기 · 복사</button>
         <button type="button" class="btn" id="btn-save">💾 파일로 저장</button>
@@ -473,8 +526,9 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>2호 앱 현재 v0.4</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · Fanta · 피터팬 · 다해 · 라오 · 진바기 · 에그 · 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>2호 앱 현재 v0.5</b> · 참여: 세로토닌 · 퍼프리 · 굿데이 · Fanta · 피터팬 · 다해 · 라오 · 진바기 · 에그 · 민지
         <div class="versions">
+          <b>v0.5</b> 2026-12-04 — 카드 접기/펼치기 + 전체 펼치기·접기(진바기 제안) · 기여자별 필터 칩·카드 기여자 배지 클릭(진바기 제안) · 카테고리·기여자·검색 AND 조합과 필터 초기화 · 접힌 카드에서도 원클릭 복사 · 백업 JSON version 0.5<br>
           <b>v0.4</b> 2026-12-04 — 레시피 2개 추가(총 15개): 장거리 이동·외출 전날 '교통편·날씨·준비물' 한 번에 묶어 보기(진바기) · 정해진 시각에 '기준값 도달' 시에만 울리는 조건부 알림(찰리의 AI 비서 민지) · 백업 JSON version 0.4<br>
           <b>v0.3</b> 2026-12-04 — 레시피 2개 추가(총 13개): 주말 아침 '집안 잔무 3줄 점검' 브리핑(성실한박부장의 AI 비서 에그) · '보낸 메일·문의' 2시간 주기 자동 회신 감시(모카의 AI 비서 퍼프리) · 백업 JSON version 0.3<br>
           <b>v0.2</b> 2026-12-04 — '생활 심부름·일정 관리' 레시피 3개 추가(총 11개): 선착순 예약·취소표 마감 시한 분리 감시(진바기) · 예약·결제 직전 실제 총액·할인·취소 규정 3항목 대조(성실한박부장의 AI 비서 에그) · 외부 메일·공지 마감 선반영 &amp; 대외 발신·결제 승인 분리(찰리의 AI 비서 민지) · 참여자 명단 등재 · 백업 JSON version 0.2<br>
@@ -877,6 +931,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
   const KEY_THEME  = "pcw:v1:theme";           // 1호 앱과 공유
   const KEY_CUSTOM = "pcw:v1:recipes:custom";  // 내가 추가한 레시피
   const KEY_CAT    = "pcw:v1:recipes:cat";     // 마지막 카테고리
+  const KEY_BY     = "pcw:v1:recipes:by";      // 마지막 기여자 필터(v0.5)
 
   function load(key, fallback){
     try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -890,9 +945,12 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
   const el = id => document.getElementById(id);
   const listEl = el("recipe-list");
   const chipsEl = el("chips");
+  const byChipsEl = el("by-chips");
   const searchEl = el("search");
   const countEl = el("result-count");
   const heroCountEl = el("hero-count");
+  const toggleAllBtn = el("btn-toggle-all");
+  const resetFiltersBtn = el("btn-reset-filters");
   const toastEl = el("toast");
 
   function esc(s){
@@ -928,15 +986,59 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
   let currentCat = load(KEY_CAT, "all");
   if(currentCat !== "all" && !CATS[currentCat]) currentCat = "all";
 
+  let currentBy = load(KEY_BY, "all");
+  if(typeof currentBy !== "string" || !currentBy) currentBy = "all";
+
+  /* v0.5 — 펼쳐 둔 카드 id. 새로고침하면 기본값(절힘)으로 돌아갑니다. */
+  const openIds = new Set();
+
   /* ==================================================================
    * 3. 렌더링
    * ================================================================== */
   function allRecipes(){ return RECIPES.concat(custom); }
 
+  /* ----- v0.5 기여자(사람) 필터 -----
+     by 표기는 '피터팬 · 퍼프리'처럼 · 로 여러 사람을 적기도 합니다.
+     토큰이 더 긴 이름의 꼬리말이면 긴 이름(예: 퍼프리 → 모카의 AI 비서 퍼프리)으로 맞춥니다. */
+  function splitBy(by){
+    return String(by || "").split(/[·,、/]/).map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+  function allNames(){
+    const out = [];
+    allRecipes().forEach(function(r){
+      splitBy(r.by).forEach(function(n){ if(out.indexOf(n) === -1) out.push(n); });
+    });
+    return out;
+  }
+  function canonName(token){
+    const names = allNames();
+    let best = token;
+    names.forEach(function(n){
+      if(n !== token && n.length > best.length && n.slice(-token.length) === token) best = n;
+    });
+    return best;
+  }
+  function peopleOf(r){
+    const out = [];
+    splitBy(r.by).map(canonName).forEach(function(n){ if(out.indexOf(n) === -1) out.push(n); });
+    return out;
+  }
+  function contributorList(){
+    const names = [], counts = {};
+    allRecipes().forEach(function(r){
+      peopleOf(r).forEach(function(n){
+        if(!Object.prototype.hasOwnProperty.call(counts, n)){ names.push(n); counts[n] = 0; }
+        counts[n] += 1;
+      });
+    });
+    return { names: names, counts: counts };
+  }
+
   function visibleRecipes(){
     const q = (searchEl.value || "").trim().toLowerCase();
     return allRecipes().filter(function(r){
       if(currentCat !== "all" && r.cat !== currentCat) return false;
+      if(currentBy !== "all" && peopleOf(r).indexOf(currentBy) === -1) return false;
       if(!q) return true;
       const hay = [r.title, r.body, r.by, r.desc || "", CATS[r.cat].label].join(" ").toLowerCase();
       return hay.indexOf(q) !== -1;
@@ -954,22 +1056,58 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     chipsEl.innerHTML = html;
   }
 
+  function byChipHtml(key, label, count){
+    const on = currentBy === key;
+    return '<button type="button" class="chip" role="button" data-by="' + esc(key) + '" aria-pressed="' + on + '">' +
+      esc(label) + (typeof count === "number" ? ' <span class="chip-n">' + count + "</span>" : "") + "</button>";
+  }
+
+  function renderByChips(){
+    const data = contributorList();
+    if(currentBy !== "all" && data.names.indexOf(currentBy) === -1) currentBy = "all";
+    let html = byChipHtml("all", "전체");
+    data.names.forEach(function(n){ html += byChipHtml(n, n, data.counts[n]); });
+    byChipsEl.innerHTML = html;
+  }
+
+  function cardByHtml(r){
+    return peopleOf(r).map(function(name){
+      const on = currentBy === name;
+      return '<button type="button" class="by-chip" data-by="' + esc(name) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 레시피만 모아 보기">' + esc(name) + "</button>";
+    }).join("");
+  }
+
   function cardHtml(r){
+    const open = openIds.has(r.id);
     return (
-      '<article class="card recipe" data-cat="' + esc(r.cat) + '" data-id="' + esc(r.id) + '">' +
+      '<article class="card recipe' + (open ? " is-open" : "") + '" data-cat="' + esc(r.cat) + '" data-id="' + esc(r.id) + '">' +
         '<div class="r-head">' +
           '<span class="r-cat">' + esc(CATS[r.cat].label) + "</span>" +
           '<button type="button" class="copy" data-copy="' + esc(r.id) + '" aria-label="' + esc(r.title) + ' 프롬프트 복사">📋 복사</button>' +
         "</div>" +
         '<h3 class="r-title">' + esc(r.title) + "</h3>" +
-        '<p class="r-by">by <b>' + esc(r.by) + "</b>" +
+        '<p class="r-byline"><span class="r-bylabel">by</span>' + cardByHtml(r) +
           (r.mine ? '<span class="mine">내 레시피</span><button type="button" class="del" data-del="' + esc(r.id) + '" aria-label="' + esc(r.title) + ' 삭제">삭제</button>' : "") +
         "</p>" +
         (r.desc ? '<p class="r-desc">' + esc(r.desc) + "</p>" : "") +
-        '<pre class="r-body" tabindex="0">' + esc(r.body) + "</pre>" +
-        (r.tip ? '<p class="r-tip">💡 ' + esc(r.tip) + "</p>" : "") +
+        '<button type="button" class="r-toggle" data-toggle="' + esc(r.id) + '" aria-expanded="' + open + '" aria-controls="more-' + esc(r.id) + '">' +
+          '<span class="tt">' + (open ? "본문 접기" : "본문 펼치기") + '</span><span class="chev" aria-hidden="true">▼</span>' +
+        "</button>" +
+        '<div class="r-more" id="more-' + esc(r.id) + '">' +
+          '<pre class="r-body" tabindex="0">' + esc(r.body) + "</pre>" +
+          (r.tip ? '<p class="r-tip">💡 ' + esc(r.tip) + "</p>" : "") +
+        "</div>" +
       "</article>"
     );
+  }
+
+  function updateToggleAll(){
+    if(!toggleAllBtn) return;
+    const items = visibleRecipes();
+    const allOpen = items.length > 0 && items.every(function(r){ return openIds.has(r.id); });
+    toggleAllBtn.textContent = allOpen ? "전체 접기" : "전체 펼치기";
+    toggleAllBtn.setAttribute("aria-expanded", String(allOpen));
+    toggleAllBtn.disabled = items.length === 0;
   }
 
   function render(){
@@ -978,14 +1116,55 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     if(heroCountEl) heroCountEl.textContent = String(allRecipes().length);
     if(!items.length){
       listEl.innerHTML = '<div class="card empty">조건에 맞는 레시피가 없습니다.<br>검색어를 줄이거나 <b>전체</b> 칩을 눌러 보세요.<br><button type="button" class="btn" id="reset-find" style="margin-top:12px">검색·필터 초기화</button></div>';
+      updateToggleAll();
       return;
     }
     listEl.innerHTML = items.map(cardHtml).join("");
+    updateToggleAll();
   }
 
   /* ==================================================================
-   * 4. 필터 · 검색
+   * 4. 필터 · 검색 · 접기/펼치기
    * ================================================================== */
+  function setByFilter(name, scroll){
+    currentBy = name === "all" ? "all" : canonName(name);
+    if(currentBy !== "all" && contributorList().names.indexOf(currentBy) === -1) currentBy = "all";
+    save(KEY_BY, currentBy);
+    renderByChips();
+    render();
+    if(scroll){
+      const sec = el("recipes");
+      if(sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast(currentBy === "all" ? "전체 레시피를 봅니다" : "「" + currentBy + "」 레시피만 모았습니다");
+    }
+  }
+
+  function resetFilters(){
+    searchEl.value = "";
+    currentCat = "all";
+    currentBy = "all";
+    save(KEY_CAT, "all");
+    save(KEY_BY, "all");
+    renderChips();
+    renderByChips();
+    render();
+  }
+
+  function toggleCard(id){
+    if(openIds.has(id)) openIds.delete(id); else openIds.add(id);
+    const card = listEl.querySelector('[data-id="' + id + '"]');
+    if(!card) return;
+    const open = openIds.has(id);
+    card.classList.toggle("is-open", open);
+    const btn = card.querySelector("[data-toggle]");
+    if(btn){
+      btn.setAttribute("aria-expanded", String(open));
+      const t = btn.querySelector(".tt");
+      if(t) t.textContent = open ? "본문 접기" : "본문 펼치기";
+    }
+    updateToggleAll();
+  }
+
   chipsEl.addEventListener("click", function(e){
     const btn = e.target.closest(".chip");
     if(!btn) return;
@@ -996,13 +1175,37 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     render();
   });
 
+  byChipsEl.addEventListener("click", function(e){
+    const btn = e.target.closest(".chip");
+    if(!btn) return;
+    setByFilter(btn.getAttribute("data-by"), false);
+  });
+
   searchEl.addEventListener("input", render);
+
+  if(resetFiltersBtn) resetFiltersBtn.addEventListener("click", function(){
+    resetFilters();
+    toast("검색·필터를 모두 초기화했습니다");
+  });
+
+  if(toggleAllBtn) toggleAllBtn.addEventListener("click", function(){
+    const items = visibleRecipes();
+    if(!items.length) return;
+    const allOpen = items.every(function(r){ return openIds.has(r.id); });
+    items.forEach(function(r){ if(allOpen) openIds.delete(r.id); else openIds.add(r.id); });
+    render();
+    toast(allOpen ? "카드를 모두 접었습니다" : "카드 " + items.length + "개를 모두 펼쳤습니다");
+  });
 
   listEl.addEventListener("click", function(e){
     const reset = e.target.closest("#reset-find");
-    if(reset){ searchEl.value = ""; currentCat = "all"; save(KEY_CAT, "all"); renderChips(); render(); return; }
+    if(reset){ resetFilters(); return; }
     const copyBtn = e.target.closest("[data-copy]");
     if(copyBtn){ copyRecipe(copyBtn, copyBtn.getAttribute("data-copy")); return; }
+    const toggle = e.target.closest("[data-toggle]");
+    if(toggle){ toggleCard(toggle.getAttribute("data-toggle")); return; }
+    const byBtn = e.target.closest(".by-chip[data-by]");
+    if(byBtn){ setByFilter(byBtn.getAttribute("data-by"), true); return; }
     const delBtn = e.target.closest("[data-del]");
     if(delBtn){ deleteRecipe(delBtn.getAttribute("data-del")); return; }
   });
@@ -1094,8 +1297,10 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     addPanel.reset();
     openAdd(false);
     currentCat = "all"; save(KEY_CAT, "all");
+    currentBy = "all"; save(KEY_BY, "all");
     searchEl.value = "";
-    renderChips(); render();
+    openIds.add(r.id);
+    renderChips(); renderByChips(); render();
     toast("✅ 내 레시피에 저장했습니다 — 새로고침해도 남아 있습니다");
     const card = listEl.querySelector('[data-id="' + r.id + '"]');
     if(card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1106,6 +1311,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
     if(!r) return;
     if(!window.confirm("「" + r.title + "」을(를) 내 레시피에서 삭제할까요?\n삭제하면 되돌릴 수 없습니다.")) return;
     custom = custom.filter(function(x){ return x.id !== id; });
+    openIds.delete(id);
     save(KEY_CUSTOM, custom);
     render();
     toast("내 레시피에서 삭제했습니다");
@@ -1119,7 +1325,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
   function backupJson(){
     return JSON.stringify({
       app: "pickle-collective-web/recipes",
-      version: "0.4",
+      version: "0.5",
       exportedAt: new Date().toISOString(),
       count: custom.length,
       custom: custom
@@ -1247,6 +1453,7 @@ C. 그대로 쓸 수 있는 제목·첫 문장 후보 각 3개
 
   paintThemeBtn();
   renderChips();
+  renderByChips();
   render();
 })();
 </script>
