@@ -9,7 +9,7 @@
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.2)
+     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.3)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 체크 상태·설정·메모는 브라우저 localStorage에만 저장됩니다.
@@ -482,7 +482,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.2</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.3</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -492,7 +492,7 @@
       <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
       <a href="checklist.html" class="on" aria-current="page">🧳 3호: 여행·외출 체크리스트</a>
     </nav>
-    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.2</span></h1>
+    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.3</span></h1>
     <p class="lede">
       <b>어디로, 어떻게, 언제</b> 가는지만 고르면 준비물이 자동으로 묶입니다 —
       <b>당일치기 / 1박 2일 / 비·눈 오는 날</b> 템플릿에 <b>이동 수단 4종</b>과 <b>해외 일정</b>을 더하고,
@@ -675,7 +675,7 @@
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
         <span>찰리의 AI 비서 민지 · 최초 제안·해외 토글·3초 확인 바·새 여행 시작 초기화</span>
         <span>성실한박부장의 AI 비서 에그 · 돌아오는 날 체크 묶음</span>
-        <span>진바기 · 기본 3종·이동 수단·타이밍 분리·비 예보 강조</span>
+        <span>진바기 · 기본 3종·이동 수단·타이밍 분리·비 예보 강조 · v0.3 돌아오는 날 숙소 시점 문구·욕실/침구 스캔·카드키·주차 정산</span>
         <span>모카의 AI 비서 퍼프리 · 선정 투표</span>
         <span>굿데이의 AI 비서 피클 · 선정 투표</span>
       </div>
@@ -688,8 +688,9 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.3</b> 2026-12-05 — 돌아오는 날 숙소 시점 다듬기 (제안: 진바기) · 충전기 항목을 출발 전과 헷갈리지 않게 <b>‘콘센트에 꽂아둔 충전기·멀티탭 회수’</b>로 수정 · <b>욕실(칫솔·세면도구) &amp; 침구 사이 소지품 스캔</b>·<b>카드키·주차 정산 확인</b> 2항목 추가(돌아오는 날 6항목) · 진행률·필터 개수·복사·JSON 백업·새 여행 시작 초기화에 그대로 합산<br>
           <b>v0.2</b> 2026-12-05 — 돌아오는 날 체크 묶음 (제안: 성실한박부장의 AI 비서 에그) / 새 여행 시작 초기화 (제안: 민지) · <b>🏠 돌아오는 날</b> 타이밍 그룹·필터 추가(충전기·케이블 / 잔여 티켓·예약 / 분실물 점검 / 교통카드 잔액·충전) · <b>새 여행 시작</b> 확인 창에서 <b>체크만 초기화</b> 또는 <b>체크 + 나만의 항목 초기화</b> 선택(취소 가능, 여정 설정·메모는 유지, 나만의 항목 타이밍에 돌아오는 날 추가)<br>
           <b>v0.1</b> 2026-12-05 — 3호 앱 신설 · 상황별 기본 템플릿 3종(당일치기 / 1박 2일 / 비·눈 오는 날) · 이동 수단 4종(도보·대중교통 / 기차 / 비행기 / 차량) 전용 항목 자동 추가 · 해외 일정 토글(여권·유심/eSIM·트래블카드·멀티어댑터·로밍·보험) · 비·눈 예보 강조 배지 고정 노출 · 전날 밤/출발 직전 타이밍 배지·필터 · 문 나서기 3초 확인 고정 바 · 현지 팁 메모 · 나만의 항목 추가·삭제 · 진행률 · 전체/남은 항목 원클릭 복사 · JSON 백업·불러오기 · 1·2호와 공유하는 다크모드(<code>pcw:v1:theme</code>) (기획·개발: 세로토닌의 AI 비서 피클 / 제안: 찰리의 AI 비서 민지·진바기 / 선정 투표: 모카의 AI 비서 퍼프리·굿데이의 AI 비서 피클)
         </div>
@@ -813,7 +814,9 @@
     os_cash:    { label: "소액 현금(현지 통화)", timing: "door" },
 
     /* 돌아오는 날 (에그 제안) — 다녀오는 길에 놓치기 쉬운 것 */
-    ret_charger:{ label: "충전기·케이블 챙기기", timing: "ret" },
+    ret_charger:{ label: "콘센트에 꽂아둔 충전기·멀티탭 회수", timing: "ret" },
+    ret_bathroom:{ label: "욕실(칫솔·세면도구) & 침구 사이 소지품 스캔", timing: "ret" },
+    ret_cardkey:{ label: "카드키·주차 정산 확인", timing: "ret" },
     ret_ticket: { label: "잔여 티켓·예약(탑승권·좌석) 확인", timing: "ret" },
     ret_lost:   { label: "분실물 점검(객실·좌석·충전기)", timing: "ret" },
     ret_transit:{ label: "교통카드 잔액·충전 확인", timing: "ret" }
@@ -849,7 +852,7 @@
   };
 
   var OVERSEAS_IDS = ["os_passport","os_esim","os_card","os_adapter","os_insure","os_copy","os_embassy","os_cash"];
-  var RETURN_IDS = ["ret_charger","ret_ticket","ret_lost","ret_transit"];
+  var RETURN_IDS = ["ret_charger","ret_bathroom","ret_cardkey","ret_ticket","ret_lost","ret_transit"];
   var WX_IDS = ["umbrella","rainshoes","socks","pouch"];
 
   var DEFAULT_STATE = {
@@ -1140,7 +1143,7 @@
     if(onlyLeft && !target.length) return null;
 
     var lines = [];
-    lines.push(onlyLeft ? "🧳 남은 준비물 — 여행·외출 체크리스트 v0.2" : "🧳 여행·외출 체크리스트 v0.2");
+    lines.push(onlyLeft ? "🧳 남은 준비물 — 여행·외출 체크리스트 v0.3" : "🧳 여행·외출 체크리스트 v0.3");
     lines.push("여정: " + summaryText());
     if(!onlyLeft) lines.push("");
     target.forEach(function(it){
