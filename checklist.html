@@ -989,7 +989,10 @@
   var lastGateSig = "";
 
   function gateItems(){
-    return allItems().filter(function(it){ return it.timing === "door"; });
+    /* 비·눈 예보 항목은 allItems()가 아니라 split()의 wx 목록으로 붙으므로, 화면에 실제로 놓이는
+       전체 항목(wx + main)에서 ‘출발 직전’만 골라야 집합이 정확합니다. */
+    var s = split();
+    return s.wx.concat(s.main).filter(function(it){ return it.timing === "door"; });
   }
   function gateSignature(list){
     return list.map(function(it){ return it.id; }).sort().join("|");
