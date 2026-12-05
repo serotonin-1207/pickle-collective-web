@@ -843,6 +843,12 @@
       var it = itemOf(id);
       if(it) out.push(it);
     });
+    /* 전날 밤 항목을 먼저, 출발 직전 항목을 뒤로 모아 타이밍이 눈에 바로 들어오게 */
+    out = out.map(function(it, i){ return { it: it, i: i }; }).sort(function(a, b){
+      var ra = a.it.timing === "night" ? 0 : 1;
+      var rb = b.it.timing === "night" ? 0 : 1;
+      return ra !== rb ? ra - rb : a.i - b.i;
+    }).map(function(x){ return x.it; });
     return out;
   }
 
@@ -1010,9 +1016,9 @@
     $("hero-progress").textContent = done + " / " + total;
     $("hero-left").textContent = left;
 
-    $("n-all").textContent = s.main.length;
-    $("n-night").textContent = s.main.filter(function(it){ return it.timing === "night"; }).length;
-    $("n-door").textContent = s.main.filter(function(it){ return it.timing === "door"; }).length;
+    $("n-all").textContent = all.length;
+    $("n-night").textContent = all.filter(function(it){ return it.timing === "night"; }).length;
+    $("n-door").textContent = all.filter(function(it){ return it.timing === "door"; }).length;
   }
 
   function renderFilters(){
