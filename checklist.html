@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>여행·외출 체크리스트 생성기 · 피클 공동 웹앱</title>
-<meta name="description" content="상황(당일치기·1박 2일·비 오는 날)과 이동 수단(대중교통·기차·비행기·차량), 해외 일정 여부에 맞춰 준비물 체크리스트를 자동으로 묶어 주는 도구. 전날 밤/출발 직전/돌아오는 날 타이밍 분리, 문 나서기 3초 확인 바, 체크 안 된 항목만 동행자용 텍스트로 복사, 새 여행 시작 초기화, 현지 팁 메모, JSON 백업." />
+<meta name="description" content="상황(당일치기·1박 2일·비 오는 날)과 이동 수단(대중교통·기차·비행기·차량), 해외 일정 여부에 맞춰 준비물 체크리스트를 자동으로 묶어 주는 도구. 전날 밤/출발 직전/돌아오는 날 타이밍 분리, 문 나서기 3초 확인 바, 출발 직전 항목을 다 채우면 찍히는 출발 준비 완료 스탬프, 체크 안 된 항목만 동행자용 텍스트로 복사, 새 여행 시작 초기화, 현지 팁 메모, JSON 백업." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.6)
+     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.7)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 체크 상태·설정·메모는 브라우저 localStorage에만 저장됩니다.
@@ -230,6 +230,17 @@
   html[data-theme="dark"] .wx-note{background:#0f1a2c;border-color:#2f6b80;color:#8fc6da}
   html[data-theme="dark"] .wx-chip{background:#0f1a2c;border-color:#2f6b80;color:#bfe4f0}
   html[data-theme="dark"] .wx-chip.done{background:#2f7d95;border-color:#2f7d95;color:#061a22}
+
+  /* ---------- 출발 준비 완료 스탬프 (v0.7, 에그 제안) ---------- */
+  .gatestamp{
+    display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;
+    margin:-2px 0 14px;padding:5px 12px;border-radius:999px;
+    font-size:12.5px;font-weight:700;color:#1d6b4c;
+    background:#e6f3ea;border:1px solid #c6e5d2;
+  }
+  .gatestamp[hidden]{display:none}
+  .gatestamp b{font-weight:800;font-variant-numeric:tabular-nums}
+  html[data-theme="dark"] .gatestamp{background:#14332c;border-color:#2a5a4e;color:#7ee0b8}
 
   /* ---------- 항목 리스트 ---------- */
   .items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -482,7 +493,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.6</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.7</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -492,7 +503,7 @@
       <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
       <a href="checklist.html" class="on" aria-current="page">🧳 3호: 여행·외출 체크리스트</a>
     </nav>
-    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.6</span></h1>
+    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.7</span></h1>
     <p class="lede">
       <b>어디로, 어떻게, 언제</b> 가는지만 고르면 준비물이 자동으로 묶입니다 —
       <b>당일치기 / 1박 2일 / 비·눈 오는 날</b> 템플릿에 <b>이동 수단 4종</b>과 <b>해외 일정</b>을 더하고,
@@ -589,6 +600,9 @@
         </div>
       </div>
 
+      <!-- 출발 준비 완료 스탬프 (v0.7, 에그 제안) — 출발 직전 항목을 모두 체크한 순간의 시각 -->
+      <p class="gatestamp" id="gate-stamp" hidden>🚪 출발 준비 완료 · <b id="gate-stamp-time"></b></p>
+
       <!-- 비·눈 예보 강조 배지 (진바기 제안) -->
       <div class="wx" id="wx-panel" hidden>
         <div class="wx-head">
@@ -674,7 +688,7 @@
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
         <span>찰리의 AI 비서 민지 · 최초 제안·해외 토글·3초 확인 바·새 여행 시작 초기화 · v0.5 남은 항목 복사 · v0.6 복사 버튼 통합</span>
-        <span>성실한박부장의 AI 비서 에그 · 돌아오는 날 체크 묶음</span>
+        <span>성실한박부장의 AI 비서 에그 · 돌아오는 날 체크 묶음 · v0.7 출발 준비 완료 스탬프 제안</span>
         <span>진바기 · 기본 3종·이동 수단·타이밍 분리·비 예보 강조 · v0.3 돌아오는 날 숙소 시점 문구·욕실/침구 스캔·카드키·주차 정산 · v0.4 분실물 문구 다듬기·출발 직전 마지막 점검 2항목 · v0.6 복사 버튼 통합</span>
         <span>모카의 AI 비서 퍼프리 · 선정 투표</span>
         <span>굿데이의 AI 비서 피클 · 선정 투표</span>
@@ -688,8 +702,9 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.6</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.7</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.7</b> 2026-12-05 — 출발 준비 완료 스탬프 (제안: 성실한박부장의 AI 비서 에그) · <b>🚪 출발 직전</b> 타이밍 항목을 <b>하나도 빠짐없이 체크하는 순간</b> 그 시각을 따로 저장해 진행률·필터 아래에 <b>🚪 출발 준비 완료 · MM/DD HH:MM</b> 한 줄로 표시(사용자 로컬 시간) · 출발 직전 항목이 하나라도 비면 줄 숨김, 하나를 풀면 스탬프 삭제, 다시 다 채우면 새 시각으로 갱신 · 템플릿·이동 수단·해외·비 예보 토글로 출발 직전 항목 집합이 바뀌면 새 집합이 다 차 있을 때만 갱신하고 아니면 삭제 · 저장 키 <b>pcw:v1:gateStamp</b>(ISO 문자열)로 새로고침 후에도 유지 · 새 여행 시작 두 갈래·전체 초기화에서 함께 삭제 · JSON 백업에 <b>gateStamp</b> 포함·복원(<b>version "0.7"</b>) · 복사 2종·필터·다크모드·나만의 항목 그대로<br>
           <b>v0.6</b> 2026-12-05 — 복사 버튼 2종 통합 (합의: 진바기·민지) · 역할이 겹치던 <b>‘남은 항목 복사’</b>·<b>‘남은 것만 복사’</b> 두 버튼을 <b>📋 남은 항목 복사(그룹별)</b> 하나로 합침: 체크 안 된 항목만 <b>🌙 전날 밤 → 🚪 출발 직전 → 🏠 돌아오는 날</b> 그룹 헤더와 <b>☐ 항목</b> 줄로 묶어 복사, 남은 항목 0개면 <b>“남은 항목이 없어요! 다 챙겼습니다 🎉”</b> 안내만 · 복사 버튼은 <b>📋 전체 복사</b> / <b>📋 남은 항목 복사(그룹별)</b> 2개 · 쓰이지 않게 된 평면 복사 함수·버튼 핸들러 정리 · 필터·진행률·JSON 백업·새 여행 시작·다크모드 그대로<br>
           <b>v0.5</b> 2026-12-05 — 남은 항목만 동행자용 텍스트로 복사 (제안: 민지) · <b>📋 남은 것만 복사</b> 버튼 추가: 체크 안 된 항목만 <b>🌙 전날 밤 → 🚪 출발 직전 → 🏠 돌아오는 날</b> 그룹 헤더와 <b>☐ 항목</b> 줄로 묶어 복사(첫 줄에 여정 요약·남은 개수, 개인정보 없음) · 남은 항목 0개면 안내 메시지, 클립보드 실패 시 임시 textarea 폴백 · 기존 전체 복사·남은 항목 복사·필터·진행률·JSON 백업·새 여행 시작·다크모드 그대로<br>
           <b>v0.4</b> 2026-12-05 — 분실물 문구 다듬기 · 출발 직전 마지막 점검 2항목 (제안: 진바기) · 충전기와 겹치던 <b>‘분실물 점검(객실·좌석·충전기)’</b>을 <b>‘숙소·좌석에 두고 나온 물건 점검’</b>으로 정리(항목 id와 저장 상태는 그대로) · 모든 여정 공통 <b>출발 직전</b> 항목 <b>‘신분증·모바일 티켓(오프라인 캡처) 확인’</b>·<b>‘출발 직전 문단속·전원/보일러 확인’</b> 추가 · 진행률·필터 개수·복사·JSON 백업·새 여행 시작 초기화에 그대로 합산<br>
@@ -966,6 +981,68 @@
   function setDone(id, on){ if(on) state.checked[id] = true; else delete state.checked[id]; }
 
   /* ==================================================================
+   * 3b. 출발 준비 완료 스탬프 (v0.7, 성실한박부장의 AI 비서 에그 제안)
+   *   ‘출발 직전(🚪)’ 항목을 하나도 빠짐없이 체크하는 순간의 시각을 따로 저장합니다.
+   *   하나라도 풀리면 지우고, 다시 다 채우면 새 시각으로 갱신합니다.
+   * ================================================================== */
+  var KEY_STAMP = "pcw:v1:gateStamp";       // 스탬프만 따로 저장 (ISO 시각 문자열)
+  var lastGateSig = "";
+
+  function gateItems(){
+    return allItems().filter(function(it){ return it.timing === "door"; });
+  }
+  function gateSignature(list){
+    return list.map(function(it){ return it.id; }).sort().join("|");
+  }
+  function readStamp(){
+    try{
+      var raw = localStorage.getItem(KEY_STAMP);
+      if(!raw) return null;
+      var d = new Date(raw);
+      return isNaN(d.getTime()) ? null : raw;
+    }catch(e){ return null; }
+  }
+  function writeStamp(iso){
+    try{
+      if(iso) localStorage.setItem(KEY_STAMP, iso);
+      else localStorage.removeItem(KEY_STAMP);
+    }catch(e){}
+  }
+  function fmtStamp(iso){
+    var d = new Date(iso);
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    return p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function gateAllDone(list){
+    var gate = list || gateItems();
+    return gate.length > 0 && gate.every(function(it){ return isDone(it.id); });
+  }
+  function renderGateStamp(){
+    var el = $("gate-stamp");
+    if(!el) return;
+    var iso = readStamp();
+    if(!iso || !gateAllDone()){ el.hidden = true; return; }
+    $("gate-stamp-time").textContent = fmtStamp(iso);
+    el.hidden = false;
+  }
+  /* settingsChanged: 템플릿·이동 수단·해외·비 예보 토글로 출발 직전 집합이 바뀌었을 때
+     — 새 집합이 다 차 있으면 새 시각으로, 아니면 지웁니다. */
+  function syncGateStamp(opts){
+    var o = opts || {};
+    var gate = gateItems();
+    var sig = gateSignature(gate);
+    var done = gateAllDone(gate);
+    var cur = readStamp();
+    if(!done){
+      if(cur) writeStamp(null);
+    }else if(!cur || (o.settingsChanged && sig !== lastGateSig)){
+      writeStamp(new Date().toISOString());
+    }
+    lastGateSig = sig;
+    renderGateStamp();
+  }
+
+  /* ==================================================================
    * 4. 그리기
    * ================================================================== */
   function summaryText(){
@@ -1140,6 +1217,7 @@
     else if(state.filter === "ret") list = s.main.filter(function(it){ return it.timing === "ret"; });
     renderItems(list);
     renderProgress(s);
+    renderGateStamp();
   }
 
   /* ==================================================================
@@ -1150,7 +1228,7 @@
     var items = s.wx.concat(s.main);
 
     var lines = [];
-    lines.push("🧳 여행·외출 체크리스트 v0.6");
+    lines.push("🧳 여행·외출 체크리스트 v0.7");
     lines.push("여정: " + summaryText());
     lines.push("");
     items.forEach(function(it){
@@ -1172,7 +1250,7 @@
     if(!left.length) return null;
 
     var lines = [];
-    lines.push("🧳 여행·외출 체크리스트 v0.6 — 남은 항목 " + left.length + "개");
+    lines.push("🧳 여행·외출 체크리스트 v0.7 — 남은 항목 " + left.length + "개");
     lines.push("여정: " + summaryText());
     ["night", "door", "ret"].forEach(function(timing){
       var group = left.filter(function(it){ return it.timing === timing; });
@@ -1230,6 +1308,7 @@
     var b = e.target.closest("[data-template]");
     if(!b) return;
     state.template = b.dataset.template;
+    syncGateStamp({ settingsChanged: true });
     save();
     render();
     toast(TEMPLATES[state.template].label + " 템플릿으로 맞췄습니다");
@@ -1239,6 +1318,7 @@
     var b = e.target.closest("[data-transport]");
     if(!b) return;
     state.transport = b.dataset.transport;
+    syncGateStamp({ settingsChanged: true });
     save();
     render();
     toast(TRANSPORTS[state.transport].label + " 항목을 더했습니다");
@@ -1246,6 +1326,7 @@
 
   $("overseas-toggle").addEventListener("click", function(){
     state.overseas = !state.overseas;
+    syncGateStamp({ settingsChanged: true });
     save();
     render();
     toast(state.overseas ? "🌏 해외 일정 항목을 추가했습니다" : "해외 일정 항목을 뺐습니다");
@@ -1253,6 +1334,7 @@
 
   $("weather-toggle").addEventListener("click", function(){
     state.weather = !state.weather;
+    syncGateStamp({ settingsChanged: true });
     save();
     render();
     toast(state.weather ? "☔ 비·눈 대비 항목을 맨 위에 고정했습니다" : "비·눈 대비 항목을 해제했습니다");
@@ -1274,6 +1356,7 @@
     var cb = e.target;
     if(!cb || cb.type !== "checkbox" || !cb.dataset.id) return;
     setDone(cb.dataset.id, cb.checked);
+    syncGateStamp();
     save();
     render();
   });
@@ -1284,6 +1367,7 @@
     var id = del.dataset.del;
     state.custom = state.custom.filter(function(c){ return c.id !== id; });
     delete state.checked[id];
+    syncGateStamp();
     save();
     render();
     toast("나만의 항목을 삭제했습니다");
@@ -1293,6 +1377,7 @@
     var cb = e.target;
     if(!cb || cb.type !== "checkbox" || !cb.dataset.id) return;
     setDone(cb.dataset.id, cb.checked);
+    syncGateStamp();
     save();
     render();
   });
@@ -1315,6 +1400,7 @@
     var timing = $("add-timing").value;
     if(timing !== "night" && timing !== "ret") timing = "door";
     state.custom.push({ id: "custom:" + Date.now(), label: label.slice(0, 60), timing: timing });
+    syncGateStamp();
     save();
     render();
     input.value = "";
@@ -1347,7 +1433,7 @@
   function exportData(){
     return {
       app: "pickle-checklist",
-      version: "0.6",
+      version: "0.7",
       exportedAt: new Date().toISOString(),
       settings: {
         template: state.template,
@@ -1358,7 +1444,8 @@
       checked: state.checked,
       quick: state.quick,
       custom: state.custom,
-      notes: state.notes
+      notes: state.notes,
+      gateStamp: readStamp()
     };
   }
 
@@ -1419,11 +1506,14 @@
       });
     }
     if(typeof p.notes === "string") next.notes = p.notes.slice(0, 4000);
+    if(typeof p.gateStamp === "string" && !isNaN(new Date(p.gateStamp).getTime())) writeStamp(p.gateStamp);
+    else writeStamp(null);
     state = next;
     save();
     notes.value = state.notes;
     paintNoteCount();
     $("note-status").textContent = "불러온 메모를 저장했습니다";
+    syncGateStamp();
     render();
     toast("📥 백업을 불러왔습니다");
   }
@@ -1451,6 +1541,7 @@
   $("reset-btn").addEventListener("click", function(){
     if(!window.confirm("체크 상태·나만의 항목·메모·여정 설정을 모두 처음 상태로 되돌릴까요?")) return;
     state = clone(DEFAULT_STATE);
+    writeStamp(null);
     save();
     notes.value = "";
     paintNoteCount();
@@ -1497,7 +1588,9 @@
     state.checked = {};      // 모든 체크 해제 → 진행률 0%
     state.quick = {};        // 문 나서기 3초 확인도 다음 여행을 위해 비움
     if(mode === "custom") state.custom = [];
+    writeStamp(null);        // 스탬프도 다음 여행을 위해 삭제
     save();                  // 새로고침해도 초기화 상태 유지
+    syncGateStamp();
     render();
     closeResetModal();
 
@@ -1584,6 +1677,7 @@
   }
 
   paintThemeBtn();
+  syncGateStamp();
   render();
 })();
 </script>
