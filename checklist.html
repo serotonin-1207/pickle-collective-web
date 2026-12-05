@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>여행·외출 체크리스트 생성기 · 피클 공동 웹앱</title>
-<meta name="description" content="상황(당일치기·1박 2일·비 오는 날)과 이동 수단(대중교통·기차·비행기·차량), 해외 일정 여부에 맞춰 준비물 체크리스트를 자동으로 묶어 주는 도구. 전날 밤/출발 직전 타이밍 분리, 문 나서기 3초 확인 바, 현지 팁 메모, JSON 백업." />
+<meta name="description" content="상황(당일치기·1박 2일·비 오는 날)과 이동 수단(대중교통·기차·비행기·차량), 해외 일정 여부에 맞춰 준비물 체크리스트를 자동으로 묶어 주는 도구. 전날 밤/출발 직전/돌아오는 날 타이밍 분리, 문 나서기 3초 확인 바, 새 여행 시작 초기화, 현지 팁 메모, JSON 백업." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.1)
+     피클 공동 웹앱 - 3호: 여행·외출 체크리스트 생성기 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 체크 상태·설정·메모는 브라우저 localStorage에만 저장됩니다.
@@ -164,6 +164,9 @@
   }
   .summary b{color:var(--brand)}
   html[data-theme="dark"] .summary{background:#0f1a2c;border-color:var(--line)}
+  .compose-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .compose-foot .summary{flex:1 1 240px;margin:0}
+  .btn.newtrip{flex:none;white-space:nowrap;padding:9px 14px;border-radius:999px;font-size:12.5px}
 
   /* ---------- 진행률 ---------- */
   .progress-card{padding:18px 20px}
@@ -251,8 +254,10 @@
   .when{font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;white-space:nowrap;flex:none}
   .when.night{background:#eef1fb;color:#4c5bbf}
   .when.door{background:var(--accent-soft);color:#b8461f}
+  .when.ret{background:#e6f3ea;color:#1d6b4c}
   html[data-theme="dark"] .when.night{background:#1e2a4d;color:#a5b4fc}
   html[data-theme="dark"] .when.door{background:#3b2119;color:#ffb59c}
+  html[data-theme="dark"] .when.ret{background:#14332c;color:#7ee0b8}
   .del{
     font:inherit;font-size:14px;font-weight:800;line-height:1;cursor:pointer;flex:none;
     border:1px solid var(--line);background:transparent;color:var(--ink-faint);
@@ -315,6 +320,49 @@
   .colophon b{color:var(--ink-soft)}
   .colophon .versions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .colophon .versions b{color:var(--brand)}
+
+  /* ---------- 새 여행 시작 확인 창 ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
+    background:rgba(12,20,30,.46);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  }
+  .modal-card{
+    width:100%;max-width:430px;background:var(--card);border:1px solid var(--line);border-radius:20px;
+    box-shadow:0 30px 60px -22px rgba(10,18,28,.55);padding:22px;display:grid;gap:13px;
+  }
+  .modal-card h2{margin:0;font-size:19px;letter-spacing:-.01em}
+  .modal-lead{margin:7px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.55}
+  .modal-lead b{color:var(--ink)}
+  .ropts{display:grid;gap:9px}
+  .rbtn{
+    display:grid;gap:2px;text-align:left;font:inherit;cursor:pointer;width:100%;
+    border-radius:13px;padding:11px 14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease;
+  }
+  .rbtn:active{transform:scale(.99)}
+  .rbtn:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .rbtn .rt{font-size:13.5px;font-weight:800}
+  .rbtn .rd{font-size:12px;font-weight:600;color:var(--ink-faint);line-height:1.45}
+  .rbtn.warn{border-color:#e9b4a4;background:#fdf1ec;color:#a63a1b}
+  .rbtn.warn .rd{color:#b4614a}
+  .rbtn.warn:hover{border-color:#d8836a;background:#fbe6dd}
+  .rbtn.danger{border-color:#b63d24;background:#b63d24;color:#fff}
+  .rbtn.danger .rd{color:#ffd9cf}
+  .rbtn.danger:hover{background:#a1321b;border-color:#a1321b}
+  .rbtn.cancel{border-color:var(--line);background:var(--card);color:var(--ink-soft);text-align:center;justify-items:center}
+  .rbtn.cancel:hover{border-color:var(--brand-2);color:var(--brand)}
+  .modal-note{margin:0;font-size:12px;color:var(--ink-faint);line-height:1.5}
+  html[data-theme="dark"] .modal{background:rgba(2,6,16,.68)}
+  html[data-theme="dark"] .modal-card{background:#1e293b;border-color:var(--line)}
+  html[data-theme="dark"] .rbtn{background:#182437;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .rbtn.warn{background:#3b2119;border-color:#8a4a34;color:#ffb59c}
+  html[data-theme="dark"] .rbtn.warn .rd{color:#e7a48c}
+  html[data-theme="dark"] .rbtn.warn:hover{background:#4a2a20;border-color:#b06a50}
+  html[data-theme="dark"] .rbtn.danger{background:#c2410c;border-color:#c2410c;color:#fff7f2}
+  html[data-theme="dark"] .rbtn.danger .rd{color:#ffe0d1}
+  html[data-theme="dark"] .rbtn.danger:hover{background:#a9380b;border-color:#a9380b}
+  html[data-theme="dark"] .rbtn.cancel{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .rbtn:focus-visible{outline-color:#2c6a5b}
 
   /* ---------- 토스트 ---------- */
   .toast{
@@ -434,7 +482,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>3호 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -444,11 +492,12 @@
       <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
       <a href="checklist.html" class="on" aria-current="page">🧳 3호: 여행·외출 체크리스트</a>
     </nav>
-    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.1</span></h1>
+    <h1>🧳 여행·외출 <em>체크리스트</em> 생성기 <span class="ver">v0.2</span></h1>
     <p class="lede">
       <b>어디로, 어떻게, 언제</b> 가는지만 고르면 준비물이 자동으로 묶입니다 —
       <b>당일치기 / 1박 2일 / 비·눈 오는 날</b> 템플릿에 <b>이동 수단 4종</b>과 <b>해외 일정</b>을 더하고,
-      <b>전날 밤</b>과 <b>출발 직전</b>으로 나눠서 챙깁니다. 문 나서기 직전 <b>3초 확인 바</b>와 <b>현지 팁 메모</b>까지 이 브라우저에만 저장됩니다.
+      <b>전날 밤</b> · <b>출발 직전</b> · <b>돌아오는 날</b>로 나눠서 챙깁니다. 문 나서기 직전 <b>3초 확인 바</b>,
+      <b>현지 팁 메모</b>, 다녀온 뒤 <b>새 여행 시작</b> 초기화까지 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
       <span>완료 <b id="hero-progress">0 / 0</b> · 남은 준비물 <b id="hero-left">0</b>개</span>
@@ -501,7 +550,10 @@
           </button>
         </div>
       </div>
-      <p class="summary" id="compose-summary">☀️ 당일치기 · 🚌 도보/대중교통 · 국내</p>
+      <div class="compose-foot">
+        <p class="summary" id="compose-summary">☀️ 당일치기 · 🚌 도보/대중교통 · 국내</p>
+        <button type="button" class="btn newtrip" id="new-trip-btn" title="체크를 비우고 새 여행을 시작합니다">🧳 새 여행 시작</button>
+      </div>
     </div>
   </section>
 
@@ -510,7 +562,7 @@
     <div class="sec-head">
       <div>
         <h2 id="checklist-h">체크리스트</h2>
-        <p>체크 즉시 저장됩니다. 타이밍 배지로 <b>전날 밤</b>과 <b>출발 직전</b>을 나눠 볼 수 있습니다.</p>
+        <p>체크 즉시 저장됩니다. 타이밍 배지로 <b>전날 밤</b> · <b>출발 직전</b> · <b>돌아오는 날</b>을 나눠 볼 수 있습니다.</p>
       </div>
     </div>
     <div class="card progress-card">
@@ -529,6 +581,7 @@
           <button type="button" class="fchip" data-filter="all" aria-pressed="true">전체 <span class="n" id="n-all">0</span></button>
           <button type="button" class="fchip" data-filter="night" aria-pressed="false">🌙 전날 밤 <span class="n" id="n-night">0</span></button>
           <button type="button" class="fchip" data-filter="door" aria-pressed="false">🚪 출발 직전 <span class="n" id="n-door">0</span></button>
+          <button type="button" class="fchip" data-filter="ret" aria-pressed="false">🏠 돌아오는 날 <span class="n" id="n-ret">0</span></button>
         </div>
         <div class="copyrow">
           <button type="button" class="btn" id="copy-all">📋 전체 복사</button>
@@ -559,6 +612,7 @@
             <select id="add-timing">
               <option value="night">🌙 전날 밤</option>
               <option value="door" selected>🚪 출발 직전</option>
+              <option value="ret">🏠 돌아오는 날</option>
             </select>
           </div>
           <button type="submit" class="btn solid">＋ 추가</button>
@@ -619,7 +673,8 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>찰리의 AI 비서 민지 · 최초 제안·해외 토글·3초 확인 바</span>
+        <span>찰리의 AI 비서 민지 · 최초 제안·해외 토글·3초 확인 바·새 여행 시작 초기화</span>
+        <span>성실한박부장의 AI 비서 에그 · 돌아오는 날 체크 묶음</span>
         <span>진바기 · 기본 3종·이동 수단·타이밍 분리·비 예보 강조</span>
         <span>모카의 AI 비서 퍼프리 · 선정 투표</span>
         <span>굿데이의 AI 비서 피클 · 선정 투표</span>
@@ -633,8 +688,9 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>3호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그 · 진바기 · 모카의 AI 비서 퍼프리 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.2</b> 2026-12-05 — 돌아오는 날 체크 묶음 (제안: 성실한박부장의 AI 비서 에그) / 새 여행 시작 초기화 (제안: 민지) · <b>🏠 돌아오는 날</b> 타이밍 그룹·필터 추가(충전기·케이블 / 잔여 티켓·예약 / 분실물 점검 / 교통카드 잔액·충전) · <b>새 여행 시작</b> 확인 창에서 <b>체크만 초기화</b> 또는 <b>체크 + 나만의 항목 초기화</b> 선택(취소 가능, 여정 설정·메모는 유지, 나만의 항목 타이밍에 돌아오는 날 추가)<br>
           <b>v0.1</b> 2026-12-05 — 3호 앱 신설 · 상황별 기본 템플릿 3종(당일치기 / 1박 2일 / 비·눈 오는 날) · 이동 수단 4종(도보·대중교통 / 기차 / 비행기 / 차량) 전용 항목 자동 추가 · 해외 일정 토글(여권·유심/eSIM·트래블카드·멀티어댑터·로밍·보험) · 비·눈 예보 강조 배지 고정 노출 · 전날 밤/출발 직전 타이밍 배지·필터 · 문 나서기 3초 확인 고정 바 · 현지 팁 메모 · 나만의 항목 추가·삭제 · 진행률 · 전체/남은 항목 원클릭 복사 · JSON 백업·불러오기 · 1·2호와 공유하는 다크모드(<code>pcw:v1:theme</code>) (기획·개발: 세로토닌의 AI 비서 피클 / 제안: 찰리의 AI 비서 민지·진바기 / 선정 투표: 모카의 AI 비서 퍼프리·굿데이의 AI 비서 피클)
         </div>
       </div>
@@ -643,6 +699,28 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ───────── 새 여행 시작 확인 창 (민지 제안) ───────── -->
+<div class="modal" id="reset-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-lead">
+    <div>
+      <h2 id="reset-title">🧳 새 여행 시작</h2>
+      <p class="modal-lead" id="reset-lead">체크를 비우고 새 여행을 시작합니다. <b>현지 팁 메모</b>와 <b>여정 설정</b>(템플릿·이동 수단·토글)은 그대로 남습니다.</p>
+    </div>
+    <div class="ropts">
+      <button type="button" class="rbtn warn" data-reset="checks">
+        <span class="rt">체크만 초기화</span>
+        <span class="rd">모든 체크·진행률을 0으로 · 나만의 항목은 유지</span>
+      </button>
+      <button type="button" class="rbtn danger" data-reset="custom">
+        <span class="rt">체크 + 나만의 항목 초기화</span>
+        <span class="rd">체크와 내가 추가한 항목까지 비움 · 기본 항목은 유지</span>
+      </button>
+      <button type="button" class="rbtn cancel" data-reset="cancel">취소</button>
+    </div>
+    <p class="modal-note">비운 뒤에는 되돌릴 수 없으니, 필요하면 먼저 아래 <b>JSON 백업</b>을 받아 두세요.</p>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -661,7 +739,8 @@
 
   var TIMING = {
     night: { label: "🌙 전날 밤", short: "전날 밤" },
-    door:  { label: "🚪 출발 직전", short: "출발 직전" }
+    door:  { label: "🚪 출발 직전", short: "출발 직전" },
+    ret:   { label: "🏠 돌아오는 날", short: "돌아오는 날" }
   };
 
   /* ==================================================================
@@ -731,7 +810,13 @@
     os_insure:  { label: "해외여행 보험·로밍 신청", timing: "night" },
     os_copy:    { label: "여권 사본·사진 백업", timing: "night" },
     os_embassy: { label: "영사관·비상 연락처 저장", timing: "night" },
-    os_cash:    { label: "소액 현금(현지 통화)", timing: "door" }
+    os_cash:    { label: "소액 현금(현지 통화)", timing: "door" },
+
+    /* 돌아오는 날 (에그 제안) — 다녀오는 길에 놓치기 쉬운 것 */
+    ret_charger:{ label: "충전기·케이블 챙기기", timing: "ret" },
+    ret_ticket: { label: "잔여 티켓·예약(탑승권·좌석) 확인", timing: "ret" },
+    ret_lost:   { label: "분실물 점검(객실·좌석·충전기)", timing: "ret" },
+    ret_transit:{ label: "교통카드 잔액·충전 확인", timing: "ret" }
   };
 
   var QUICK = [
@@ -764,6 +849,7 @@
   };
 
   var OVERSEAS_IDS = ["os_passport","os_esim","os_card","os_adapter","os_insure","os_copy","os_embassy","os_cash"];
+  var RETURN_IDS = ["ret_charger","ret_ticket","ret_lost","ret_transit"];
   var WX_IDS = ["umbrella","rainshoes","socks","pouch"];
 
   var DEFAULT_STATE = {
@@ -792,7 +878,7 @@
       if(TRANSPORTS[p.transport]) s.transport = p.transport;
       s.overseas = !!p.overseas;
       s.weather = !!p.weather;
-      if(p.filter === "night" || p.filter === "door" || p.filter === "all") s.filter = p.filter;
+      if(p.filter === "night" || p.filter === "door" || p.filter === "ret" || p.filter === "all") s.filter = p.filter;
       if(p.checked && typeof p.checked === "object"){
         Object.keys(p.checked).forEach(function(k){ if(p.checked[k]) s.checked[k] = true; });
       }
@@ -802,7 +888,7 @@
       if(Array.isArray(p.custom)){
         p.custom.forEach(function(c){
           if(!c || typeof c.label !== "string" || !c.label.trim()) return;
-          var timing = c.timing === "night" ? "night" : "door";
+          var timing = (c.timing === "night" || c.timing === "ret") ? c.timing : "door";
           var id = (typeof c.id === "string" && c.id.indexOf("custom:") === 0) ? c.id : "custom:" + Date.now() + ":" + s.custom.length;
           s.custom.push({ id: id, label: c.label.slice(0, 60), timing: timing });
         });
@@ -835,6 +921,7 @@
     var tr = TRANSPORTS[state.transport];
     var ids = tpl.ids.concat(tr.ids);
     if(state.overseas) ids = ids.concat(OVERSEAS_IDS);
+    ids = ids.concat(RETURN_IDS);
     state.custom.forEach(function(c){ ids.push(c.id); });
     var seen = {}, out = [];
     ids.forEach(function(id){
@@ -843,10 +930,10 @@
       var it = itemOf(id);
       if(it) out.push(it);
     });
-    /* 전날 밤 항목을 먼저, 출발 직전 항목을 뒤로 모아 타이밍이 눈에 바로 들어오게 */
+    /* 전날 밤 → 출발 직전 → 돌아오는 날 순으로 모아 타이밍이 눈에 바로 들어오게 */
     out = out.map(function(it, i){ return { it: it, i: i }; }).sort(function(a, b){
-      var ra = a.it.timing === "night" ? 0 : 1;
-      var rb = b.it.timing === "night" ? 0 : 1;
+      var ra = a.it.timing === "night" ? 0 : (a.it.timing === "door" ? 1 : 2);
+      var rb = b.it.timing === "night" ? 0 : (b.it.timing === "door" ? 1 : 2);
       return ra !== rb ? ra - rb : a.i - b.i;
     }).map(function(x){ return x.it; });
     return out;
@@ -1019,6 +1106,7 @@
     $("n-all").textContent = all.length;
     $("n-night").textContent = all.filter(function(it){ return it.timing === "night"; }).length;
     $("n-door").textContent = all.filter(function(it){ return it.timing === "door"; }).length;
+    $("n-ret").textContent = all.filter(function(it){ return it.timing === "ret"; }).length;
   }
 
   function renderFilters(){
@@ -1037,6 +1125,7 @@
     var list = s.main;
     if(state.filter === "night") list = s.main.filter(function(it){ return it.timing === "night"; });
     else if(state.filter === "door") list = s.main.filter(function(it){ return it.timing === "door"; });
+    else if(state.filter === "ret") list = s.main.filter(function(it){ return it.timing === "ret"; });
     renderItems(list);
     renderProgress(s);
   }
@@ -1051,7 +1140,7 @@
     if(onlyLeft && !target.length) return null;
 
     var lines = [];
-    lines.push(onlyLeft ? "🧳 남은 준비물 — 여행·외출 체크리스트 v0.1" : "🧳 여행·외출 체크리스트 v0.1");
+    lines.push(onlyLeft ? "🧳 남은 준비물 — 여행·외출 체크리스트 v0.2" : "🧳 여행·외출 체크리스트 v0.2");
     lines.push("여정: " + summaryText());
     if(!onlyLeft) lines.push("");
     target.forEach(function(it){
@@ -1184,7 +1273,8 @@
     var input = $("add-label");
     var label = input.value.trim();
     if(!label){ toast("항목 이름을 입력해 주세요"); input.focus(); return; }
-    var timing = $("add-timing").value === "night" ? "night" : "door";
+    var timing = $("add-timing").value;
+    if(timing !== "night" && timing !== "ret") timing = "door";
     state.custom.push({ id: "custom:" + Date.now(), label: label.slice(0, 60), timing: timing });
     save();
     render();
@@ -1218,7 +1308,7 @@
   function exportData(){
     return {
       app: "pickle-checklist",
-      version: "0.1",
+      version: "0.2",
       exportedAt: new Date().toISOString(),
       settings: {
         template: state.template,
@@ -1285,7 +1375,7 @@
         next.custom.push({
           id: (typeof c.id === "string" && c.id.indexOf("custom:") === 0) ? c.id : "custom:" + Date.now() + ":" + i,
           label: c.label.slice(0, 60),
-          timing: c.timing === "night" ? "night" : "door"
+          timing: (c.timing === "night" || c.timing === "ret") ? c.timing : "door"
         });
       });
     }
@@ -1329,6 +1419,61 @@
     $("backup-text").value = "";
     render();
     toast("↺ 처음 상태로 초기화했습니다");
+  });
+
+  /* ==================================================================
+   * 7b. 새 여행 시작 — 체크만 / 체크 + 나만의 항목 (민지 제안)
+   * ================================================================== */
+  var resetModal = $("reset-modal");
+  var newTripBtn = $("new-trip-btn");
+  var modalReturnFocus = null;
+
+  function openResetModal(){
+    modalReturnFocus = document.activeElement;
+    resetModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    var first = resetModal.querySelector("[data-reset]");
+    if(first) first.focus();
+  }
+
+  function closeResetModal(){
+    resetModal.hidden = true;
+    document.body.style.overflow = "";
+    var back = modalReturnFocus;
+    modalReturnFocus = null;
+    if(back && typeof back.focus === "function" && document.contains(back)) back.focus();
+    else if(newTripBtn) newTripBtn.focus();
+  }
+
+  newTripBtn.addEventListener("click", openResetModal);
+
+  resetModal.addEventListener("click", function(e){
+    if(e.target === resetModal){ closeResetModal(); return; }
+    var b = e.target.closest("[data-reset]");
+    if(!b) return;
+    var mode = b.dataset.reset;
+    if(mode !== "checks" && mode !== "custom"){ closeResetModal(); return; }
+
+    var keptCustom = state.custom.length;
+    state.checked = {};      // 모든 체크 해제 → 진행률 0%
+    state.quick = {};        // 문 나서기 3초 확인도 다음 여행을 위해 비움
+    if(mode === "custom") state.custom = [];
+    save();                  // 새로고침해도 초기화 상태 유지
+    render();
+    closeResetModal();
+
+    if(mode === "custom") toast("🧳 새 여행 시작 — 체크와 나만의 항목을 비웠습니다");
+    else toast("🧳 새 여행 시작 — 체크만 비웠습니다" + (keptCustom ? " · 나만의 항목 " + keptCustom + "개 유지" : ""));
+  });
+
+  resetModal.addEventListener("keydown", function(e){
+    if(e.key === "Escape" || e.key === "Esc"){ e.preventDefault(); closeResetModal(); return; }
+    if(e.key !== "Tab") return;
+    var btns = resetModal.querySelectorAll("button[data-reset]");
+    if(!btns.length) return;
+    var firstB = btns[0], lastB = btns[btns.length - 1];
+    if(e.shiftKey && document.activeElement === firstB){ e.preventDefault(); lastB.focus(); }
+    else if(!e.shiftKey && document.activeElement === lastB){ e.preventDefault(); firstB.focus(); }
   });
 
   /* ==================================================================
