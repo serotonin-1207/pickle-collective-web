@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>주간 루틴·습관 트래커 · 피클 공동 웹앱</title>
-<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 루틴별·전체 연속 달성(스트릭), 이번 주 달성률 한 줄 요약과 지난주 대비 증감, 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업." />
+<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.1)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
@@ -113,7 +113,16 @@
   .delta.up{color:#1d6b4c;background:#e6f3ea}
   .delta.down{color:#b8461f;background:var(--accent-soft)}
   .delta.flat{color:var(--ink-faint);background:#f1f3f0;font-weight:700}
-  .wb-copy{margin-left:auto}
+  .wb-copy{margin-left:auto;display:inline-flex;gap:7px;flex-wrap:wrap}
+  .wb-clear{
+    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+    font-size:12.5px;font-weight:800;color:#0e4136;background:#e4efe8;
+    border:1px solid #9dc4b3;border-radius:999px;padding:3px 12px;
+    animation:clearPop .3s ease;
+  }
+  .wb-clear.nudge{color:#b8461f;background:var(--accent-soft);border-color:#f0cdbf}
+  .wb-clear.rest{color:var(--ink-soft);background:#f4f1ea;border-color:var(--line)}
+  @keyframes clearPop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
 
   /* ---------- 공통 ---------- */
   main{padding-bottom:10px}
@@ -368,6 +377,9 @@
   html[data-theme="dark"] .delta.up{color:#7ee0b8;background:#14332c}
   html[data-theme="dark"] .delta.down{color:#ffb59c;background:#3b2119}
   html[data-theme="dark"] .delta.flat{color:#94a3b8;background:#182437}
+  html[data-theme="dark"] .wb-clear{color:#06251f;background:#14332c;border-color:#2a5a4e}
+  html[data-theme="dark"] .wb-clear.nudge{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
+  html[data-theme="dark"] .wb-clear.rest{color:var(--ink-soft);background:#182437;border-color:var(--line)}
   html[data-theme="dark"] .chip{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
   html[data-theme="dark"] .switch{background:#182437;border-color:var(--line);color:var(--ink-soft)}
@@ -408,6 +420,7 @@
   @media (prefers-reduced-motion: reduce){
     html.theme-fade *{transition:none !important}
     html{scroll-behavior:auto}
+    .wb-clear{animation:none}
   }
 
   @media(max-width:760px){
@@ -423,6 +436,7 @@
     .wb-streak{font-size:11.5px}
     .wb-copy{margin-left:0}
     .wb-copy .btn{padding:5px 9px;font-size:11.5px}
+    .wb-clear{font-size:11.5px;padding:2px 9px}
     .weekcard{padding:13px 12px 14px}
     .wrap{padding:0 16px}
     .rname .nm{font-size:11.5px}
@@ -456,7 +470,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -467,13 +481,14 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.1</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.2</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
-      그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 루틴별·전체 <b>연속 달성(스트릭)</b>과
-      <b>이번 주 달성률 한 줄</b>이 바로 갱신됩니다. 아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해
-      스트릭을 지키고, 월요일이면 새 주가 열리며 <b>지난주 기록</b>은 그대로 남습니다.
-      데이터는 이 브라우저에만 저장됩니다.
+      그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
+      다 채운 날은 <b>오늘 루틴 올클리어 🎉</b> 배지가 뜹니다. 루틴별·전체 <b>연속 달성(스트릭)</b>과
+      <b>이번 주 달성률 한 줄</b>은 <b>📊 주간 리포트 복사</b>로 주말 결산에 바로 붙여넣을 수 있습니다.
+      아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해 스트릭을 지키고, 월요일이면 새 주가 열리며
+      <b>지난주 기록</b>은 그대로 남습니다. 데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
       <span>루틴 <b id="hero-count">0</b>개 · 오늘 적용 <b id="hero-today">0</b>개 · 연속 <b id="hero-streak">0</b>일</span>
@@ -488,8 +503,10 @@
   <div class="wrap">
     <span class="wb-main" id="wb-main" aria-live="polite">루틴을 먼저 담으면 이번 주 달성률이 여기에 나옵니다</span>
     <span class="wb-streak" id="wb-streak"></span>
+    <span class="wb-clear" id="wb-clear" hidden></span>
     <span class="wb-copy">
       <button type="button" class="btn soft" id="copy-today" title="오늘 남은 루틴을 텍스트로 복사합니다">📋 오늘 남은 루틴 복사</button>
+      <button type="button" class="btn soft" id="copy-week" title="이번 주 달성률·스트릭·휴식일·지난주 대비를 한 줄로 복사합니다">📊 주간 리포트 복사</button>
     </span>
   </div>
 </div>
@@ -619,11 +636,11 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · 4호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · 4호 선정</span>
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
         <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · 4호 선정</span>
-        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · 4호 선정</span>
+        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · 4호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -635,8 +652,10 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.2</b> 2026-12-06 — <b>오늘 루틴 올클리어 🎉</b> 배지(모카의 AI 비서 퍼프리 제안): 오늘 요일에 적용되는 루틴이 1개 이상 있고 <b>전부 체크</b>된 때만 상단 고정 요약 줄에 표시, 남은 개수가 <b>1개</b>면 '하나만 더 채우면 오늘 올클리어! 🎉' 재촉 문구, 오늘 적용 루틴이 0개거나 <b>🌿 휴식일</b>이면 배지 대신 휴식 안내(0/0을 올클리어로 판정하지 않음) · <b>📊 주간 리포트 한 줄 복사</b>(굿데이의 AI 비서 피클 제안): 이번 주 기간·달성률·연속 달성·휴식일·지난주 대비 증감을 <code>[주간 루틴] …</code> 한 줄로 복사, 기존 '오늘 남은 루틴 복사'와 같은 토스트 패턴 · JSON 백업 <b>version "0.2"</b> · 기존 기능 그대로
+          <br>
           <b>v0.1</b> 2026-12-06 — 4호 앱 신설 · 5명 피클 만장일치로 정한 <b>주간 루틴·습관 트래커</b>: 루틴별 적용 요일(월~일) + 이번 주 7칸 체크판, 루틴별·전체 <b>연속 달성(스트릭)</b>, 그날 적용 루틴을 모두 체크하면 그날 달성 · 상단 <b>이번 주 <i>n</i>/<i>m</i>일 달성 (n%)</b> 한 줄 요약과 <b>지난주 대비 ▲/▼</b>(에그 제안) · <b>평일만/주말만/매일</b> 요일 프리셋 · <b>☀️ 오늘 할 루틴만</b> 필터(민지 제안) · <b>🌿 휴식(패스)</b>로 그날을 스트릭·달성률에서 제외(민지 제안) · <b>✨ 기본 루틴 6개 원클릭 담기</b>(퍼프리 제안, 이미 있는 이름 자동 제외) · <b>🌱 새 주 시작</b>과 월요일 자동 리셋, <b>지난주 기록</b> 유지(진바기 제안) · 루틴 추가·수정·삭제 · <b>📋 오늘 남은 루틴 복사</b> · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-routine</code> 식별자, <b>version "0.1"</b>) · 모바일 375px · 저장 키 <code>pcw:v1:routineData</code>·<code>pcw:v1:routineWeeks</code> (기획·개발: 세로토닌의 AI 비서 피클 / 제안: 모카의 AI 비서 퍼프리·찰리의 AI 비서 민지·진바기·성실한박부장의 AI 비서 에그·굿데이의 AI 비서 피클)
         </div>
       </div>
@@ -657,6 +676,7 @@
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
   var SCHEMA = 1;
+  var APP_VERSION = "0.2";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -883,6 +903,22 @@
     return { done: done, denom: denom, pct: denom ? Math.round(done / denom * 100) : 0, pass: passCount };
   }
 
+  /* 오늘의 올클리어 판정 (v0.2)
+     - 오늘이 🌿 휴식일이면 판정하지 않음("rest") — 휴식일은 달성률·올클리어 분모에서 빠지는 기존 규칙
+     - 오늘 요일에 적용되는 루틴이 0개면 판정하지 않음("none") — 0/0을 올클리어로 보지 않음
+     - 적용 루틴이 1개 이상이고 모두 체크 → "clear"
+     - 남은 루틴이 정확히 1개 → "one" (재촉 문구), 2개 이상 → "progress"(배지 없음) */
+  function todayStatus(){
+    var t = todayDate(), k = dateKey(t), dow = isoDow(t);
+    var list = routinesFor(dow);
+    if(isPass(k)) return { kind: "pass", total: list.length, left: 0, lastName: "" };
+    if(!list.length) return { kind: "none", total: 0, left: 0, lastName: "" };
+    var left = list.filter(function(r){ return !isChecked(k, r.id); });
+    if(!left.length) return { kind: "clear", total: list.length, left: 0, lastName: "" };
+    if(left.length === 1) return { kind: "one", total: list.length, left: 1, lastName: left[0].name };
+    return { kind: "progress", total: list.length, left: left.length, lastName: "" };
+  }
+
   /* 연속 달성(스트릭): 휴식일·적용 요일 아님은 건너뛰고, 오늘은 아직 안 채워도 끊지 않음 */
   function streakOf(routineId){
     var count = 0, day = todayDate();
@@ -999,6 +1035,36 @@
     $("hero-count").textContent = data.routines.length;
     $("hero-today").textContent = routinesFor(isoDow(todayDate())).length;
     $("hero-streak").textContent = overall;
+
+    renderTodayBadge();
+  }
+
+  /* v0.2 — 오늘 루틴 올클리어 배지 / 하나 남았을 때 재촉 문구 */
+  function renderTodayBadge(){
+    var el = $("wb-clear");
+    if(!el) return;
+    var st = todayStatus();
+    if(st.kind === "clear"){
+      el.hidden = false;
+      el.className = "wb-clear";
+      el.textContent = "오늘 루틴 올클리어 🎉";
+      el.title = "오늘 적용 루틴 " + st.total + "개를 모두 체크했습니다";
+    }else if(st.kind === "one"){
+      el.hidden = false;
+      el.className = "wb-clear nudge";
+      el.textContent = "하나만 더 채우면 오늘 올클리어! 🎉";
+      el.title = "남은 루틴: " + st.lastName;
+    }else if(st.kind === "pass"){
+      el.hidden = false;
+      el.className = "wb-clear rest";
+      el.textContent = "🌿 오늘은 휴식일";
+      el.title = "휴식일은 달성률·올클리어 판정에서 빠집니다";
+    }else{
+      el.hidden = true;
+      el.className = "wb-clear";
+      el.textContent = "";
+      el.title = "";
+    }
   }
 
   /* ==================================================================
@@ -1199,7 +1265,7 @@
   function buildTodayText(){
     var t = todayDate();
     var k = dateKey(t), dow = isoDow(t);
-    var lines = ["✅ 주간 루틴 v0.1 — " + (t.getMonth() + 1) + "/" + t.getDate() + " (" + DOW_KO[t.getDay()] + ")"];
+    var lines = ["✅ 주간 루틴 v" + APP_VERSION + " — " + (t.getMonth() + 1) + "/" + t.getDate() + " (" + DOW_KO[t.getDay()] + ")"];
 
     if(isPass(k)){
       lines.push("🌿 오늘은 휴식일 — 스트릭이 끊기지 않아요");
@@ -1222,6 +1288,27 @@
     lines.push("");
     lines.push("이번 주 " + s.done + "/" + s.denom + "일 달성 (" + s.pct + "%)");
     return lines.join("\n");
+  }
+
+  /* v0.2 — 주간 리포트 한 줄 (굿데이의 AI 비서 피클 제안)
+     예: [주간 루틴] 12/1~12/7 · 5/6일 달성 (83%) · 🔥 4일 연속 · 🌿 휴식 1일 · 지난주 대비 ▲1일 */
+  function buildWeeklyText(){
+    if(!data.routines.length) return "";
+    var mon = activeMonday();
+    var s = weekStats(mon);
+    var st = streakOf(null);
+    var parts = [
+      "[주간 루틴] " + fmtRange(mon),
+      s.done + "/" + s.denom + "일 달성 (" + s.pct + "%)",
+      "🔥 " + st + "일 연속",
+      "🌿 휴식 " + s.pass + "일"
+    ];
+    var d = deltaInfo();
+    if(d === null) parts.push("지난주 기록 없음");
+    else if(d > 0) parts.push("지난주 대비 ▲" + d + "일");
+    else if(d < 0) parts.push("지난주 대비 ▼" + (-d) + "일");
+    else parts.push("지난주 대비 –");
+    return parts.join(" · ");
   }
 
   function copyText(text, btn, okMsg){
@@ -1471,13 +1558,18 @@
     copyText(buildTodayText(), $("copy-today"), "📋 오늘 남은 루틴을 복사했습니다");
   });
 
+  $("copy-week").addEventListener("click", function(){
+    if(!data.routines.length){ toast("루틴을 먼저 담아 주세요"); return; }
+    copyText(buildWeeklyText(), $("copy-week"), "📊 주간 리포트를 복사했습니다");
+  });
+
   /* ==================================================================
    * 10. JSON 백업 · 초기화
    * ================================================================== */
   function exportData(){
     return {
       app: "pickle-routine",
-      version: "0.1",
+      version: APP_VERSION,
       schemaVersion: SCHEMA,
       exportedAt: new Date().toISOString(),
       settings: {
