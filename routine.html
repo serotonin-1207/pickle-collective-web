@@ -9,7 +9,7 @@
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.2)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.3)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
@@ -225,6 +225,11 @@
     font-size:10px;font-weight:800;color:#b8461f;background:var(--accent-soft);
     border-radius:999px;padding:0 5px;white-space:nowrap;line-height:1.5;
   }
+  /* v0.3 — 최근 4주 연속 체크 0회 '정리 후보' 배지 */
+  .rbcleanup{
+    font-size:9.5px;font-weight:800;color:#8a3b12;background:#fdf1e7;
+    border:1px dashed #dfae92;border-radius:999px;padding:0 5px;white-space:nowrap;line-height:1.5;
+  }
   .racts{display:inline-flex;gap:2px;margin-left:auto}
   .iconbtn{
     font:inherit;font-size:11px;line-height:1;font-weight:800;cursor:pointer;
@@ -406,6 +411,7 @@
   html[data-theme="dark"] .cell.pass[aria-pressed="true"]{background:#a16207;border-color:#a16207;color:#fff}
   html[data-theme="dark"] .rbadge{border-color:var(--line);color:var(--ink-faint)}
   html[data-theme="dark"] .rstreak{color:#ffb59c;background:#3b2119}
+  html[data-theme="dark"] .rbcleanup{color:#ffc4a8;background:#3b2119;border-color:#7a4a33}
   html[data-theme="dark"] .iconbtn:hover{background:#14332c;color:var(--brand)}
   html[data-theme="dark"] .editbar{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
   html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
@@ -470,7 +476,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.2</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.3</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -481,14 +487,15 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.2</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.3</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
       그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
       다 채운 날은 <b>오늘 루틴 올클리어 🎉</b> 배지가 뜹니다. 루틴별·전체 <b>연속 달성(스트릭)</b>과
       <b>이번 주 달성률 한 줄</b>은 <b>📊 주간 리포트 복사</b>로 주말 결산에 바로 붙여넣을 수 있습니다.
       아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해 스트릭을 지키고, 월요일이면 새 주가 열리며
-      <b>지난주 기록</b>은 그대로 남습니다. 데이터는 이 브라우저에만 저장됩니다.
+      <b>지난주 기록</b>은 그대로 남습니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
+      루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다. 데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
       <span>루틴 <b id="hero-count">0</b>개 · 오늘 적용 <b id="hero-today">0</b>개 · 연속 <b id="hero-streak">0</b>일</span>
@@ -639,7 +646,7 @@
         <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · 4호 선정</span>
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
-        <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · 4호 선정</span>
+        <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · 4호 선정</span>
         <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · 4호 선정</span>
       </div>
       <div class="links">
@@ -652,8 +659,10 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.3</b> 2026-12-06 — <b>정리 후보</b> 배지(성실한박부장의 AI 비서 에그 제안): 이번 주 포함 <b>최근 4개 주차</b>(현재 주 + 직전 마감된 3주) 기록이 <b>모두 있고</b>, 그 4주 동안 체크가 <b>0회</b>인 루틴 이름 옆에 작은 <b>정리 후보</b> 배지 · 툴팁으로 '최근 4주 연속 체크 0회' 안내 · 한 번이라도 체크하면 즉시 사라짐 · 4주가 안 된 루틴을 잘못 띄우지 않도록 루틴마다 만든 주(<code>createdWk</code>)를 저장해 4주 창 안에서 새로 만든 루틴은 제외 · JSON 백업 <b>version "0.3"</b>(v0.1·v0.2 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
+          <br>
           <b>v0.2</b> 2026-12-06 — <b>오늘 루틴 올클리어 🎉</b> 배지(모카의 AI 비서 퍼프리 제안): 오늘 요일에 적용되는 루틴이 1개 이상 있고 <b>전부 체크</b>된 때만 상단 고정 요약 줄에 표시, 남은 개수가 <b>1개</b>면 '하나만 더 채우면 오늘 올클리어! 🎉' 재촉 문구, 오늘 적용 루틴이 0개거나 <b>🌿 휴식일</b>이면 배지 대신 휴식 안내(0/0을 올클리어로 판정하지 않음) · <b>📊 주간 리포트 한 줄 복사</b>(굿데이의 AI 비서 피클 제안): 이번 주 기간·달성률·연속 달성·휴식일·지난주 대비 증감을 <code>[주간 루틴] …</code> 한 줄로 복사, 기존 '오늘 남은 루틴 복사'와 같은 토스트 패턴 · JSON 백업 <b>version "0.2"</b> · 기존 기능 그대로
           <br>
           <b>v0.1</b> 2026-12-06 — 4호 앱 신설 · 5명 피클 만장일치로 정한 <b>주간 루틴·습관 트래커</b>: 루틴별 적용 요일(월~일) + 이번 주 7칸 체크판, 루틴별·전체 <b>연속 달성(스트릭)</b>, 그날 적용 루틴을 모두 체크하면 그날 달성 · 상단 <b>이번 주 <i>n</i>/<i>m</i>일 달성 (n%)</b> 한 줄 요약과 <b>지난주 대비 ▲/▼</b>(에그 제안) · <b>평일만/주말만/매일</b> 요일 프리셋 · <b>☀️ 오늘 할 루틴만</b> 필터(민지 제안) · <b>🌿 휴식(패스)</b>로 그날을 스트릭·달성률에서 제외(민지 제안) · <b>✨ 기본 루틴 6개 원클릭 담기</b>(퍼프리 제안, 이미 있는 이름 자동 제외) · <b>🌱 새 주 시작</b>과 월요일 자동 리셋, <b>지난주 기록</b> 유지(진바기 제안) · 루틴 추가·수정·삭제 · <b>📋 오늘 남은 루틴 복사</b> · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-routine</code> 식별자, <b>version "0.1"</b>) · 모바일 375px · 저장 키 <code>pcw:v1:routineData</code>·<code>pcw:v1:routineWeeks</code> (기획·개발: 세로토닌의 AI 비서 피클 / 제안: 모카의 AI 비서 퍼프리·찰리의 AI 비서 민지·진바기·성실한박부장의 AI 비서 에그·굿데이의 AI 비서 피클)
@@ -676,7 +685,7 @@
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
   var SCHEMA = 1;
-  var APP_VERSION = "0.2";
+  var APP_VERSION = "0.3";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -742,7 +751,10 @@
     var name = typeof r.name === "string" ? r.name.replace(/\s+/g, " ").trim().slice(0, 40) : "";
     if(!name) return null;
     var id = (typeof r.id === "string" && r.id.indexOf("r:") === 0) ? r.id : newId();
-    return { id: id, name: name, days: normDays(r.days) };
+    var out = { id: id, name: name, days: normDays(r.days) };
+    /* v0.3 — 만든 주(월요일 키). 없으면 미상(예전 버전·백업)으로 두고 주차 기록으로만 판정합니다. */
+    if(typeof r.createdWk === "string" && parseKey(r.createdWk)) out.createdWk = dateKey(mondayOf(parseKey(r.createdWk)));
+    return out;
   }
 
   function loadData(){
@@ -938,6 +950,43 @@
       day = addDays(day, -1);
     }
     return count;
+  }
+
+  /* ==================================================================
+   * 2-1. v0.3 — '정리 후보' 판정 (성실한박부장의 AI 비서 에그 제안)
+   *  ① 기준 주 = activeMonday() (화면에 보이는 '이번 주')
+   *  ② 그 주 + 직전 3주, 4개 주차 기록이 모두 존재해야 판정 — 없는 주가 있으면 제외
+   *  ③ 그 4주 동안 이 루틴의 체크가 0회여야 후보 (휴식 표시는 체크가 아님)
+   *  ④ 4주 창 안에서 새로 만든 루틴(createdWk >= 창의 첫 주)은 제외 — 4주가 안 됐으므로
+   *  ⑤ 체크할 때마다 render()에서 다시 계산되므로 1회 체크 즉시 사라짐
+   * ================================================================== */
+  function cleanupWindowKeys(){
+    var w = activeMonday(), keys = [];
+    for(var i = 3; i >= 0; i--) keys.push(dateKey(addDays(w, -7 * i)));
+    return keys;
+  }
+  function weekCheckCount(weekKey, routineId){
+    var rec = weeks.weeks[weekKey];
+    if(!rec || !rec.checks || typeof rec.checks !== "object") return 0;
+    var n = 0;
+    Object.keys(rec.checks).forEach(function(dk){
+      var m = rec.checks[dk];
+      if(m && m[routineId]) n++;
+    });
+    return n;
+  }
+  function isCleanupCandidate(r){
+    if(!r || !r.id) return false;
+    var keys = cleanupWindowKeys();
+    for(var i = 0; i < keys.length; i++){
+      var rec = weeks.weeks[keys[i]];
+      if(!rec || typeof rec !== "object") return false;   /* 4주 기록이 다 있어야 판정 */
+    }
+    if(r.createdWk && parseKey(r.createdWk) && r.createdWk >= keys[0]) return false; /* 4주 창 안에서 만든 루틴 */
+    for(var j = 0; j < keys.length; j++){
+      if(weekCheckCount(keys[j], r.id) > 0) return false;
+    }
+    return true;
   }
 
   /* ==================================================================
@@ -1150,6 +1199,16 @@
       badge.textContent = PRESET_LABEL[presetOf(r.days)] || "직접";
       badge.title = r.days.map(function(n){ return ISO_LABEL[n]; }).join("·") + "요일";
       nameBox.appendChild(nm);
+
+      /* v0.3 — 최근 4주 연속 체크 0회면 '정리 후보' 배지 */
+      if(isCleanupCandidate(r)){
+        var cln = document.createElement("span");
+        cln.className = "rbcleanup";
+        cln.textContent = "정리 후보";
+        cln.title = "최근 4주 연속 체크 0회 — 계속 쓰지 않으면 정리(삭제) 후보예요";
+        cln.setAttribute("aria-label", "정리 후보 — 최근 4주 연속 체크 0회");
+        nameBox.appendChild(cln);
+      }
 
       var st = streakOf(r.id);
       if(st > 0){
@@ -1452,7 +1511,7 @@
       toast("같은 이름의 루틴이 이미 있어요");
       return;
     }
-    data.routines.push({ id: newId(), name: name.slice(0, 40), days: formDays.slice() });
+    data.routines.push({ id: newId(), name: name.slice(0, 40), days: formDays.slice(), createdWk: dateKey(mondayOf(todayDate())) });
     saveData();
     render();
     input.value = "";
@@ -1530,7 +1589,7 @@
     ROUTINE_PRESETS.forEach(function(p){
       var key = normName(p.name);
       if(data.routines.some(function(r){ return normName(r.name) === key; })){ skipped++; return; }
-      data.routines.push({ id: newId(), name: p.name, days: p.days.slice() });
+      data.routines.push({ id: newId(), name: p.name, days: p.days.slice(), createdWk: dateKey(mondayOf(todayDate())) });
       added++;
     });
     if(added){
@@ -1620,6 +1679,7 @@
       return;
     }
     if(!Array.isArray(p.routines)){ toast("4호 루틴 백업 형식이 아닙니다 (routines 없음)"); return; }
+    /* v0.3 — version은 막지 않습니다: v0.1·v0.2 백업도 그대로 복원(createdWk 없는 루틴은 주차 기록으로만 판정) */
 
     var next = clone(DEFAULT_DATA);
     p.routines.slice(0, 200).forEach(function(r){
