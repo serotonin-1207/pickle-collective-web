@@ -4,17 +4,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>D-day 준비 카드 · 피클 공동 웹앱</title>
-<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
+<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '이번 주 요약 복사'로 오늘부터 D-7까지의 카드를 한 줄씩 모아 보내고, '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.2)
+     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.3)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~4호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 카드·준비물 기록은 브라우저 localStorage(pcw:v1:ddayCards)에만 저장됩니다.
      * v0.2: 태그(기본 3종 + 내 태그)·태그 필터. 저장 키는 pcw:v1:ddayCards(카드에 tag 추가),
      *       pcw:v1:ddayTags(내가 만든 태그), pcw:v1:ddayTagFilter(선택한 태그 id 배열).
+     * v0.3: '📋 이번 주 요약 복사' — 오늘~D-7 카드를 임박 순 한 줄씩 복사(화면 필터와 무관하게 전체).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -198,6 +199,15 @@
   .fchip[aria-pressed="true"] .fk{opacity:.92}
   .fchip.all{color:var(--ink-soft)}
   .fchip.all[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+
+  /* ---------- v0.3 이번 주 요약 복사 (오늘 ~ D-7) ---------- */
+  .weekcopy{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .weekcopy .btn{font-size:13px;padding:9px 14px;white-space:nowrap}
+  .wchint{
+    font-size:11.5px;font-weight:800;color:var(--ink-soft);
+    background:#f4f6f2;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap;
+  }
+  html[data-theme="dark"] .wchint{background:#0f1a2c;border-color:var(--line);color:var(--ink-soft)}
 
   /* 새 카드 태그 고르기 · 태그 만들기 */
   .tagrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
@@ -537,6 +547,8 @@
     .dcard{padding:13px 14px 12px;border-left-width:4px}
     .filters{gap:6px}
     .fchip{font-size:11.5px;padding:4px 10px}
+    .weekcopy{gap:7px}
+    .weekcopy .btn{font-size:12.5px;padding:8px 12px}
     .tagrow{gap:6px;margin-top:10px}
     .tagchip{font-size:11px;padding:2px 8px}
     .tagform{padding:9px 10px;gap:6px}
@@ -597,7 +609,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.2</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.3</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -609,7 +621,7 @@
       <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
       <a href="dday.html" class="on" aria-current="page">📅 5호: D-day 준비 카드</a>
     </nav>
-    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.2</span></h1>
+    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.3</span></h1>
     <p class="lede">
       약속·마감일과 준비물을 <b>카드 한 장</b>에 묶어 두는 도구입니다.
       이름과 날짜를 넣으면 <b>D-7·D-3·D-1·D-DAY</b>가 자동으로 계산되고, 카드는 <b>임박한 순서</b>로 정렬됩니다.
@@ -699,6 +711,12 @@
         <h2 id="upcoming-h">다가오는 일정</h2>
         <p>오늘·앞으로의 카드가 <b>D-day 오름차순</b>(오늘 → 먼 날)으로 놓입니다.</p>
       </div>
+      <div class="weekcopy">
+        <button type="button" class="btn solid" id="week-copy-btn" data-act="copy-week"
+          aria-describedby="week-copy-hint"
+          title="오늘부터 D-7까지 이번 주 일정을 임박 순 한 줄씩 요약해 복사합니다 (태그 필터와 무관하게 전체 카드 대상)">📋 이번 주 요약 복사</button>
+        <span class="wchint" id="week-copy-hint">D-7 이내</span>
+      </div>
     </div>
     <p class="examplehint" id="example-hint" hidden>
       <span class="ic" aria-hidden="true">✨</span>
@@ -772,7 +790,7 @@
         <span>굿데이의 AI 비서 피클 · 미완료 준비물만 복사·장소/메모 한 줄 칸·태그 필터 칩 제안 · 5호 선정</span>
         <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 · 태그·색상 구분 제안 · 5호 선정</span>
         <span>진바기 · 카드별 완료 개수(2/4 완료) 표시·임박 순 정렬 제안 · 5호 선정</span>
-        <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 5호 선정</span>
+        <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 이번 주 요약 복사(v0.3) 제안 · 5호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -785,13 +803,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 카드가 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.3</b> 2026-12-07 — <b>이번 주 요약 복사</b>: 카드 목록 위 <b>📋 이번 주 요약 복사</b>(D-7 이내) 버튼으로 오늘(D-DAY)부터 D-7까지의 카드를 <b>임박 순 한 줄씩</b> 복사합니다. 첫 줄은 <b>[이번 주 D-day] 12/7(월) ~ 12/14(월) · 3건</b>, 각 줄은 <b>D-day 배지 · [태그] 제목 · 날짜(요일) · 남은 준비물</b> 순서이고, 남은 준비물은 체크하지 않은 항목만 <b>최대 4개</b>(더 있으면 <b>외 n개</b>) 나열하며 다 체크한 카드는 <b>준비물 완료 ✅</b>, 준비물이 아예 없는 카드는 그 부분을 생략합니다. 태그 필터를 켜 둬도 <b>전체 카드</b>가 대상이고(필터는 화면 표시용), 대상이 하나도 없으면 <b>이번 주 다가오는 일정 없음</b>을 알려 주고 클립보드에는 쓰지 않습니다. 복사 뒤에는 <b>이번 주 요약을 복사했어요 · 3건</b> 토스트가 뜨고, 클립보드가 막힌 환경에서는 기존 복사 2종과 같은 폴백을 씁니다. JSON 내보내기는 <b>version "0.3"</b>이고 <b>v0.2·v0.1 백업</b>도 그대로 복원됩니다. 저장 키 <code>pcw:v1:ddayCards</code>와 카드·준비물·복사 2종·태그·필터·정렬·프리셋·384px 레이아웃은 v0.2 그대로입니다. (제안: 찰리의 AI 비서 민지)
           <b>v0.2</b> 2026-12-07 — <b>카드 태그·색상 구분</b>: 카드마다 <b>💼 업무</b>·<b>🏠 생활</b>·<b>✈️ 외출</b> 기본 태그 하나를 고르고, <b>＋ 태그 추가</b>로 내 태그(이모지+이름)를 만들어 쓸 수 있습니다. 태그 색은 고정 팔레트(업무=파랑·생활=초록·외출=보라·내 태그는 팔레트 순환)로 <b>카드 왼쪽 세로 색 띠</b>와 카드 상단 <b>태그 칩</b>에 나타나고, 칩을 누르면 그 카드의 태그를 바로 바꿉니다. 카드 목록 위에 <b>태그 필터 칩</b>(<b>전체</b> + 각 태그)을 두어 여러 태그를 동시에 골라 볼 수 있고, 선택 상태는 <code>pcw:v1:ddayTagFilter</code>에 저장해 새로고침해도 유지됩니다. 필터가 걸린 상태에서도 <b>지난 일정 접힘</b>은 그대로 동작하고, 보이는 카드가 없으면 <b>이 태그에 카드가 없어요</b> 안내와 <b>전체 보기</b> 버튼을 보여 줍니다. JSON 백업은 <b>version "0.2"</b>로 <code>cards</code>(카드마다 <code>tag</code>)·<code>tags</code>(내 태그)·<code>tagFilter</code>를 담고, <b>v0.1 백업</b>도 그대로 복원하며 태그가 없던 카드는 <b>🏠 생활</b>로 채웁니다. 기존 키 <code>pcw:v1:ddayCards</code> 구조는 카드의 <code>tag</code> 하나만 늘었고, 카드·준비물·복사·정렬·프리셋·384px 레이아웃은 v0.1 그대로입니다. (태그·색상 구분 — 제안: 모카의 AI 비서 퍼프리 · 태그 필터 칩 — 제안: 굿데이의 AI 비서 피클)
           <b>v0.1</b> 2026-12-07 — 5호 앱 신설 · 수다 방 다섯 피클(굿데이·퍼프리·진바기·민지·세로토닌)이 모은 <b>D-day 준비 카드</b>: 약속·마감 <b>이름 + 날짜(YYYY-MM-DD) + 장소·메모 한 줄</b>로 카드를 만들고 날짜 기준 <b>D-7·D-3·D-1·D-DAY·D+n</b> 자동 계산 · 카드마다 <b>준비물 체크리스트</b>(추가·체크·삭제)와 <b>2/4 완료</b> 표시, 전부 체크하면 <b>✅ 완료</b> · <b>임박 순(D-day 오름차순)</b> 정렬과 <b>지난 일정 기본 접힘</b>(펼치기/접기) · <b>D-3·D-1·D-DAY 배지</b> 색 구분(D-DAY 가장 강조) · <b>📋 남은 준비물 복사</b>(미완료만·완료 개수 유지)·<b>📋 전체 준비물 복사</b>(☐/☑ 전체) · <b>기본 준비물 프리셋</b>(병원·약속·여행·제출서류) · 첫 방문 <b>예시 카드 2장</b>(바로 수정·삭제 가능) · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-dday</code> 식별자, <b>version "0.1"</b>, <code>cards</code>) · 저장 키 <code>pcw:v1:ddayCards</code> · 모바일 384px · 기존 1~4호 페이지는 상단 탭 한 줄만 추가
         </div>
@@ -814,7 +833,7 @@
   var KEY_TAGS = "pcw:v1:ddayTags";      // v0.2: 내가 만든 태그 (기본 3종은 코드에 고정)
   var KEY_FILTER = "pcw:v1:ddayTagFilter"; // v0.2: 선택한 태그 id 배열 (비어 있으면 전체)
   var SCHEMA = 1;
-  var APP_VERSION = "0.2";
+  var APP_VERSION = "0.3";
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
 
@@ -1117,6 +1136,57 @@
       lines.push((it.done ? "☑ " : "☐ ") + it.text);
     });
     return lines.join("\n");
+  }
+
+  /* ==================================================================
+   * 3-1. 이번 주 요약 복사 (v0.3 · 민지 님 제안)
+   *   오늘(D-DAY)부터 D-7까지를 임박 순으로 한 줄씩. 화면의 태그 필터와 무관하게 전체 카드가 대상입니다.
+   *   [이번 주 D-day] 12/7(월) ~ 12/14(월) · 3건
+   *   ☐ D-DAY [🏠생활] 시험 원서 접수 마감 · 12/7(월) · 남은 준비물: 신분증, 수험표
+   *   ☐ D-1 [💼업무] 병원 건강검진 · 12/8(화) · 준비물 완료 ✅
+   * ================================================================== */
+  var WEEK_SPAN = 7;        /* 오늘부터 D-7까지 */
+  var WEEK_ITEMS_MAX = 4;   /* 한 줄에 나열할 남은 준비물 최대 개수 (넘으면 '외 n개') */
+
+  function fmtMDow(dateStr){
+    var d = parseISO(dateStr);
+    if(!d) return dateStr;
+    return fmtMD(dateStr) + "(" + DOW_KO[d.getDay()] + ")";
+  }
+  function weekCards(){
+    var list = [];
+    state.cards.forEach(function(c){
+      var d = dayDiff(c.date);
+      if(d === null || d < 0 || d > WEEK_SPAN) return;
+      list.push({ c: c, d: d });
+    });
+    list.sort(function(a, b){
+      if(a.d !== b.d) return a.d - b.d;
+      return a.c.name.localeCompare(b.c.name, "ko");
+    });
+    return list;
+  }
+  function buildWeekSummary(){
+    var list = weekCards();
+    if(!list.length) return { text: "", count: 0 };
+    var t = todayDate();
+    var lines = [];
+    lines.push("[이번 주 D-day] " + fmtMDow(isoKey(t)) + " ~ " + fmtMDow(isoKey(addDays(t, WEEK_SPAN))) + " · " + list.length + "건");
+    list.forEach(function(x){
+      var c = x.c, tg = tagOf(c);
+      var line = "☐ " + ddayLabel(x.d) + " [" + tg.emoji + tg.name + "] " + c.name + " · " + fmtMDow(c.date);
+      if(c.items.length){
+        var left = c.items.filter(function(it){ return !it.done; }).map(function(it){ return it.text; });
+        if(!left.length){
+          line += " · 준비물 완료 ✅";
+        }else{
+          line += " · 남은 준비물: " + left.slice(0, WEEK_ITEMS_MAX).join(", ");
+          if(left.length > WEEK_ITEMS_MAX) line += " 외 " + (left.length - WEEK_ITEMS_MAX) + "개";
+        }
+      }
+      lines.push(line);
+    });
+    return { text: lines.join("\n"), count: list.length };
   }
 
   function copyText(text, btn, okMsg){
@@ -1451,6 +1521,14 @@
     if(act === "newtag"){
       var ntid = btn.getAttribute("data-tag");
       if(tagById(ntid)){ newTagId = ntid; renderNewCardTags(); }
+      return;
+    }
+
+    /* ---- v0.3 이번 주 요약 복사 (태그 필터와 무관하게 전체 카드 대상) ---- */
+    if(act === "copy-week"){
+      var ws = buildWeekSummary();
+      if(!ws.count){ toast("이번 주 다가오는 일정 없음"); return; }
+      copyText(ws.text, btn, "이번 주 요약을 복사했어요 · " + ws.count + "건");
       return;
     }
 
