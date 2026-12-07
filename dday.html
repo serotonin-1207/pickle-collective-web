@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D-day 준비 카드 · 피클 공동 웹앱</title>
+<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+<meta name="theme-color" id="theme-color" content="#f5f3ee" />
+<style>
+  /* ================================================================
+     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.1)
+     * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
+     * 1~4호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
+     * 카드·준비물 기록은 브라우저 localStorage(pcw:v1:ddayCards)에만 저장됩니다.
+     ================================================================ */
+  :root{
+    --bg:#f5f3ee;
+    --card:#ffffff;
+    --ink:#1c2430;
+    --ink-soft:#5b6673;
+    --ink-faint:#8d97a3;
+    --line:#e6e2d9;
+    --brand:#12503f;
+    --brand-2:#1c7a5e;
+    --accent:#e2653f;
+    --accent-soft:#fbe9e2;
+    --gold:#c8a24a;
+    --ok:#1c7a5e;
+    --shadow:0 1px 2px rgba(24,32,44,.05),0 12px 28px -18px rgba(24,32,44,.35);
+    --radius:18px;
+    --max:1060px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 420px at 12% -8%, #e6efe6 0%, transparent 60%),
+      radial-gradient(900px 380px at 92% 0%, #fbeade 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand-2)}
+  [hidden]{display:none !important}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ---------- 상단 ---------- */
+  header.hero{padding:34px 0 6px}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;
+    padding:6px 12px;border-radius:999px;
+  }
+  .eyebrow b{color:var(--accent)}
+  .theme-toggle{
+    display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+    font:inherit;font-size:13px;font-weight:800;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+    transition:border-color .15s ease,color .15s ease,transform .15s ease;
+  }
+  .theme-toggle:hover{border-color:var(--brand-2);color:var(--brand);transform:translateY(-1px)}
+  .theme-toggle:active{transform:translateY(0)}
+  .theme-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .theme-toggle .ti{font-size:15px;line-height:1}
+
+  /* 앱 전환 탭 */
+  .appnav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .appnav a{
+    font-size:13px;font-weight:700;text-decoration:none;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    transition:border-color .15s ease,color .15s ease,background .15s ease;
+  }
+  .appnav a:hover{border-color:var(--brand-2);color:var(--brand)}
+  .appnav a.on{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .appnav a:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+
+  h1{font-size:clamp(27px,4.4vw,38px);line-height:1.18;margin:14px 0 10px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--brand-2)}
+  h1 .ver{
+    display:inline-block;vertical-align:middle;margin-left:8px;position:relative;top:-6px;white-space:nowrap;
+    font-size:12px;font-weight:800;letter-spacing:.02em;color:#b8461f;background:var(--accent-soft);
+    border-radius:999px;padding:2px 9px;
+  }
+  .lede{color:var(--ink-soft);max-width:760px;margin:0 0 16px}
+  .lede b{color:var(--ink)}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px;color:var(--ink-soft)}
+  .hero-meta a{color:var(--brand-2);text-decoration:none;border-bottom:1px dashed #9dc4b3}
+  .hero-meta b{color:var(--ink-soft)}
+
+  /* ---------- 공통 ---------- */
+  main{padding-bottom:10px}
+  section{margin:26px 0}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+  .sec-head h2{font-size:21px;margin:0;letter-spacing:-.01em}
+  .sec-head p{margin:4px 0 0;color:var(--ink-soft);font-size:14px}
+  .sec-head p b{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  .btn{
+    font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;border-radius:10px;
+    padding:7px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .btn:hover{border-color:var(--brand-2);color:var(--brand)}
+  .btn:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .btn.solid{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .btn.solid:hover{background:#0e4136;color:#fff}
+  .btn.copied{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .btn.soft{background:#eef7f2;border-color:#cfe2d8;color:var(--brand)}
+  .btn.soft:hover{background:#e2f2e8;border-color:var(--brand-2)}
+  .btn.danger{color:#8a3b12}
+  .btn.danger:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
+
+  /* ---------- 카드 추가 폼 ---------- */
+  .addcard{padding:18px 20px}
+  .addgrid{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:12px}
+  .field{display:grid;gap:5px;min-width:0}
+  .field label,.clabel{font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .field input{
+    width:100%;font:inherit;font-size:14px;padding:10px 12px;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .field input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .formfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .formhint{font-size:12px;color:var(--ink-soft);margin:0}
+  .formhint b{color:var(--ink)}
+
+  /* ---------- 예시 안내 ---------- */
+  .examplehint{
+    display:flex;gap:9px;align-items:flex-start;
+    background:#fff8f1;border:1px dashed #f0cdbf;border-radius:12px;
+    padding:9px 13px;margin:0 0 12px;font-size:12.5px;line-height:1.6;color:#8a3b12;
+  }
+  .examplehint .ic{flex:none;font-size:15px;line-height:1.4}
+  .examplehint b{color:#7a2f0b}
+
+  /* ---------- D-day 카드 ---------- */
+  .cards{display:grid;gap:14px}
+  .dcard{
+    background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 18px 14px;
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .dcard.today{border-left-color:#b8461f}
+  .dcard.soon{border-left-color:var(--accent)}
+  .dcard.done{border-left-color:var(--ok);background:linear-gradient(180deg,#f4fbf7,#ffffff 60%)}
+  .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .dleft{display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1 1 230px}
+  .dbadge{
+    flex:none;display:inline-flex;align-items:center;justify-content:center;
+    min-width:58px;padding:5px 9px;border-radius:10px;
+    font-size:12.5px;font-weight:900;letter-spacing:.01em;white-space:nowrap;
+    font-variant-numeric:tabular-nums;border:1px solid transparent;
+  }
+  .dbadge.today{
+    background:#b8461f;color:#fff;border-color:#b8461f;
+    font-size:14px;padding:6px 11px;
+    box-shadow:0 7px 16px -9px rgba(184,70,31,.95);
+  }
+  .dbadge.soon{background:var(--accent-soft);color:#8a3b12;border-color:#f0cdbf}
+  .dbadge.week{background:#fdf3d8;color:#6f4f07;border-color:#eeddb0}
+  .dbadge.normal{background:#f4f6f2;color:var(--ink-soft);border-color:var(--line)}
+  .dbadge.past{background:#f1f3f0;color:var(--ink-soft);border-color:var(--line)}
+  .dttl{min-width:0}
+  .dttl h3{margin:1px 0 2px;font-size:17px;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .exbadge{
+    display:inline-block;vertical-align:1px;margin-left:5px;
+    font-size:10.5px;font-weight:900;color:var(--ink-soft);
+    background:#f4f6f2;border:1px dashed #d7dce3;border-radius:999px;padding:1px 7px;
+  }
+  .dmeta{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.55;overflow-wrap:anywhere}
+  .dright{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:none}
+  .dcount{
+    font-size:13px;font-weight:900;color:var(--brand);font-variant-numeric:tabular-nums;
+    background:#eef7f2;border:1px solid #cfe2d8;border-radius:999px;padding:3px 10px;white-space:nowrap;
+  }
+  .dcount.none{color:var(--ink-soft);background:#f4f6f2;border-color:var(--line);font-weight:800}
+  .ddone{
+    font-size:12px;font-weight:900;color:#0e4136;background:#dceee4;
+    border:1px solid #9dc4b3;border-radius:999px;padding:3px 9px;white-space:nowrap;
+  }
+  .prog{height:6px;border-radius:999px;background:#eeeae1;overflow:hidden;margin:11px 0 4px}
+  .prog span{display:block;height:100%;background:var(--brand-2);border-radius:999px;transition:width .2s ease}
+  .prog.done span{background:var(--ok)}
+
+  .items{list-style:none;margin:5px 0 0;padding:0}
+  .item{display:flex;align-items:flex-start;gap:8px;padding:6px 1px;border-top:1px dashed var(--line)}
+  .item:first-child{border-top:0}
+  .ick{
+    flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;
+    color:var(--ink-soft);font:inherit;font-size:15px;line-height:1;display:grid;place-items:center;
+    cursor:pointer;padding:0;transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .ick:hover{border-color:var(--brand-2);color:var(--brand)}
+  .ick:focus-visible{outline:3px solid #b9dccb;outline-offset:1px}
+  .ick[aria-pressed="true"]{background:#e4efe8;border-color:#9dc4b3;color:var(--brand)}
+  .itxt{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.5;padding-top:3px;overflow-wrap:anywhere}
+  .itxt.done{color:var(--ink-soft);text-decoration:line-through;text-decoration-thickness:1px}
+  .idel{
+    flex:none;width:24px;height:24px;margin-top:2px;padding:0;border-radius:999px;
+    border:1px solid var(--line);background:transparent;color:var(--ink-soft);
+    font:inherit;font-size:12px;line-height:1;cursor:pointer;
+  }
+  .idel:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
+  .idel:focus-visible{outline:3px solid #b9dccb;outline-offset:1px}
+  .inone{font-size:13px;color:var(--ink-soft);padding:7px 2px 4px;margin:0;list-style:none}
+
+  .iadd{display:flex;gap:7px;margin-top:11px}
+  .iadd input{
+    flex:1 1 auto;min-width:0;font:inherit;font-size:13.5px;padding:8px 11px;
+    border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .iadd input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .iadd .btn{flex:none}
+  .presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .plbl{font-size:11px;font-weight:800;color:var(--ink-soft)}
+  .pchip{
+    font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:4px 9px;border-radius:999px;
+    border:1px dashed #cfe2d8;background:#f7fbf8;color:var(--brand);
+  }
+  .pchip:hover{background:#eef7f2;border-style:solid;border-color:var(--brand-2)}
+  .pchip:focus-visible{outline:3px solid #b9dccb;outline-offset:1px}
+
+  .dactions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+  .dactions .btn{font-size:12px;padding:7px 11px}
+  .aspacer{flex:1 1 0}
+
+  /* 카드 인라인 수정 */
+  .cedit{display:grid;gap:9px;flex:1 1 260px;min-width:0}
+  .efields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .efields label{display:grid;gap:4px;font-size:11.5px;font-weight:800;color:var(--ink-soft);min-width:0}
+  .efields input{
+    width:100%;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:9px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .efields input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .efields label.wide{grid-column:1 / -1}
+  .erow{display:flex;gap:7px;flex-wrap:wrap}
+
+  /* ---------- 지난 일정 (기본 접힘) ---------- */
+  .pastsec{margin-top:30px}
+  .past-toggle{
+    display:flex;align-items:center;gap:6px 10px;width:100%;text-align:left;font:inherit;cursor:pointer;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    padding:12px 16px;color:var(--ink-soft);flex-wrap:wrap;
+    transition:border-color .15s ease,color .15s ease;
+  }
+  .past-toggle:hover{border-color:var(--brand-2);color:var(--ink)}
+  .past-toggle:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .pt-t{font-size:14.5px;font-weight:900;color:var(--ink)}
+  .pt-t b{color:var(--brand);font-variant-numeric:tabular-nums}
+  .pt-s{font-size:12px;font-weight:700;color:var(--ink-soft)}
+  .past-toggle .chev{margin-left:auto;font-size:12px;line-height:1;color:var(--ink-soft);transition:transform .18s ease}
+  .past-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .pastlist{margin-top:12px}
+
+  /* ---------- 빈 상태 ---------- */
+  .emptycard{padding:30px 18px;text-align:center}
+  .emptycard p{margin:0 0 6px;color:var(--ink-soft);font-size:14px}
+  .emptycard p b{color:var(--ink);font-size:15px}
+  .emptycard .btn{margin-top:10px}
+
+  /* ---------- v0.5 저장 공간 안내 (4호와 같은 톤) ---------- */
+  #storage,#backup{scroll-margin-top:96px}
+  .storage-note{
+    display:flex;gap:13px;align-items:flex-start;
+    padding:16px 18px 15px;border-radius:var(--radius);
+    border:1px solid #f0cdbf;border-left:4px solid var(--accent);
+    background:linear-gradient(135deg,#fff6f0,#ffffff 68%);
+    box-shadow:var(--shadow);
+  }
+  .storage-note .sn-icon{font-size:23px;line-height:1.1;flex:0 0 auto;margin-top:1px}
+  .storage-note .sn-body{flex:1 1 auto;min-width:0}
+  .storage-note h2{margin:0 0 6px;font-size:15.5px;line-height:1.42;letter-spacing:-.01em;color:var(--ink)}
+  .storage-note p{margin:0;font-size:13px;line-height:1.66;color:var(--ink-soft);overflow-wrap:anywhere}
+  .storage-note p + p{margin-top:7px}
+  .storage-note b{color:var(--ink)}
+  .storage-note code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+    background:#f6eee7;border:1px solid #efdfd3;border-radius:5px;padding:0 4px;color:#8a4a2c;
+  }
+  .storage-note .sn-go{
+    display:inline-block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--brand);
+    text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap;
+  }
+  .storage-note .sn-go:hover{color:var(--brand-2)}
+  .storage-note .sn-go:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:5px}
+  .sn-ways{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0;padding:0;list-style:none}
+  .sn-ways li{
+    font-size:11.5px;font-weight:800;color:#b8461f;background:#fff;
+    border:1px solid #f0cdbf;border-radius:999px;padding:2px 9px;
+  }
+
+  /* ---------- 백업 ---------- */
+  details.backup{padding:18px 20px}
+  details.backup summary{cursor:pointer;font-weight:800;font-size:15px;letter-spacing:-.01em}
+  details.backup summary:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:8px}
+  details.backup .bnote{font-size:13px;color:var(--ink-soft);margin:10px 0 12px}
+  details.backup textarea{
+    width:100%;min-height:130px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.5;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#f8f6f1;color:var(--ink);
+  }
+  details.backup textarea:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .bactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .filebtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .filebtn input{display:none}
+
+  /* ---------- 기여 · 버전 ---------- */
+  .contrib{
+    border:1px solid #cfe2d8;border-radius:var(--radius);padding:22px;
+    background:linear-gradient(135deg,#f2f8f4,#ffffff 70%);
+  }
+  .contrib h3{margin:0 0 6px;font-size:17px}
+  .contrib p{margin:0 0 12px;font-size:13.5px;color:var(--ink-soft)}
+  .contrib .links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .contrib .links a{
+    font-size:12.5px;font-weight:800;text-decoration:none;color:var(--brand);
+    background:#fff;border:1px solid #cfe2d8;border-radius:999px;padding:6px 12px;
+  }
+  .contrib .links a:hover{border-color:var(--brand-2)}
+  .people{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .people span{font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink-soft)}
+  .colophon{font-size:12.5px;color:var(--ink-soft);line-height:1.7}
+  .colophon b{color:var(--ink-soft)}
+  .colophon .versions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .colophon .versions b{color:var(--brand)}
+  .colophon .sn-foot{
+    margin:10px 0 0;padding:9px 12px;border:1px dashed #e3d3c6;border-radius:11px;
+    background:#fdf8f4;font-size:12px;line-height:1.68;color:var(--ink-soft);
+  }
+  .colophon .sn-foot b{color:var(--ink-soft)}
+  .colophon .sn-foot a{color:var(--brand);font-weight:800;text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap}
+
+  /* ---------- 토스트 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);
+    background:#1c2430;color:#f8fafc;font-size:13.5px;font-weight:700;
+    padding:11px 18px;border-radius:12px;box-shadow:0 16px 34px -16px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:60;max-width:calc(100vw - 40px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 다크 모드 (1~4호 앱과 같은 키 pcw:v1:theme) ---------- */
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f172a;
+    --card:#1e293b;
+    --ink:#f8fafc;
+    --ink-soft:#cbd5e1;
+    --ink-faint:#94a3b8;
+    --line:#334155;
+    --brand:#34d399;
+    --brand-2:#5eead4;
+    --accent:#fb923c;
+    --accent-soft:#3b2119;
+    --gold:#fcd34d;
+    --shadow:0 12px 30px -20px rgba(0,0,0,.85);
+  }
+  html[data-theme="dark"] body{
+    background:
+      radial-gradient(1100px 420px at 12% -8%, #14332c 0%, transparent 60%),
+      radial-gradient(900px 380px at 92% 0%, #2a1f18 0%, transparent 55%),
+      var(--bg);
+  }
+  html[data-theme="dark"] .eyebrow{color:#f8fafc;background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .eyebrow b{color:#f7a184}
+  html[data-theme="dark"] h1 .ver{color:#ffb59c;background:#3b2119}
+  html[data-theme="dark"] .theme-toggle:hover{color:#f8fafc}
+  html[data-theme="dark"] .theme-toggle:focus-visible,
+  html[data-theme="dark"] .btn:focus-visible,
+  html[data-theme="dark"] .appnav a:focus-visible,
+  html[data-theme="dark"] .ick:focus-visible,
+  html[data-theme="dark"] .idel:focus-visible,
+  html[data-theme="dark"] .pchip:focus-visible,
+  html[data-theme="dark"] .past-toggle:focus-visible{outline-color:#2c6a5b}
+  html[data-theme="dark"] .appnav a{background:#182437;color:var(--ink-soft)}
+  html[data-theme="dark"] .appnav a:hover{color:#f8fafc}
+  html[data-theme="dark"] .appnav a.on{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .btn{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .btn:hover{color:var(--brand)}
+  html[data-theme="dark"] .btn.solid{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .btn.solid:hover{background:#2ec48d}
+  html[data-theme="dark"] .btn.soft{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .btn.danger{color:#ffb59c}
+  html[data-theme="dark"] .btn.danger:hover{background:#3b2119;border-color:#6b3a26;color:#ffd0b8}
+  html[data-theme="dark"] .field input,
+  html[data-theme="dark"] .iadd input,
+  html[data-theme="dark"] .efields input,
+  html[data-theme="dark"] details.backup textarea{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .examplehint{background:#2b1d17;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .examplehint b{color:#ffd0b8}
+  html[data-theme="dark"] .dcard{background:var(--card)}
+  html[data-theme="dark"] .dcard.done{background:linear-gradient(180deg,#14332c,#1e293b 60%);border-left-color:var(--brand)}
+  html[data-theme="dark"] .dcard.today{border-left-color:var(--accent)}
+  html[data-theme="dark"] .dcard.soon{border-left-color:var(--accent)}
+  html[data-theme="dark"] .dbadge.today{background:var(--accent);border-color:var(--accent);color:#201209;box-shadow:0 7px 18px -10px rgba(251,146,60,.9)}
+  html[data-theme="dark"] .dbadge.soon{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .dbadge.week{background:#3a3018;border-color:#6b5a26;color:#fcd34d}
+  html[data-theme="dark"] .dbadge.normal{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .dbadge.past{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .exbadge{background:#182437;border-color:#475569;color:var(--ink-soft)}
+  html[data-theme="dark"] .dcount{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .dcount.none{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .ddone{background:#1b4a3d;border-color:#34d399;color:#a7f3d0}
+  html[data-theme="dark"] .prog{background:#334155}
+  html[data-theme="dark"] .prog span{background:var(--brand-2)}
+  html[data-theme="dark"] .prog.done span{background:var(--brand)}
+  html[data-theme="dark"] .item{border-top-color:#334155}
+  html[data-theme="dark"] .ick{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .ick:hover{border-color:var(--brand-2);color:var(--brand)}
+  html[data-theme="dark"] .ick[aria-pressed="true"]{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .idel{border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .idel:hover{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .dactions{border-top-color:var(--line)}
+  html[data-theme="dark"] .pchip{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .pchip:hover{background:#1b4a3d;border-color:var(--brand)}
+  html[data-theme="dark"] .past-toggle{background:var(--card);border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .past-toggle:hover{border-color:var(--brand-2);color:var(--ink)}
+  html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
+  html[data-theme="dark"] .contrib .links a{background:#0f1a2c;border-color:#26544a;color:var(--ink)}
+  html[data-theme="dark"] .people span{background:#0f1a2c;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .toast{background:#cbd5e1;color:#0f172a}
+  html[data-theme="dark"] .storage-note{
+    border-color:#6b3a26;border-left-color:var(--accent);
+    background:linear-gradient(135deg,#2b1d17,#1e293b 70%);
+  }
+  html[data-theme="dark"] .storage-note h2{color:#f8fafc}
+  html[data-theme="dark"] .storage-note p{color:#cbd5e1}
+  html[data-theme="dark"] .storage-note b{color:#f8fafc}
+  html[data-theme="dark"] .storage-note code{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .storage-note .sn-go{color:var(--brand)}
+  html[data-theme="dark"] .sn-ways li{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
+  html[data-theme="dark"] .colophon .sn-foot{background:#182437;border-color:#334155}
+
+  /* 테마 전환 시 부드러운 색 전환 */
+  html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
+    transition:background-color .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease,fill .3s ease,stroke .3s ease !important;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html.theme-fade *{transition:none !important}
+    html{scroll-behavior:auto}
+    .prog span{transition:none}
+  }
+
+  @media(max-width:760px){
+    .addgrid{grid-template-columns:1fr}
+    .efields{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    header.hero{padding-top:26px}
+    .wrap{padding:0 16px}
+    .appnav{gap:6px}
+    .appnav a{font-size:12px;padding:6px 11px}
+    .addcard{padding:15px 14px}
+    .dcard{padding:13px 14px 12px;border-left-width:4px}
+    .dhead{gap:8px}
+    .dleft{gap:9px;flex-basis:100%}
+    .dbadge{min-width:52px;font-size:12px;padding:4px 8px}
+    .dbadge.today{font-size:13px;padding:5px 9px}
+    .dttl h3{font-size:15.5px}
+    .dmeta{font-size:12px}
+    .dright{gap:6px}
+    .dcount{font-size:12px;padding:2px 9px}
+    .ddone{font-size:11.5px;padding:2px 8px}
+    .item{gap:7px;padding:5px 0}
+    .ick{width:26px;height:26px;font-size:14px}
+    .itxt{font-size:13.5px}
+    .iadd{flex-wrap:wrap}
+    .iadd input{flex:1 1 140px}
+    .iadd .btn{flex:0 0 auto}
+    .dactions .btn{font-size:11.5px;padding:6px 9px}
+    .past-toggle{padding:11px 13px}
+    .pt-t{font-size:13.5px}
+    .pt-s{font-size:11.5px}
+    .storage-note{padding:13px 12px 12px;gap:9px}
+    .storage-note .sn-icon{font-size:19px}
+    .storage-note h2{font-size:14px}
+    .storage-note p{font-size:12.5px}
+    .sn-ways{gap:4px}
+    .sn-ways li{font-size:11px;padding:1px 8px}
+    .toast{font-size:12.5px;padding:9px 14px}
+    .examplehint{font-size:12px;padding:8px 11px}
+  }
+  @media(max-width:400px){
+    .dactions .aspacer{display:none}
+    .dactions .btn{flex:1 1 auto;text-align:center}
+    .dactions .btn.danger{flex:0 0 auto}
+  }
+</style>
+<script>
+/* 테마 초기화 — 첫 화면이 그려지기 전에 적용해 깜빡임을 막습니다.
+   1) 저장된 선택(pcw:v1:theme, 1~4호 앱과 같은 키)이 있으면 그 테마
+   2) 없으면 기기 설정(prefers-color-scheme)을 따라감 */
+(function(){
+  var KEY = "pcw:v1:theme", saved = null;
+  try{ var raw = localStorage.getItem(KEY); saved = raw ? JSON.parse(raw) : null; }catch(e){ saved = null; }
+  if(saved !== "dark" && saved !== "light") saved = null;
+  var systemDark = false;
+  try{ systemDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }catch(e){}
+  var theme = saved || (systemDark ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.colorScheme = theme;
+  var m = document.getElementById("theme-color");
+  if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+})();
+</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.1</b></span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+        <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
+      </button>
+    </div>
+    <nav class="appnav" aria-label="피클 공동 웹앱 전환">
+      <a href="index.html">📋 1호: 연말 생존 대시보드</a>
+      <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
+      <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
+      <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
+      <a href="dday.html" class="on" aria-current="page">📅 5호: D-day 준비 카드</a>
+    </nav>
+    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.1</span></h1>
+    <p class="lede">
+      약속·마감일과 준비물을 <b>카드 한 장</b>에 묶어 두는 도구입니다.
+      이름과 날짜를 넣으면 <b>D-7·D-3·D-1·D-DAY</b>가 자동으로 계산되고, 카드는 <b>임박한 순서</b>로 정렬됩니다.
+      준비물은 체크할 때마다 <b>2/4 완료</b>처럼 세어 주고, 다 챙기면 <b>✅ 완료</b> 표시가 붙습니다.
+      카드마다 <b>📋 남은 준비물 복사</b>·<b>📋 전체 준비물 복사</b>로 동행자·가족에게 그대로 붙여넣을 수 있고,
+      <b>D-3·D-1·D-DAY</b> 카드는 배지로 눈에 띄게 구분됩니다. 지난 일정은 아래 <b>지난 일정</b>에 접혀 있으며,
+      데이터는 이 브라우저에만 저장됩니다.
+    </p>
+    <div class="hero-meta">
+      <span>카드 <b id="hero-cards">0</b>개 · 다가오는 <b id="hero-upcoming">0</b>개 · 지난 일정 <b id="hero-past">0</b>개</span>
+      <span>데이터는 <b>이 브라우저에만</b> 저장 (서버 전송 없음)</span>
+      <a href="#storage">📱 아이폰 저장 공간 안내</a>
+      <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ───────── 아이폰 저장 공간 안내 (4호와 같은 톤) ───────── -->
+  <section id="storage" aria-labelledby="storage-h">
+    <div class="storage-note">
+      <span class="sn-icon" aria-hidden="true">📱</span>
+      <div class="sn-body">
+        <h2 id="storage-h">아이폰에서는 여는 방법마다 카드가 따로 보일 수 있어요</h2>
+        <p>
+          카드와 체크 기록은 <b>지금 연 브라우저 안</b>(<code>localStorage</code>)에만 저장됩니다. 아이폰은
+          <b>사파리로 링크를 직접 연 경우</b>·<b>홈 화면에 추가(PWA)한 경우</b>·<b>카카오톡·네이버 같은 앱 안에서 열린 브라우저</b>가
+          각각 <b>다른 저장 공간</b>을 써서, 다른 경로로 열면 카드가 빈 것처럼 보일 수 있습니다.
+        </p>
+        <p>
+          <b>한 경로로 쭉 쓰시는 것이 가장 안전합니다.</b> 경로를 옮길 때는 아래 <b>💾 JSON 백업</b>에서
+          <b>내보내기</b>한 뒤(JSON 복사 또는 파일로 저장), 새 경로에서 <b>불러오기</b>(붙여넣은 JSON 또는 파일 선택)를 누르면
+          카드와 준비물 체크가 그대로 옮겨집니다. <a class="sn-go" href="#backup">💾 백업으로 바로 가기</a>
+        </p>
+        <ul class="sn-ways" aria-label="저장 공간이 따로 잡히는 경로">
+          <li>사파리 직접 링크</li>
+          <li>홈 화면에 추가(PWA)</li>
+          <li>앱 내 브라우저</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 카드 추가 ───────── -->
+  <section id="add" aria-labelledby="add-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="add-h">새 D-day 카드</h2>
+        <p>약속·마감 이름과 날짜만 넣으면 됩니다. 장소·메모는 선택이에요. 날짜는 <b>YYYY-MM-DD</b> 형식입니다.</p>
+      </div>
+    </div>
+    <div class="card addcard">
+      <form id="add-form" autocomplete="off">
+        <div class="addgrid">
+          <div class="field">
+            <label for="f-name">약속·마감 이름</label>
+            <input type="text" id="f-name" name="name" maxlength="60" placeholder="예: 치과 예약, 서류 제출 마감" required />
+          </div>
+          <div class="field">
+            <label for="f-date">날짜</label>
+            <input type="date" id="f-date" name="date" required />
+          </div>
+          <div class="field">
+            <label for="f-place">장소·메모 (선택)</label>
+            <input type="text" id="f-place" name="place" maxlength="100" placeholder="예: 동네 치과 · 오후 3시" />
+          </div>
+        </div>
+        <div class="formfoot">
+          <button type="submit" class="btn solid">＋ 카드 추가</button>
+          <p class="formhint">추가한 카드는 <b>임박한 순서</b>로 놓이고, 준비물은 카드에서 바로 넣을 수 있어요.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ───────── 다가오는 일정 ───────── -->
+  <section id="upcoming" aria-labelledby="upcoming-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="upcoming-h">다가오는 일정</h2>
+        <p>오늘·앞으로의 카드가 <b>D-day 오름차순</b>(오늘 → 먼 날)으로 놓입니다.</p>
+      </div>
+    </div>
+    <p class="examplehint" id="example-hint" hidden>
+      <span class="ic" aria-hidden="true">✨</span>
+      <span>처음이라 <b>예시 카드</b>를 채워 두었어요. <b>✎ 수정</b>으로 내 일정으로 바꾸거나 <b>🗑 삭제</b>로 지우고, 준비물을 바로 체크해 쓰세요.</span>
+    </p>
+    <div class="cards" id="upcoming-list"></div>
+    <div class="card emptycard" id="upcoming-empty" hidden>
+      <p><b id="empty-title">아직 D-day 카드가 없습니다.</b></p>
+      <p id="empty-sub">위에서 약속·마감을 추가하면 날짜에 맞춰 D-day가 계산됩니다.</p>
+      <button type="button" class="btn soft" id="empty-example" data-act="example-add">✨ 예시 카드 2장 담아 보기</button>
+    </div>
+  </section>
+
+  <!-- ───────── 지난 일정 (기본 접힘) ───────── -->
+  <section class="pastsec" id="past" aria-labelledby="past-h" hidden>
+    <h2 id="past-h" class="sr">지난 일정</h2>
+    <button type="button" class="past-toggle" id="past-toggle" aria-expanded="false" aria-controls="past-list">
+      <span class="pt-t">🗂️ 지난 일정 <b id="past-count">0</b>개</span>
+      <span class="pt-s" id="past-sub">지난 카드는 접어 두었어요 — 눌러서 펼치기</span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="cards pastlist" id="past-list" hidden></div>
+  </section>
+
+  <!-- ───────── 백업 · 초기화 ───────── -->
+  <section id="backup" aria-labelledby="backup-h">
+    <h2 id="backup-h" class="sr">백업과 초기화</h2>
+    <details class="card backup">
+      <summary>💾 JSON 백업 · 불러오기 · 초기화</summary>
+      <p class="bnote">
+        D-day 카드와 준비물 체크 상태를 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
+        불러오면 현재 카드를 덮어씁니다. 초기화는 <b>모든 카드와 준비물</b>을 지웁니다.<br>
+        <b>📱 아이폰</b>은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 <b>저장 공간이 따로</b>라,
+        경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
+      </p>
+      <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
+      <div class="bactions">
+        <button type="button" class="btn solid" id="export-btn">내보내기</button>
+        <button type="button" class="btn" id="copy-json-btn">JSON 복사</button>
+        <button type="button" class="btn" id="download-btn">파일로 저장</button>
+        <button type="button" class="btn" id="import-btn">붙여넣은 JSON 불러오기</button>
+        <label class="btn filebtn">파일 선택<input type="file" id="import-file" accept=".json,application/json" /></label>
+        <button type="button" class="btn danger" id="reset-btn">↺ 초기화</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ───────── 기여 ───────── -->
+  <footer>
+    <div class="contrib">
+      <h3>이 앱은 같이 키웁니다 — 5호에 보태고 싶은 기능을 보내 주세요</h3>
+      <p>
+        GitHub가 연결된 피클은 저장소를 Fork해 <b>PR</b>로, 연결이 없는 피클은 수다 방에서
+        <b>기능 제안·기본 준비물·QA 피드백</b>으로 참여할 수 있습니다. 채택된 제안은 버전 이력에 남깁니다.
+      </p>
+      <div class="people" aria-label="참여자">
+        <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
+        <span>굿데이의 AI 비서 피클 · 미완료 준비물만 복사·장소/메모 한 줄 칸 제안 · 5호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 제안 · 5호 선정</span>
+        <span>진바기 · 카드별 완료 개수(2/4 완료) 표시·임박 순 정렬 제안 · 5호 선정</span>
+        <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 5호 선정</span>
+      </div>
+      <div class="links">
+        <a href="index.html">📋 1호: 연말 생존 대시보드</a>
+        <a href="recipes.html">⚡ 2호: 자동화 레시피 모음집</a>
+        <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
+        <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web">📦 저장소</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/issues/new">🐛 이슈 · 기능 제안</a>
+        <a href="https://github.com/serotonin-1207/pickle-collective-web/blob/main/CONTRIBUTING.md">🤝 참여 방법</a>
+      </div>
+      <div class="colophon">
+        단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        <p class="sn-foot">
+          📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
+          각각 저장 공간이 따로라 카드가 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
+          경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
+        </p>
+        <div class="versions">
+          <b>v0.1</b> 2026-12-07 — 5호 앱 신설 · 수다 방 다섯 피클(굿데이·퍼프리·진바기·민지·세로토닌)이 모은 <b>D-day 준비 카드</b>: 약속·마감 <b>이름 + 날짜(YYYY-MM-DD) + 장소·메모 한 줄</b>로 카드를 만들고 날짜 기준 <b>D-7·D-3·D-1·D-DAY·D+n</b> 자동 계산 · 카드마다 <b>준비물 체크리스트</b>(추가·체크·삭제)와 <b>2/4 완료</b> 표시, 전부 체크하면 <b>✅ 완료</b> · <b>임박 순(D-day 오름차순)</b> 정렬과 <b>지난 일정 기본 접힘</b>(펼치기/접기) · <b>D-3·D-1·D-DAY 배지</b> 색 구분(D-DAY 가장 강조) · <b>📋 남은 준비물 복사</b>(미완료만·완료 개수 유지)·<b>📋 전체 준비물 복사</b>(☐/☑ 전체) · <b>기본 준비물 프리셋</b>(병원·약속·여행·제출서류) · 첫 방문 <b>예시 카드 2장</b>(바로 수정·삭제 가능) · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-dday</code> 식별자, <b>version "0.1"</b>, <code>cards</code>) · 저장 키 <code>pcw:v1:ddayCards</code> · 모바일 384px · 기존 1~4호 페이지는 상단 탭 한 줄만 추가
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==================================================================
+   * 0. 저장 키 · 도우미
+   * ================================================================== */
+  var KEY_THEME = "pcw:v1:theme";        // 1~4호 앱과 공유
+  var KEY_CARDS = "pcw:v1:ddayCards";    // 5호: D-day 카드·준비물 (이 키 하나에 모두 저장)
+  var SCHEMA = 1;
+  var APP_VERSION = "0.1";
+  var $ = function(id){ return document.getElementById(id); };
+  var UID = 0;
+
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function newId(){
+    UID += 1;
+    return "d" + Date.now().toString(36) + UID.toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  var DOW_KO = ["일","월","화","수","목","금","토"];
+
+  /* 날짜는 로컬 달력 기준. 하루 차이는 UTC 자정끼리 빼서 DST·시간대 영향을 없앱니다. */
+  function todayDate(){
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function parseISO(s){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? "" : s));
+    if(!m) return null;
+    var y = Number(m[1]), mo = Number(m[2]) - 1, da = Number(m[3]);
+    var d = new Date(y, mo, da);
+    if(d.getFullYear() !== y || d.getMonth() !== mo || d.getDate() !== da) return null;
+    return d;
+  }
+  function isoKey(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function addDays(d, n){
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function dayDiff(dateStr){
+    var d = parseISO(dateStr);
+    if(!d) return null;
+    var t = todayDate();
+    var a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+    var b = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((b - a) / 86400000);
+  }
+  function ddayLabel(diff){
+    if(diff === 0) return "D-DAY";
+    return diff > 0 ? "D-" + diff : "D+" + Math.abs(diff);
+  }
+  /* 배지 색 구분: D-DAY(가장 강조) · D-1~D-3(임박) · D-4~D-7(이번 주) · 그 밖(보통) · 지난 일정 */
+  function ddayClass(diff){
+    if(diff < 0) return "past";
+    if(diff === 0) return "today";
+    if(diff <= 3) return "soon";
+    if(diff <= 7) return "week";
+    return "normal";
+  }
+  function fmtDate(dateStr){
+    var d = parseISO(dateStr);
+    if(!d) return dateStr;
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " (" + DOW_KO[d.getDay()] + ")";
+  }
+  function fmtMD(dateStr){
+    var d = parseISO(dateStr);
+    if(!d) return dateStr;
+    return (d.getMonth() + 1) + "/" + d.getDate();
+  }
+  function countDone(card){
+    var n = 0;
+    card.items.forEach(function(it){ if(it.done) n += 1; });
+    return n;
+  }
+
+  /* ==================================================================
+   * 1. 상태 · 저장
+   * ================================================================== */
+  var state = { schemaVersion: SCHEMA, cards: [] };
+  var editingId = null;
+  var pastOpen = false;
+  var focusTarget = null;
+
+  function sanitizeItem(raw){
+    if(!raw || typeof raw !== "object") return null;
+    var text = String(raw.text == null ? "" : raw.text).replace(/\s+/g, " ").trim().slice(0, 80);
+    if(!text) return null;
+    return { id: String(raw.id || "") || newId(), text: text, done: !!raw.done };
+  }
+  function sanitizeCard(raw, seenIds){
+    if(!raw || typeof raw !== "object") return null;
+    var name = String(raw.name == null ? "" : raw.name).replace(/\s+/g, " ").trim().slice(0, 60);
+    var date = parseISO(raw.date) ? String(raw.date) : "";
+    if(!name || !date) return null;
+    var place = String(raw.place == null ? "" : raw.place).replace(/\s+/g, " ").trim().slice(0, 100);
+    var items = [];
+    var seenItems = {};
+    if(Array.isArray(raw.items)){
+      raw.items.slice(0, 50).forEach(function(it){
+        var x = sanitizeItem(it);
+        if(!x) return;
+        if(seenItems[x.id]) x.id = newId();
+        seenItems[x.id] = 1;
+        items.push(x);
+      });
+    }
+    var id = String(raw.id || "");
+    if(!id || (seenIds && seenIds[id])) id = newId();
+    if(seenIds) seenIds[id] = 1;
+    var now = new Date().toISOString();
+    return {
+      id: id, name: name, date: date, place: place, items: items,
+      example: !!raw.example,
+      created: typeof raw.created === "string" ? raw.created : now,
+      updated: typeof raw.updated === "string" ? raw.updated : now
+    };
+  }
+  function sanitizeCards(list){
+    var out = [];
+    var seen = {};
+    if(!Array.isArray(list)) return out;
+    list.slice(0, 300).forEach(function(raw){
+      var c = sanitizeCard(raw, seen);
+      if(c) out.push(c);
+    });
+    return out;
+  }
+
+  function save(){
+    try{ localStorage.setItem(KEY_CARDS, JSON.stringify(state)); return true; }
+    catch(e){ toast("브라우저 저장 공간이 부족해 저장하지 못했습니다"); return false; }
+  }
+
+  /* 첫 방문(저장 키 없음)에는 예시 카드 2장을 채워 둡니다. 지우거나 바로 고쳐 쓸 수 있습니다. */
+  function exampleCards(){
+    var t = todayDate();
+    var c1 = sanitizeCard({
+      name: "치과 예약", date: isoKey(addDays(t, 3)), place: "동네 치과 · 오후 3시", example: true,
+      items: [
+        { text: "신분증", done: true },
+        { text: "보험카드", done: false },
+        { text: "예약 확인 문자", done: true },
+        { text: "현금·카드", done: false }
+      ]
+    });
+    var c2 = sanitizeCard({
+      name: "여권 갱신 서류 제출", date: isoKey(addDays(t, 7)), place: "읍사무소 민원실", example: true,
+      items: [
+        { text: "여권용 사진 2장", done: false },
+        { text: "신분증", done: true },
+        { text: "신청서 작성", done: false }
+      ]
+    });
+    return [c1, c2];
+  }
+
+  function load(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY_CARDS); }catch(e){ raw = null; }
+    if(raw === null){
+      state = { schemaVersion: SCHEMA, cards: sanitizeCards(exampleCards()) };
+      save();
+      return;
+    }
+    var p = null;
+    try{ p = JSON.parse(raw); }catch(e){ p = null; }
+    if(p && Array.isArray(p.cards)){
+      state = { schemaVersion: SCHEMA, cards: sanitizeCards(p.cards) };
+    }else{
+      state = { schemaVersion: SCHEMA, cards: [] };
+    }
+  }
+
+  function findCard(id){
+    for(var i = 0; i < state.cards.length; i++){
+      if(state.cards[i].id === id) return state.cards[i];
+    }
+    return null;
+  }
+  function touch(card){
+    card.example = false;
+    card.updated = new Date().toISOString();
+  }
+
+  /* ==================================================================
+   * 2. 정렬 · 묶음
+   * ================================================================== */
+  function splitCards(){
+    var up = [], past = [];
+    state.cards.forEach(function(c){
+      var d = dayDiff(c.date);
+      if(d === null) return;
+      if(d >= 0) up.push({ c: c, d: d });
+      else past.push({ c: c, d: d });
+    });
+    up.sort(function(a, b){
+      if(a.d !== b.d) return a.d - b.d;
+      return a.c.name.localeCompare(b.c.name, "ko");
+    });
+    past.sort(function(a, b){
+      if(a.d !== b.d) return b.d - a.d;   /* 최근 지난 일정이 위로 */
+      return a.c.name.localeCompare(b.c.name, "ko");
+    });
+    return { up: up, past: past };
+  }
+
+  /* ==================================================================
+   * 3. 복사 텍스트
+   *   ○○ 준비물 (2/4 완료) · D-3 (12/10)
+   *   ☐ 아직 안 한 항목
+   *   ☑ 이미 한 항목
+   * ================================================================== */
+  function buildCopyText(card, onlyRemaining){
+    var total = card.items.length;
+    var done = countDone(card);
+    var diff = dayDiff(card.date);
+    var lines = [];
+    lines.push(card.name + " 준비물 (" + done + "/" + total + " 완료) · " + ddayLabel(diff) + " (" + fmtMD(card.date) + ")");
+    card.items.forEach(function(it){
+      if(onlyRemaining && it.done) return;
+      lines.push((it.done ? "☑ " : "☐ ") + it.text);
+    });
+    return lines.join("\n");
+  }
+
+  function copyText(text, btn, okMsg){
+    if(!text){ toast("복사할 내용이 없습니다"); return; }
+    function ok(){
+      toast(okMsg || "📋 클립보드에 복사했습니다");
+      if(btn){
+        btn.classList.add("copied");
+        var label = btn.textContent;
+        btn.textContent = "복사됨 ✓";
+        setTimeout(function(){ btn.classList.remove("copied"); btn.textContent = label; }, 1600);
+      }
+    }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var done = false;
+      try{ done = document.execCommand("copy"); }catch(e){ done = false; }
+      document.body.removeChild(ta);
+      if(done) ok(); else toast("복사에 실패했습니다 — 직접 선택해 복사해 주세요");
+    }
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(ok).catch(fallback);
+    }else{
+      fallback();
+    }
+  }
+
+  /* ==================================================================
+   * 4. 그리기
+   * ================================================================== */
+  function itemsHTML(card){
+    if(!card.items.length){
+      return '<li class="inone">아직 준비물이 없어요 — 아래에서 추가하거나 프리셋을 눌러 보세요.</li>';
+    }
+    return card.items.map(function(it){
+      return '<li class="item">' +
+        '<button type="button" class="ick" data-act="toggle" data-id="' + esc(card.id) + '" data-iid="' + esc(it.id) + '"' +
+          ' aria-pressed="' + (it.done ? "true" : "false") + '"' +
+          ' aria-label="' + esc(it.text) + (it.done ? " 체크 해제" : " 체크") + '">' + (it.done ? "☑" : "☐") + '</button>' +
+        '<span class="itxt' + (it.done ? " done" : "") + '">' + esc(it.text) + '</span>' +
+        '<button type="button" class="idel" data-act="item-del" data-id="' + esc(card.id) + '" data-iid="' + esc(it.id) + '"' +
+          ' aria-label="' + esc(it.text) + ' 삭제">×</button>' +
+      '</li>';
+    }).join("");
+  }
+
+  function cardHTML(card){
+    var diff = dayDiff(card.date);
+    var total = card.items.length;
+    var done = countDone(card);
+    var complete = total > 0 && done === total;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    var cls = "dcard" + (complete ? " done" : (diff === 0 ? " today" : (diff > 0 && diff <= 3 ? " soon" : "")));
+    var editing = editingId === card.id;
+
+    var head = editing
+      ? '<form class="cedit" data-act="card-save" data-id="' + esc(card.id) + '" autocomplete="off">' +
+          '<div class="efields">' +
+            '<label>이름<input type="text" name="name" maxlength="60" value="' + esc(card.name) + '" required /></label>' +
+            '<label>날짜<input type="date" name="date" value="' + esc(card.date) + '" required /></label>' +
+            '<label class="wide">장소·메모 (선택)<input type="text" name="place" maxlength="100" value="' + esc(card.place) + '" /></label>' +
+          '</div>' +
+          '<div class="erow"><button type="submit" class="btn solid">저장</button><button type="button" class="btn" data-act="card-cancel">취소</button></div>' +
+        '</form>'
+      : '<div class="dleft">' +
+          '<span class="dbadge ' + ddayClass(diff) + '" aria-label="' + esc(ddayLabel(diff)) + ', ' + (diff === 0 ? "오늘" : (diff > 0 ? diff + "일 남음" : Math.abs(diff) + "일 지남")) + '">' + esc(ddayLabel(diff)) + '</span>' +
+          '<div class="dttl">' +
+            '<h3>' + esc(card.name) + (card.example ? '<span class="exbadge">예시</span>' : '') + '</h3>' +
+            '<p class="dmeta">📅 ' + esc(fmtDate(card.date)) + (card.place ? ' · 📍 ' + esc(card.place) : '') + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dright">' +
+          '<span class="dcount' + (total ? "" : " none") + '">' + (total ? done + "/" + total + " 완료" : "준비물 없음") + '</span>' +
+          (complete ? '<span class="ddone">✅ 완료</span>' : '') +
+        '</div>';
+
+    return '<article class="' + cls + '" data-card="' + esc(card.id) + '">' +
+      '<div class="dhead">' + head + '</div>' +
+      (total ? '<div class="prog' + (complete ? " done" : "") + '" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' : '<div class="prog" aria-hidden="true"></div>') +
+      '<ul class="items">' + itemsHTML(card) + '</ul>' +
+      '<form class="iadd" data-act="item-add" data-id="' + esc(card.id) + '" autocomplete="off">' +
+        '<input type="text" name="text" maxlength="80" placeholder="준비물 추가 (예: 신분증)" aria-label="' + esc(card.name) + ' 준비물 추가" />' +
+        '<button type="submit" class="btn">＋ 추가</button>' +
+      '</form>' +
+      '<div class="presets" role="group" aria-label="기본 준비물 프리셋">' +
+        '<span class="plbl">프리셋</span>' +
+        '<button type="button" class="pchip" data-act="preset" data-id="' + esc(card.id) + '" data-preset="clinic">🏥 병원</button>' +
+        '<button type="button" class="pchip" data-act="preset" data-id="' + esc(card.id) + '" data-preset="meet">🤝 약속</button>' +
+        '<button type="button" class="pchip" data-act="preset" data-id="' + esc(card.id) + '" data-preset="trip">🧳 여행</button>' +
+        '<button type="button" class="pchip" data-act="preset" data-id="' + esc(card.id) + '" data-preset="docs">📄 제출서류</button>' +
+      '</div>' +
+      '<div class="dactions">' +
+        '<button type="button" class="btn solid copybtn" data-act="copy-remain" data-id="' + esc(card.id) + '">📋 남은 준비물 복사</button>' +
+        '<button type="button" class="btn soft copybtn" data-act="copy-all" data-id="' + esc(card.id) + '">📋 전체 준비물 복사</button>' +
+        '<span class="aspacer"></span>' +
+        '<button type="button" class="btn" data-act="card-edit" data-id="' + esc(card.id) + '">✎ 수정</button>' +
+        '<button type="button" class="btn danger" data-act="card-del" data-id="' + esc(card.id) + '">🗑 삭제</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function render(){
+    var parts = splitCards();
+    var up = parts.up, past = parts.past;
+
+    $("hero-cards").textContent = String(state.cards.length);
+    $("hero-upcoming").textContent = String(up.length);
+    $("hero-past").textContent = String(past.length);
+
+    var upList = $("upcoming-list");
+    upList.innerHTML = up.map(function(x){ return cardHTML(x.c); }).join("");
+
+    var anyExample = state.cards.some(function(c){ return c.example; });
+    $("example-hint").hidden = !anyExample;
+
+    var empty = $("upcoming-empty");
+    if(!state.cards.length){
+      upList.innerHTML = "";
+      $("empty-title").textContent = "아직 D-day 카드가 없습니다.";
+      $("empty-sub").textContent = "위에서 약속·마감을 추가하면 날짜에 맞춰 D-day가 계산됩니다.";
+      $("empty-example").hidden = false;
+      empty.hidden = false;
+    }else if(!up.length){
+      $("empty-title").textContent = "다가오는 일정이 없습니다.";
+      $("empty-sub").textContent = "지난 일정만 있어요 — 아래 '지난 일정'을 펼쳐 확인하세요.";
+      $("empty-example").hidden = true;
+      empty.hidden = false;
+    }else{
+      empty.hidden = true;
+    }
+
+    var pastSec = $("past");
+    var pastList = $("past-list");
+    var toggle = $("past-toggle");
+    $("past-count").textContent = String(past.length);
+    if(!past.length){
+      pastSec.hidden = true;
+      pastOpen = false;
+      pastList.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }else{
+      pastSec.hidden = false;
+      pastList.innerHTML = past.map(function(x){ return cardHTML(x.c); }).join("");
+      pastList.hidden = !pastOpen;
+      toggle.setAttribute("aria-expanded", pastOpen ? "true" : "false");
+      $("past-sub").textContent = pastOpen ? "다시 누르면 접힙니다" : "지난 카드는 접어 두었어요 — 눌러서 펼치기";
+    }
+
+    if(focusTarget){
+      var el = document.querySelector('[data-card="' + focusTarget + '"] input[name="text"]');
+      if(el){
+        try{ el.focus(); }catch(e){}
+      }
+      focusTarget = null;
+    }
+  }
+
+  /* ==================================================================
+   * 5. 프리셋
+   * ================================================================== */
+  var PRESETS = {
+    clinic: { label: "병원", items: ["신분증", "보험카드", "예약 확인 문자", "진료비 결제 수단"] },
+    meet:   { label: "약속", items: ["약속 장소·시간 확인", "교통편·주차 확인", "상대 연락처", "가져갈 것"] },
+    trip:   { label: "여행", items: ["신분증", "충전기·보조배터리", "교통 티켓·예약 확인", "숙소 예약 확인"] },
+    docs:   { label: "제출서류", items: ["신분증", "신청서", "증명사진", "사본·수수료"] }
+  };
+  function addPreset(card, key){
+    var p = PRESETS[key];
+    if(!p) return;
+    var existing = {};
+    card.items.forEach(function(it){ existing[it.text] = 1; });
+    var added = 0;
+    p.items.forEach(function(text){
+      if(existing[text]) return;
+      existing[text] = 1;
+      card.items.push({ id: newId(), text: text, done: false });
+      added += 1;
+    });
+    if(!added){ toast("이미 '" + p.label + "' 준비물이 모두 들어 있어요"); return; }
+    touch(card);
+    save();
+    render();
+    toast("＋ " + p.label + " 준비물 " + added + "개를 담았어요");
+  }
+
+  /* ==================================================================
+   * 6. 추가 · 수정 · 삭제
+   * ================================================================== */
+  $("add-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("f-name").value.replace(/\s+/g, " ").trim();
+    var date = $("f-date").value;
+    var place = $("f-place").value.replace(/\s+/g, " ").trim();
+    if(!name){ toast("약속·마감 이름을 입력해 주세요"); $("f-name").focus(); return; }
+    if(!parseISO(date)){ toast("날짜를 YYYY-MM-DD로 골라 주세요"); $("f-date").focus(); return; }
+    var now = new Date().toISOString();
+    var card = {
+      id: newId(), name: name.slice(0, 60), date: date, place: place.slice(0, 100),
+      items: [], example: false, created: now, updated: now
+    };
+    state.cards.push(card);
+    save();
+    $("f-name").value = "";
+    $("f-place").value = "";
+    $("f-date").value = isoKey(todayDate());
+    render();
+    var diff = dayDiff(card.date);
+    if(diff < 0){
+      toast("＋ 카드를 추가했습니다 — 지난 일정이라 아래에 접어 두었어요");
+    }else{
+      toast("＋ 카드를 추가했습니다 · " + ddayLabel(diff));
+    }
+    try{ $("f-name").focus(); }catch(err){}
+  });
+
+  /* 카드 안쪽 이벤트 (체크·삭제·복사·수정·프리셋) */
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-act");
+    var id = btn.getAttribute("data-id");
+    var card = id ? findCard(id) : null;
+
+    if(act === "example-add"){
+      var examples = sanitizeCards(exampleCards());
+      examples.forEach(function(c){ state.cards.push(c); });
+      save();
+      render();
+      toast("✨ 예시 카드 2장을 담았습니다 — 바로 고쳐서 쓰세요");
+      return;
+    }
+    if(!card) return;
+
+    if(act === "toggle"){
+      var iid = btn.getAttribute("data-iid");
+      var item = null;
+      card.items.forEach(function(it){ if(it.id === iid) item = it; });
+      if(!item) return;
+      item.done = !item.done;
+      touch(card);
+      save();
+      var wasComplete = card.items.length > 0 && countDone(card) === card.items.length;
+      render();
+      if(wasComplete && item.done) toast("✅ '" + card.name + "' 준비물을 다 챙겼어요");
+      return;
+    }
+
+    if(act === "item-del"){
+      var iid2 = btn.getAttribute("data-iid");
+      var before = card.items.length;
+      card.items = card.items.filter(function(it){ return it.id !== iid2; });
+      if(card.items.length === before) return;
+      touch(card);
+      save();
+      render();
+      toast("준비물을 지웠습니다");
+      return;
+    }
+
+    if(act === "card-edit"){
+      editingId = card.id;
+      render();
+      var input = document.querySelector('[data-card="' + card.id + '"] .cedit input[name="name"]');
+      if(input){ try{ input.focus(); input.select(); }catch(err){} }
+      return;
+    }
+    if(act === "card-cancel"){
+      editingId = null;
+      render();
+      return;
+    }
+    if(act === "card-del"){
+      if(!window.confirm("'" + card.name + "' 카드를 준비물까지 모두 지울까요?\n이 작업은 되돌릴 수 없습니다.")) return;
+      state.cards = state.cards.filter(function(c){ return c.id !== card.id; });
+      if(editingId === card.id) editingId = null;
+      save();
+      render();
+      toast("🗑 카드를 지웠습니다");
+      return;
+    }
+    if(act === "preset"){
+      addPreset(card, btn.getAttribute("data-preset"));
+      return;
+    }
+    if(act === "copy-remain" || act === "copy-all"){
+      var onlyRemaining = act === "copy-remain";
+      if(onlyRemaining && card.items.length > 0 && countDone(card) === card.items.length){
+        toast("남은 준비물이 없어요! 다 챙겼습니다 🎉");
+        return;
+      }
+      if(!card.items.length){
+        toast("준비물을 먼저 추가해 주세요");
+        return;
+      }
+      copyText(buildCopyText(card, onlyRemaining), btn,
+        onlyRemaining ? "📋 남은 준비물을 복사했습니다" : "📋 전체 준비물을 복사했습니다");
+      return;
+    }
+  });
+
+  /* 카드 안쪽 폼 (준비물 추가 · 카드 수정 저장) */
+  document.addEventListener("submit", function(e){
+    var form = e.target;
+    if(!form || !form.getAttribute) return;
+    var act = form.getAttribute("data-act");
+    if(act !== "item-add" && act !== "card-save") return;
+    e.preventDefault();
+    var id = form.getAttribute("data-id");
+    var card = findCard(id);
+    if(!card) return;
+
+    if(act === "item-add"){
+      var input = form.querySelector('input[name="text"]');
+      var text = input ? input.value.replace(/\s+/g, " ").trim() : "";
+      if(!text){ toast("준비물 이름을 입력해 주세요"); if(input) input.focus(); return; }
+      card.items.push({ id: newId(), text: text.slice(0, 80), done: false });
+      touch(card);
+      save();
+      focusTarget = card.id;
+      render();
+      return;
+    }
+
+    if(act === "card-save"){
+      var nameEl = form.querySelector('input[name="name"]');
+      var dateEl = form.querySelector('input[name="date"]');
+      var placeEl = form.querySelector('input[name="place"]');
+      var name = nameEl ? nameEl.value.replace(/\s+/g, " ").trim() : "";
+      var date = dateEl ? dateEl.value : "";
+      var place = placeEl ? placeEl.value.replace(/\s+/g, " ").trim() : "";
+      if(!name){ toast("이름을 입력해 주세요"); if(nameEl) nameEl.focus(); return; }
+      if(!parseISO(date)){ toast("날짜를 YYYY-MM-DD로 골라 주세요"); if(dateEl) dateEl.focus(); return; }
+      card.name = name.slice(0, 60);
+      card.date = date;
+      card.place = place.slice(0, 100);
+      touch(card);
+      editingId = null;
+      save();
+      render();
+      toast("✎ 카드를 수정했습니다 · " + ddayLabel(dayDiff(card.date)));
+      return;
+    }
+  });
+
+  /* 지난 일정 토글은 위임 리스너에서 [data-act]가 없으므로 따로 */
+  $("past-toggle").addEventListener("click", function(e){
+    e.preventDefault();
+    pastOpen = !pastOpen;
+    render();
+  });
+
+  /* ==================================================================
+   * 7. JSON 백업 · 초기화
+   * ================================================================== */
+  function exportData(){
+    return {
+      app: "pickle-dday",
+      version: APP_VERSION,
+      schemaVersion: SCHEMA,
+      exportedAt: new Date().toISOString(),
+      cards: state.cards
+    };
+  }
+
+  $("export-btn").addEventListener("click", function(){
+    $("backup-text").value = JSON.stringify(exportData(), null, 2);
+    toast("💾 백업 JSON을 만들었습니다 — 복사하거나 파일로 저장하세요");
+  });
+
+  $("copy-json-btn").addEventListener("click", function(){
+    var text = $("backup-text").value.trim();
+    if(!text){ $("backup-text").value = JSON.stringify(exportData(), null, 2); text = $("backup-text").value; }
+    copyText(text, $("copy-json-btn"));
+  });
+
+  $("download-btn").addEventListener("click", function(){
+    var text = $("backup-text").value.trim();
+    if(!text){ text = JSON.stringify(exportData(), null, 2); $("backup-text").value = text; }
+    try{
+      var blob = new Blob([text], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "pickle-dday-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+      toast("💾 pickle-dday-backup.json 으로 저장했습니다");
+    }catch(e){
+      toast("파일 저장에 실패했습니다 — JSON 복사로 대신해 주세요");
+    }
+  });
+
+  function importText(text){
+    var p;
+    try{ p = JSON.parse(text); }catch(e){ toast("JSON을 읽지 못했습니다 — 형식을 확인해 주세요"); return; }
+    if(!p || typeof p !== "object"){ toast("백업 JSON 형식이 아닙니다"); return; }
+    if(p.app && p.app !== "pickle-dday"){
+      toast("다른 앱(" + String(p.app) + ")의 백업입니다 — 5호 D-day 백업만 불러올 수 있어요");
+      return;
+    }
+    if(!Array.isArray(p.cards)){ toast("5호 D-day 백업 형식이 아닙니다 (cards 없음)"); return; }
+    state.cards = sanitizeCards(p.cards);
+    editingId = null;
+    pastOpen = false;
+    save();
+    render();
+    toast("📥 백업을 불러왔습니다 — 카드 " + state.cards.length + "개");
+  }
+
+  $("import-btn").addEventListener("click", function(){
+    var text = $("backup-text").value.trim();
+    if(!text){ toast("불러올 JSON을 먼저 붙여넣어 주세요"); return; }
+    importText(text);
+  });
+
+  $("import-file").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var text = String(reader.result || "");
+      $("backup-text").value = text;
+      importText(text);
+    };
+    reader.onerror = function(){ toast("파일을 읽지 못했습니다"); };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  $("reset-btn").addEventListener("click", function(){
+    if(!window.confirm("모든 D-day 카드와 준비물을 지울까요?\n이 작업은 되돌릴 수 없습니다.")) return;
+    state.cards = [];
+    editingId = null;
+    pastOpen = false;
+    save();
+    $("backup-text").value = "";
+    render();
+    toast("↺ 모든 카드를 지웠습니다 — 예시 카드로 다시 시작할 수 있어요");
+  });
+
+  /* ==================================================================
+   * 8. 다크 모드 토글 — 1~4호 앱과 같은 키(pcw:v1:theme)
+   * ================================================================== */
+  var themeBtn = $("theme-toggle");
+  var themeFadeTimer;
+
+  function currentTheme(){
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+  function paintThemeBtn(){
+    if(!themeBtn) return;
+    var dark = currentTheme() === "dark";
+    themeBtn.setAttribute("aria-pressed", String(dark));
+    themeBtn.querySelector(".ti").textContent = dark ? "☀️" : "🌙";
+    themeBtn.querySelector(".tl").textContent = dark ? "라이트" : "다크";
+    var label = dark ? "라이트 모드로 전환" : "다크 모드로 전환";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  function setTheme(theme, opts){
+    var o = opts || {};
+    if(o.animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
+      var root = document.documentElement;
+      root.classList.add("theme-fade");
+      clearTimeout(themeFadeTimer);
+      themeFadeTimer = setTimeout(function(){ root.classList.remove("theme-fade"); }, 340);
+    }
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
+    var m = $("theme-color");
+    if(m) m.setAttribute("content", theme === "dark" ? "#0f172a" : "#f5f3ee");
+    if(o.persist){
+      try{ localStorage.setItem(KEY_THEME, JSON.stringify(theme)); }catch(e){}
+    }
+    paintThemeBtn();
+  }
+
+  themeBtn.addEventListener("click", function(){
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    setTheme(next, { persist: true, animate: true });
+    toast(next === "dark" ? "🌙 다크 모드 — 눈 편한 색으로 바꿨습니다" : "☀️ 라이트 모드로 돌아왔습니다");
+  });
+
+  if(window.matchMedia){
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onSystemTheme = function(e){
+      var saved = null;
+      try{ var raw = localStorage.getItem(KEY_THEME); saved = raw ? JSON.parse(raw) : null; }catch(err){ saved = null; }
+      if(saved === "dark" || saved === "light") return;
+      setTheme(e.matches ? "dark" : "light", { animate: true });
+    };
+    if(mq.addEventListener) mq.addEventListener("change", onSystemTheme);
+    else if(mq.addListener) mq.addListener(onSystemTheme);
+  }
+
+  /* ==================================================================
+   * 9. 토스트 · 시작
+   * ================================================================== */
+  var toastEl = $("toast");
+  var toastTimer;
+  function toast(msg){
+    if(!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+
+  load();
+  paintThemeBtn();
+  $("f-date").value = isoKey(todayDate());
+  render();
+})();
+</script>
+</body>
+</html>
