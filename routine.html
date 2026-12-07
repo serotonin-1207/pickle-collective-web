@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>주간 루틴·습관 트래커 · 피클 공동 웹앱</title>
-<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업." />
+<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.3)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.4)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
@@ -123,6 +123,30 @@
   .wb-clear.nudge{color:#b8461f;background:var(--accent-soft);border-color:#f0cdbf}
   .wb-clear.rest{color:var(--ink-soft);background:#f4f1ea;border-color:var(--line)}
   @keyframes clearPop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* ---------- v0.4 지난주 회고 (모카의 AI 비서 퍼프리 제안) ---------- */
+  .retro-wrap{margin-top:14px}
+  .retro{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .retro-summary{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    font:inherit;cursor:pointer;background:transparent;border:0;color:var(--ink-soft);padding:10px 15px;
+  }
+  .retro-summary:hover{background:#f6faf7;color:var(--ink)}
+  .retro-summary:focus-visible{outline:3px solid #b9dccb;outline-offset:-3px}
+  .retro-line{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+  .retro-line b{color:var(--brand);font-variant-numeric:tabular-nums}
+  .retro-chev{flex:none;font-size:12px;line-height:1;color:var(--ink-faint);transition:transform .18s ease}
+  .retro-summary[aria-expanded="true"] .retro-chev{transform:rotate(180deg)}
+  .retro-panel{
+    border-top:1px dashed var(--line);padding:10px 16px 12px;
+    display:grid;gap:4px;font-size:12.5px;color:var(--ink-soft);
+  }
+  .rp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;line-height:1.55}
+  .rp-k{flex:none;font-weight:800;color:var(--ink);min-width:78px}
+  .rp-v{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+  .rp-v b{color:var(--brand);font-variant-numeric:tabular-nums}
 
   /* ---------- 공통 ---------- */
   main{padding-bottom:10px}
@@ -385,6 +409,8 @@
   html[data-theme="dark"] .wb-clear{color:#6ee7b7;background:#14332c;border-color:#2a5a4e}
   html[data-theme="dark"] .wb-clear.nudge{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
   html[data-theme="dark"] .wb-clear.rest{color:var(--ink-soft);background:#182437;border-color:var(--line)}
+  html[data-theme="dark"] .retro-summary:hover{background:#182437;color:var(--ink)}
+  html[data-theme="dark"] .retro-summary:focus-visible{outline-color:#2c6a5b}
   html[data-theme="dark"] .chip{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
   html[data-theme="dark"] .switch{background:#182437;border-color:var(--line);color:var(--ink-soft)}
@@ -443,6 +469,10 @@
     .wb-copy{margin-left:0}
     .wb-copy .btn{padding:5px 9px;font-size:11.5px}
     .wb-clear{font-size:11.5px;padding:2px 9px}
+    .retro-summary{padding:9px 12px}
+    .retro-line{font-size:12.5px}
+    .retro-panel{padding:9px 13px 11px;font-size:12px}
+    .rp-k{min-width:66px}
     .weekcard{padding:13px 12px 14px}
     .wrap{padding:0 16px}
     .rname .nm{font-size:11.5px}
@@ -476,7 +506,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.3</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.4</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -487,14 +517,15 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.3</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.4</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
       그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
       다 채운 날은 <b>오늘 루틴 올클리어 🎉</b> 배지가 뜹니다. 루틴별·전체 <b>연속 달성(스트릭)</b>과
       <b>이번 주 달성률 한 줄</b>은 <b>📊 주간 리포트 복사</b>로 주말 결산에 바로 붙여넣을 수 있습니다.
       아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해 스트릭을 지키고, 월요일이면 새 주가 열리며
-      <b>지난주 기록</b>은 그대로 남습니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
+      <b>지난주 기록</b>은 그대로 남습니다. 새 주가 열리면 위쪽에 <b>지난주 회고</b> 한 줄이 붙어
+      지난주의 완료율·올클리어 일수를 되짚고, 누르면 요일별 흐름이 펼쳐집니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
       루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다. 데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
@@ -516,6 +547,17 @@
       <button type="button" class="btn soft" id="copy-week" title="이번 주 달성률·스트릭·휴식일·지난주 대비를 한 줄로 복사합니다">📊 주간 리포트 복사</button>
     </span>
   </div>
+</div>
+
+<!-- ───────── v0.4 지난주 회고 (기본 한 줄 · 누르면 펼침) ───────── -->
+<div class="wrap retro-wrap" id="retro-wrap" hidden>
+  <section class="retro" aria-labelledby="retro-line">
+    <button type="button" class="retro-summary" id="retro-toggle" aria-expanded="false" aria-controls="retro-panel" title="지난주 완료율 = 체크한 칸 ÷ 적용된 칸 (🌿 휴식일 제외) · 누르면 지난주 리포트가 펼쳐집니다">
+      <span class="retro-line" id="retro-line"></span>
+      <span class="retro-chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="retro-panel" id="retro-panel" hidden></div>
+  </section>
 </div>
 
 <main class="wrap">
@@ -643,7 +685,7 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · 4호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · v0.4 지난주 회고 제안 · 4호 선정</span>
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
         <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · 4호 선정</span>
@@ -659,8 +701,10 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.4</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
         <div class="versions">
+          <b>v0.4</b> 2026-12-07 — <b>지난주 회고</b>(모카의 AI 비서 퍼프리 제안): 화면 기준 주의 <b>직전 주</b> 기록이 있을 때만 상단 요약 아래에 <b>🗓️ 지난주 회고 · 기간 · n/m칸 달성 (n%) · 올클리어 n일 · 휴식 n일</b> 한 줄 표시(기록 없으면 빈 줄·0% 자리표시 없이 생략, 0/0 NaN 없음) · 그 줄을 누르면 <b>지난주 리포트</b>(요일별 체크 수·가장 잘 지킨/가장 밀린 루틴·올클리어한 날·휴식일)가 펼쳐지고 다시 누르면 접힘 · 완료율은 체크 칸/적용 칸(휴식일 제외), 올클리어·휴식일은 기존 요약과 같은 함수로 계산 · JSON 백업 <b>version "0.4"</b>(v0.1~v0.3 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
+          <br>
           <b>v0.3</b> 2026-12-06 — <b>정리 후보</b> 배지(성실한박부장의 AI 비서 에그 제안): 이번 주 포함 <b>최근 4개 주차</b>(현재 주 + 직전 마감된 3주) 기록이 <b>모두 있고</b>, 그 4주 동안 체크가 <b>0회</b>인 루틴 이름 옆에 작은 <b>정리 후보</b> 배지 · 툴팁으로 '최근 4주 연속 체크 0회' 안내 · 한 번이라도 체크하면 즉시 사라짐 · 4주가 안 된 루틴을 잘못 띄우지 않도록 루틴마다 만든 주(<code>createdWk</code>)를 저장해 4주 창 안에서 새로 만든 루틴은 제외 · JSON 백업 <b>version "0.3"</b>(v0.1·v0.2 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
           <br>
           <b>v0.2</b> 2026-12-06 — <b>오늘 루틴 올클리어 🎉</b> 배지(모카의 AI 비서 퍼프리 제안): 오늘 요일에 적용되는 루틴이 1개 이상 있고 <b>전부 체크</b>된 때만 상단 고정 요약 줄에 표시, 남은 개수가 <b>1개</b>면 '하나만 더 채우면 오늘 올클리어! 🎉' 재촉 문구, 오늘 적용 루틴이 0개거나 <b>🌿 휴식일</b>이면 배지 대신 휴식 안내(0/0을 올클리어로 판정하지 않음) · <b>📊 주간 리포트 한 줄 복사</b>(굿데이의 AI 비서 피클 제안): 이번 주 기간·달성률·연속 달성·휴식일·지난주 대비 증감을 <code>[주간 루틴] …</code> 한 줄로 복사, 기존 '오늘 남은 루틴 복사'와 같은 토스트 패턴 · JSON 백업 <b>version "0.2"</b> · 기존 기능 그대로
@@ -685,7 +729,7 @@
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
   var SCHEMA = 1;
-  var APP_VERSION = "0.3";
+  var APP_VERSION = "0.4";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -990,6 +1034,110 @@
   }
 
   /* ==================================================================
+   * 2-2. v0.4 — 지난주 회고 (모카의 AI 비서 퍼프리 제안)
+   *  ① 대상 주 = 화면 기준 주(activeMonday)의 직전 주 — 새 주를 열지 않아도 항상 '지난주'
+   *  ② 완료율 = 체크된 칸 수 / 적용된 칸 수 (적용 루틴이 있는 날만, 🌿 휴식일은 통째로 제외 — 기존 달성률과 같은 기준·같은 도우미)
+   *  ③ 올클리어 일수 = 적용 루틴이 1개 이상이고 전부 체크된 날 (휴식일 제외) — weekStats().done 재사용
+   *  ④ 휴식일 = 그 주에 🌿로 표시된 날 수 — weekStats().pass 재사용
+   *  ⑤ 직전 주 기록이 없거나 기록은 있어도 적용된 칸이 0이면 아무것도 그리지 않습니다 (0/0 → NaN 방지)
+   * ================================================================== */
+  function retroStats(monDate){
+    var base = weekStats(monDate);            /* 올클리어 일수·휴식일은 기존 요약과 같은 함수에서 */
+    var start = mondayOf(monDate);
+    var cellsDone = 0, cellsDenom = 0, days = [], perRoutine = {}, restDays = [];
+    for(var i = 0; i < 7; i++){
+      var d = addDays(start, i), k = dateKey(d), dow = isoDow(d);
+      if(isPass(k)){
+        restDays.push(k);
+        days.push({ key: k, dow: dow, pass: true, done: 0, denom: 0 });
+        continue;
+      }
+      var list = routinesFor(dow);
+      if(!list.length){
+        days.push({ key: k, dow: dow, pass: false, done: 0, denom: 0 });
+        continue;
+      }
+      var dayDone = 0;
+      list.forEach(function(r){
+        var pr = perRoutine[r.id];
+        if(!pr){ pr = perRoutine[r.id] = { done: 0, denom: 0 }; }
+        pr.denom++;
+        cellsDenom++;
+        if(isChecked(k, r.id)){ pr.done++; dayDone++; cellsDone++; }
+      });
+      days.push({ key: k, dow: dow, pass: false, done: dayDone, denom: list.length });
+    }
+    return {
+      start: start, cellsDone: cellsDone, cellsDenom: cellsDenom,
+      cellPct: cellsDenom ? Math.round(cellsDone / cellsDenom * 100) : 0,
+      allClear: base.done, restCount: base.pass,
+      days: days, perRoutine: perRoutine, restDays: restDays
+    };
+  }
+
+  function retroInfo(){
+    var mon = addDays(activeMonday(), -7);
+    var rec = weeks.weeks[dateKey(mon)];
+    if(!rec || typeof rec !== "object") return null;                 /* 직전 주 기록 없음 → 조용히 생략 */
+    var hasChecks = !!(rec.checks && Object.keys(rec.checks).length);
+    var hasPasses = !!(rec.passes && Object.keys(rec.passes).length);
+    var hasSummary = !!(rec.summary && rec.summary.denom > 0);
+    if(!hasChecks && !hasPasses && !hasSummary) return null;         /* 빈 기록 → 빈 줄·0% 자리표시 없이 생략 */
+    var s = retroStats(mon);
+    if(!s.cellsDenom) return null;                                   /* 적용된 칸 0 → 0/0 나눗셈·NaN% 금지 */
+    return s;
+  }
+
+  function retroPanelHTML(s){
+    var rows = [];
+    var dayTxt = s.days.map(function(x){
+      var lbl = ISO_LABEL[x.dow];
+      if(x.pass) return lbl + " 휴식";
+      if(!x.denom) return lbl + " –";
+      return lbl + " " + x.done + "/" + x.denom;
+    }).join(" · ");
+    rows.push('<div class="rp-row"><span class="rp-k">요일별 체크</span><span class="rp-v">' + esc(dayTxt) + '</span></div>');
+
+    var best = null, worst = null;
+    Object.keys(s.perRoutine).forEach(function(id){
+      var pr = s.perRoutine[id];
+      var r = data.routines.filter(function(x){ return x.id === id; })[0];
+      if(!r || !pr.denom) return;            /* 그 뒤 삭제된 루틴은 이름을 보여 줄 수 없어 제외 */
+      var ratio = pr.done / pr.denom;
+      if(!best || ratio > best.ratio || (ratio === best.ratio && pr.done > best.pr.done)){
+        best = { r: r, pr: pr, ratio: ratio };
+      }
+      if(!worst || ratio < worst.ratio || (ratio === worst.ratio && (pr.denom - pr.done) > (worst.pr.denom - worst.pr.done))){
+        worst = { r: r, pr: pr, ratio: ratio };
+      }
+    });
+
+    if(best){
+      rows.push('<div class="rp-row"><span class="rp-k">가장 잘 지킨</span><span class="rp-v">' + esc(best.r.name) + ' <b>' + best.pr.done + '/' + best.pr.denom + '칸</b></span></div>');
+    }
+    if(worst && worst.ratio < 1){
+      rows.push('<div class="rp-row"><span class="rp-k">가장 밀린</span><span class="rp-v">' + esc(worst.r.name) + ' <b>' + worst.pr.done + '/' + worst.pr.denom + '칸</b></span></div>');
+    }else if(worst){
+      rows.push('<div class="rp-row"><span class="rp-k">가장 밀린</span><span class="rp-v">밀린 루틴 없이 전부 지켰어요 🎉</span></div>');
+    }
+
+    var clears = s.days.filter(function(x){ return x.denom > 0 && x.done === x.denom; }).map(function(x){
+      var d = parseKey(x.key);
+      return (d.getMonth() + 1) + "/" + d.getDate() + "(" + ISO_LABEL[x.dow] + ")";
+    });
+    rows.push('<div class="rp-row"><span class="rp-k">올클리어</span><span class="rp-v">' + (clears.length ? clears.join(" · ") : "없음") + '</span></div>');
+
+    if(s.restDays.length){
+      var rests = s.restDays.map(function(k){
+        var d = parseKey(k);
+        return (d.getMonth() + 1) + "/" + d.getDate() + "(" + ISO_LABEL[isoDow(d)] + ")";
+      });
+      rows.push('<div class="rp-row"><span class="rp-k">휴식일</span><span class="rp-v">' + rests.join(" · ") + '</span></div>');
+    }
+    return rows.join("");
+  }
+
+  /* ==================================================================
    * 3. 현재 주 · 주 시작 / 마감
    * ================================================================== */
   function activeMonday(){
@@ -1276,6 +1424,39 @@
   }
 
   /* ==================================================================
+   * 5-1. v0.4 — 지난주 회고 줄 그리기 · 펼침/접힘
+   * ================================================================== */
+  var retroOpen = false;
+  function renderRetro(){
+    var wrap = $("retro-wrap"), btn = $("retro-toggle"), line = $("retro-line"), panel = $("retro-panel");
+    if(!wrap || !btn || !line || !panel) return;
+    var s = retroInfo();
+    if(!s){
+      wrap.hidden = true;
+      retroOpen = false;
+      btn.setAttribute("aria-expanded", "false");
+      line.innerHTML = "";
+      panel.hidden = true;
+      panel.innerHTML = "";
+      return;
+    }
+    wrap.hidden = false;
+    var html = '🗓️ <b>지난주 회고</b> · ' + fmtRange(s.start) +
+               ' · <b>' + s.cellsDone + '/' + s.cellsDenom + '칸 달성 (' + s.cellPct + '%)</b>' +
+               ' · 올클리어 <b>' + s.allClear + '일</b>';
+    if(s.restCount) html += ' · 휴식 <b>' + s.restCount + '일</b>';
+    line.innerHTML = html;
+    btn.setAttribute("aria-expanded", retroOpen ? "true" : "false");
+    if(retroOpen){
+      panel.innerHTML = retroPanelHTML(s);
+      panel.hidden = false;
+    }else{
+      panel.innerHTML = "";
+      panel.hidden = true;
+    }
+  }
+
+  /* ==================================================================
    * 6. 그리기 — 주간 기록
    * ================================================================== */
   function renderHistory(){
@@ -1312,6 +1493,7 @@
    * ================================================================== */
   function render(){
     renderSummary();
+    renderRetro();
     renderGrid();
     renderHistory();
     var sw = $("filter-today");
@@ -1610,6 +1792,12 @@
     saveData();
     render();
     toast("이번 주로 돌아왔습니다");
+  });
+
+  /* v0.4 — 지난주 회고 펼침/접힘 */
+  $("retro-toggle").addEventListener("click", function(){
+    retroOpen = !retroOpen;
+    renderRetro();
   });
 
   /* 복사 */
