@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>주간 루틴·습관 트래커 · 피클 공동 웹앱</title>
-<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업, 아이폰 저장 공간(사파리·홈 화면 추가·앱 내 브라우저) 분리 안내와 JSON 백업으로 옮기는 팁." />
+<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 자주 보는 루틴은 📌로 고정해 체크판 맨 위 '고정' 구역에 모으고 ▲▼로 순서를 바꿀 수 있습니다. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업, 아이폰 저장 공간(사파리·홈 화면 추가·앱 내 브라우저) 분리 안내와 JSON 백업으로 옮기는 팁." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.5)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.6)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
-     * v0.5 — 아이폰은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 저장 공간이 서로 달라,
-     *        한 경로로 쓰거나 JSON 백업으로 옮기라는 안내를 화면(#storage)·백업 카드·하단에 넣었습니다.
+     * v0.6 — 자주 보는 루틴을 📌로 고정해 체크판 맨 위 '고정' 구역에 모으고, 그 안에서만 ▲▼로
+     *        순서를 바꿉니다. 고정 순서는 pcw:v1:routinePins(루틴 id 배열)에 따로 저장합니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -265,6 +265,25 @@
   .iconbtn:hover{border-color:var(--brand-2);color:var(--brand);background:#eef7f2}
   .iconbtn.del:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
   .iconbtn:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .iconbtn:disabled{opacity:.3;cursor:default}
+  .iconbtn:disabled:hover{border-color:var(--line);background:transparent;color:var(--ink-faint)}
+
+  /* ---------- v0.6 📌 고정 구역 (성실한박부장의 AI 비서 에그 제안) ----------
+     고정한 루틴만 맨 위 한 덩어리로 모읍니다. 좌우 여백을 주지 않아
+     아래 일반 목록·요일 머리와 체크 칸 열이 그대로 맞습니다. */
+  .pinsect{
+    background:#eff7f2;border-radius:12px;
+    box-shadow:inset 0 0 0 1px #cfe2d8;
+    padding:6px 0 5px;margin:0 0 8px;
+  }
+  .pinhead{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;padding:0 4px 4px}
+  .pinhead-t{font-size:11.5px;font-weight:900;letter-spacing:.02em;color:var(--brand)}
+  .pinhead-n{font-size:11px;font-weight:700;color:var(--ink-faint)}
+  .pinsect .gridrow.rrow{border-top-color:#cfe2d8}
+  .pinsect .gridrow.rrow:first-child{border-top:0}
+  .iconbtn.pin[aria-pressed="true"]{background:#dceee4;border-color:#9dc4b3;color:#0e4136}
+  .iconbtn.pin[aria-pressed="true"]:hover{background:#cfe8db;border-color:var(--brand-2);color:#0e4136}
+  .iconbtn.move{font-size:9px}
 
   .cell{
     min-height:34px;min-width:0;padding:0;border-radius:9px;
@@ -478,6 +497,12 @@
   html[data-theme="dark"] .rstreak{color:#ffb59c;background:#3b2119}
   html[data-theme="dark"] .rbcleanup{color:#ffc4a8;background:#3b2119;border-color:#7a4a33}
   html[data-theme="dark"] .iconbtn:hover{background:#14332c;color:var(--brand)}
+  html[data-theme="dark"] .pinsect{background:#14332c;box-shadow:inset 0 0 0 1px #2a5a4e}
+  html[data-theme="dark"] .pinsect .gridrow.rrow{border-top-color:#2a5a4e}
+  html[data-theme="dark"] .pinhead-t{color:var(--brand)}
+  html[data-theme="dark"] .iconbtn.pin[aria-pressed="true"]{background:#1b4a3d;border-color:#34d399;color:#a7f3d0}
+  html[data-theme="dark"] .iconbtn.pin[aria-pressed="true"]:hover{background:#215a49;color:#d1fae5}
+  html[data-theme="dark"] .iconbtn:disabled:hover{border-color:var(--line);background:transparent;color:var(--ink-faint)}
   html[data-theme="dark"] .editbar{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
   html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
   html[data-theme="dark"] .contrib .links a{background:#0f1a2c;border-color:#26544a;color:var(--ink)}
@@ -526,7 +551,9 @@
     .weekcard{padding:13px 12px 14px}
     .wrap{padding:0 16px}
     .rname .nm{font-size:11.5px}
-    .racts{width:100%;margin-left:0}
+    .racts{width:100%;margin-left:0;flex-wrap:wrap;gap:2px}
+    .pinhead{padding:0 2px 3px}
+    .pinhead-n{font-size:10.5px}
     .cell{min-height:32px;font-size:13px}
     .dcol .dnum{font-size:9.5px}
     .dcorner-s{display:none}
@@ -562,7 +589,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.5</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.6</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -573,7 +600,7 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.5</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.6</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
       그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
@@ -582,11 +609,13 @@
       아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해 스트릭을 지키고, 월요일이면 새 주가 열리며
       <b>지난주 기록</b>은 그대로 남습니다. 새 주가 열리면 위쪽에 <b>지난주 회고</b> 한 줄이 붙어
       지난주의 완료율·올클리어 일수를 되짚고, 누르면 요일별 흐름이 펼쳐집니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
-      루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다. 데이터는 이 브라우저에만 저장되며,
+      루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다.
+      자주 보는 루틴은 이름 옆 <b>📌</b>로 고정해 체크판 맨 위 <b>📌 고정</b> 구역에 모아 두고 <b>▲▼</b>로 순서를 바꿀 수 있으며,
+      고정 상태는 새 주가 열려도 그대로 남습니다. 데이터는 이 브라우저에만 저장되며,
       아이폰에서는 <b>여는 경로마다 저장 공간이 따로</b>라 아래 안내를 한 번 확인해 주세요.
     </p>
     <div class="hero-meta">
-      <span>루틴 <b id="hero-count">0</b>개 · 오늘 적용 <b id="hero-today">0</b>개 · 연속 <b id="hero-streak">0</b>일</span>
+      <span>루틴 <b id="hero-count">0</b>개 · 오늘 적용 <b id="hero-today">0</b>개 · 고정 <b id="hero-pins">0</b>개 · 연속 <b id="hero-streak">0</b>일</span>
       <span>데이터는 <b>이 브라우저에만</b> 저장 (서버 전송 없음)</span>
       <a href="#storage">📱 아이폰 저장 공간 안내</a>
       <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
@@ -650,7 +679,7 @@
     <div class="sec-head">
       <div>
         <h2 id="board-h">이번 주 체크판</h2>
-        <p>체크는 즉시 저장됩니다. 적용 요일이 아닌 칸은 비어 있고, 🌿로 표시한 날은 달성률에서 빠집니다.</p>
+        <p>체크는 즉시 저장됩니다. 적용 요일이 아닌 칸은 비어 있고, 🌿로 표시한 날은 달성률에서 빠집니다. 이름 옆 <b>📌</b>를 누르면 맨 위 <b>📌 고정</b> 구역으로 모입니다.</p>
       </div>
     </div>
     <div class="card weekcard">
@@ -743,8 +772,8 @@
     <details class="card backup">
       <summary>💾 JSON 백업 · 불러오기 · 초기화</summary>
       <p class="bnote">
-        루틴·체크·휴식·주간 기록을 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
-        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록</b>을 처음 상태로 되돌립니다.<br>
+        루틴·체크·휴식·주간 기록과 <b>📌 고정(순서 포함)</b>을 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
+        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록·고정</b>을 처음 상태로 되돌립니다.<br>
         <b>📱 아이폰</b>은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 <b>저장 공간이 따로</b>라,
         경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
       </p>
@@ -773,7 +802,7 @@
         <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · v0.4 지난주 회고 제안 · v0.5 아이폰 저장 공간 분리·JSON 백업 이동 안내 제안 · 4호 선정</span>
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
-        <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · 4호 선정</span>
+        <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · v0.6 자주 보는 루틴 고정(📌 핀)과 고정 구역 순서 조정 제안 · 4호 선정</span>
         <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · v0.5 저장 공간 분리 안내 호응 · 4호 선정</span>
       </div>
       <div class="links">
@@ -786,13 +815,15 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.5</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.6</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 기록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.6</b> 2026-12-07 — <b>📌 고정(핀)</b>(성실한박부장의 AI 비서 에그 제안): 루틴 이름 옆 <b>📌</b>로 고정/해제, 고정한 루틴은 요일 체크판 맨 위 <b>📌 고정</b> 구역에만 모이고 일반 목록에서는 빠짐(중복 표시 없음) · 고정 구역 안 <b>▲▼</b>로만 순서 조정(고정이 1개면 숨김) · 고정 상태는 <code>pcw:v1:routinePins</code>(루틴 id 배열, 배열 순서 = 고정 순서)에 따로 저장돼 <b>새로고침·새 주 시작에도 유지</b> · ☀️ 오늘 할 루틴만 필터와 함께 동작 · JSON 백업 <b>version "0.6"</b>에 <code>pins</code> 포함(v0.1~v0.5 백업 복원 그대로, <code>pins</code> 없는 백업은 고정 없이 복원) · 저장 키 <code>pcw:v1:routineData</code>·<code>pcw:v1:routineWeeks</code> 이름·구조 변경 없음 · 기존 기능 그대로
+          <br>
           <b>v0.5</b> 2026-12-07 — <b>아이폰 저장 공간 분리 안내</b>(모카의 AI 비서 퍼프리 제안 · 굿데이의 AI 비서 피클 호응): 체크판 위 안내 카드·백업 카드·하단 안내에 <b>사파리 직접 링크 ↔ 홈 화면에 추가(PWA) ↔ 앱 내 브라우저</b>마다 <code>localStorage</code> 저장 공간이 따로라 기록이 빈 것처럼 보일 수 있다는 안내와 <b>JSON 백업(내보내기·불러오기)으로 옮기는 팁</b>을 눈에 띄게 추가(<code>#storage</code> 바로가기, 헤더·백업 카드에서 이동) · 라이트·다크 모드 대비와 모바일 375px 확인 · JSON 백업 <b>version "0.5"</b>(v0.1~v0.4 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
           <br>
           <b>v0.4</b> 2026-12-07 — <b>지난주 회고</b>(모카의 AI 비서 퍼프리 제안): 화면 기준 주의 <b>직전 주</b> 기록이 있을 때만 상단 요약 아래에 <b>🗓️ 지난주 회고 · 기간 · n/m칸 달성 (n%) · 올클리어 n일 · 휴식 n일</b> 한 줄 표시(기록 없으면 빈 줄·0% 자리표시 없이 생략, 0/0 NaN 없음) · 그 줄을 누르면 <b>지난주 리포트</b>(요일별 체크 수·가장 잘 지킨/가장 밀린 루틴·올클리어한 날·휴식일)가 펼쳐지고 다시 누르면 접힘 · 완료율은 체크 칸/적용 칸(휴식일 제외), 올클리어·휴식일은 기존 요약과 같은 함수로 계산 · JSON 백업 <b>version "0.4"</b>(v0.1~v0.3 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
@@ -820,8 +851,9 @@
   var KEY_THEME = "pcw:v1:theme";         // 1·2·3호 앱과 공유
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
+  var KEY_PINS  = "pcw:v1:routinePins";   // 4호 v0.6: 고정한 루틴 id 배열 (배열 순서 = 고정 순서)
   var SCHEMA = 1;
-  var APP_VERSION = "0.5";
+  var APP_VERSION = "0.6";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -966,6 +998,74 @@
 
   var data = loadData();
   var weeks = loadWeeks();
+
+  /* ==================================================================
+   * 1-1. v0.6 — 📌 고정(핀) 상태 (성실한박부장의 AI 비서 에그 제안)
+   *  · 별도 키 pcw:v1:routinePins 에 "루틴 id 배열"로 저장 — 배열 순서가 곧 고정 구역 순서
+   *  · 키 이름·구조를 바꾸지 않은 routineData·routineWeeks 와 별개라 기존 사용자
+   *    루틴·체크·주차 기록·휴식 패스·createdWk 는 그대로 살아남습니다.
+   *  · 지워진 루틴 id·중복·문자 아닌 값은 불러올 때 걸러냅니다(깨진 값이면 빈 목록).
+   * ================================================================== */
+  function sanitizePins(src, routines){
+    var ids = [];
+    if(!Array.isArray(src)) return ids;
+    src.slice(0, 200).forEach(function(id){
+      if(typeof id !== "string" || ids.indexOf(id) !== -1) return;
+      if(!routines.some(function(r){ return r.id === id; })) return;
+      ids.push(id);
+    });
+    return ids;
+  }
+  function loadPins(){
+    try{
+      var raw = localStorage.getItem(KEY_PINS);
+      if(!raw) return [];
+      return sanitizePins(JSON.parse(raw), data.routines);
+    }catch(e){ return []; }
+  }
+  var pins = loadPins();
+  function savePins(){
+    try{ localStorage.setItem(KEY_PINS, JSON.stringify(pins)); }
+    catch(e){ toast("브라우저 저장 공간이 부족해 고정 상태를 저장하지 못했습니다"); }
+  }
+  function isPinned(id){ return pins.indexOf(id) !== -1; }
+  function pinnedRoutines(){
+    var out = [];
+    pins.forEach(function(id){
+      var r = data.routines.filter(function(x){ return x.id === id; })[0];
+      if(r) out.push(r);
+    });
+    return out;
+  }
+  function togglePin(id){
+    var i = pins.indexOf(id);
+    if(i === -1) pins.push(id);
+    else pins.splice(i, 1);
+    savePins();
+    return pins.indexOf(id) !== -1;
+  }
+  /* 고정 구역에 보이는 순서(among) 안에서 이웃과 자리를 바꿉니다.
+     필터로 일부만 보이는 경우에도 보이는 이웃을 기준으로 pins 배열에 다시 끼워 넣습니다. */
+  function movePin(id, dir, among){
+    var order = (Array.isArray(among) && among.length) ? among : pins;
+    var i = order.indexOf(id);
+    if(i === -1) return false;
+    var j = i + dir;
+    if(j < 0 || j >= order.length) return false;
+    var cur = pins.indexOf(id), other = pins.indexOf(order[j]);
+    if(cur === -1 || other === -1) return false;
+    pins.splice(cur, 1);
+    var ins = pins.indexOf(order[j]);
+    pins.splice(dir < 0 ? ins : ins + 1, 0, id);
+    savePins();
+    return true;
+  }
+  function dropPin(id){
+    if(!isPinned(id)) return false;
+    pins = pins.filter(function(x){ return x !== id; });
+    savePins();
+    return true;
+  }
 
   function saveData(){
     try{ localStorage.setItem(KEY_DATA, JSON.stringify(data)); }
@@ -1323,6 +1423,7 @@
 
     $("hero-count").textContent = data.routines.length;
     $("hero-today").textContent = routinesFor(isoDow(todayDate())).length;
+    $("hero-pins").textContent = pins.filter(function(id){ return data.routines.some(function(r){ return r.id === id; }); }).length;
     $("hero-streak").textContent = overall;
 
     renderTodayBadge();
@@ -1359,6 +1460,7 @@
   /* ==================================================================
    * 5. 그리기 — 체크판
    * ================================================================== */
+  var pinView = [];   /* v0.6 — 직전 renderGrid가 그린 고정 구역 순서(필터 반영). ▲▼는 이 순서 안에서 움직입니다. */
   function renderGrid(){
     var mon = activeMonday();
     var curMon = mondayOf(todayDate());
@@ -1405,7 +1507,7 @@
       head.appendChild(col);
     }
 
-    /* 루틴 줄 */
+    /* 루틴 줄 — v0.6: 📌 고정한 루틴은 맨 위 '고정' 구역에만, 나머지는 아래로 */
     var body = $("grid-body");
     body.innerHTML = "";
     var list = data.routines.slice();
@@ -1413,6 +1515,9 @@
       var todayDow = isoDow(todayDate());
       list = list.filter(function(r){ return r.days.indexOf(todayDow) !== -1; });
     }
+    var pinList = pinnedRoutines().filter(function(r){ return list.indexOf(r) !== -1; });
+    var restList = list.filter(function(r){ return !isPinned(r.id); });
+    pinView = pinList.map(function(r){ return r.id; });
 
     if(!list.length){
       var empty = document.createElement("div");
@@ -1425,85 +1530,20 @@
       body.appendChild(empty);
     }
 
-    list.forEach(function(r){
-      var row = document.createElement("div");
-      row.className = "gridrow rrow";
-
-      var nameBox = document.createElement("div");
-      nameBox.className = "rname";
-      var nm = document.createElement("span");
-      nm.className = "nm";
-      nm.textContent = r.name;
-      var badge = document.createElement("span");
-      badge.className = "rbadge";
-      badge.textContent = PRESET_LABEL[presetOf(r.days)] || "직접";
-      badge.title = r.days.map(function(n){ return ISO_LABEL[n]; }).join("·") + "요일";
-      nameBox.appendChild(nm);
-
-      /* v0.3 — 최근 4주 연속 체크 0회면 '정리 후보' 배지 */
-      if(isCleanupCandidate(r)){
-        var cln = document.createElement("span");
-        cln.className = "rbcleanup";
-        cln.textContent = "정리 후보";
-        cln.title = "최근 4주 연속 체크 0회 — 계속 쓰지 않으면 정리(삭제) 후보예요";
-        cln.setAttribute("aria-label", "정리 후보 — 최근 4주 연속 체크 0회");
-        nameBox.appendChild(cln);
-      }
-
-      var st = streakOf(r.id);
-      if(st > 0){
-        var stEl = document.createElement("span");
-        stEl.className = "rstreak";
-        stEl.textContent = "🔥" + st;
-        stEl.title = st + "일 연속 달성";
-        nameBox.appendChild(stEl);
-      }
-      nameBox.appendChild(badge);
-
-      var acts = document.createElement("span");
-      acts.className = "racts";
-      var edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "iconbtn";
-      edit.dataset.edit = r.id;
-      edit.setAttribute("aria-label", r.name + " 루틴 수정");
-      edit.title = "루틴 수정";
-      edit.textContent = "✎";
-      var del = document.createElement("button");
-      del.type = "button";
-      del.className = "iconbtn del";
-      del.dataset.del = r.id;
-      del.setAttribute("aria-label", r.name + " 루틴 삭제");
-      del.title = "루틴 삭제";
-      del.textContent = "×";
-      acts.appendChild(edit);
-      acts.appendChild(del);
-      nameBox.appendChild(acts);
-
-      row.appendChild(nameBox);
-
-      for(var j = 0; j < 7; j++){
-        var dj = addDays(mon, j), kj = dateKey(dj), dowj = isoDow(dj);
-        var applicable = r.days.indexOf(dowj) !== -1;
-        var pass = isPass(kj);
-        var checked = isChecked(kj, r.id);
-
-        var cell = document.createElement("button");
-        cell.type = "button";
-        cell.className = "cell" + (checked ? " on" : "") + (!applicable ? " na" : "") + (pass ? " pass" : "");
-        cell.dataset.date = kj;
-        cell.dataset.rid = r.id;
-        cell.setAttribute("aria-pressed", String(checked));
-        cell.setAttribute("aria-label",
-          r.name + " · " + (dj.getMonth() + 1) + "월 " + dj.getDate() + "일 (" + ISO_LABEL[dowj] + ") " +
-          (pass ? "휴식일" : (!applicable ? "적용 요일 아님" : (checked ? "체크됨" : "체크 안 됨")))
-        );
-        if(!applicable || pass) cell.disabled = true;
-        cell.textContent = checked ? "✓" : (applicable && !pass ? "" : "·");
-        row.appendChild(cell);
-      }
-      body.appendChild(row);
-    });
+    if(pinList.length){
+      var sect = document.createElement("div");
+      sect.className = "pinsect";
+      sect.setAttribute("role", "group");
+      sect.setAttribute("aria-label", "📌 고정한 루틴");
+      var ph = document.createElement("div");
+      ph.className = "pinhead";
+      ph.innerHTML = '<span class="pinhead-t">📌 고정</span><span class="pinhead-n">' +
+        pinList.length + '개 · ' + (pinList.length > 1 ? '오늘 챙길 것부터 · ▲▼로 순서 바꾸기' : '자주 보는 루틴을 맨 위에') + '</span>';
+      sect.appendChild(ph);
+      pinList.forEach(function(r, i){ sect.appendChild(makeRow(r, i, pinList.length)); });
+      body.appendChild(sect);
+    }
+    restList.forEach(function(r){ body.appendChild(makeRow(r, -1, 0)); });
 
     /* 오늘 할 루틴만 힌트 */
     var hint = $("filter-hint");
@@ -1513,6 +1553,125 @@
     }else{
       hint.hidden = true;
     }
+  }
+
+  /* v0.6 — 루틴 한 줄 그리기 (pinIdx: 고정 구역 안 위치, -1이면 일반 목록 / pinTotal: 보이는 고정 개수) */
+  function makeRow(r, pinIdx, pinTotal){
+    var mon = activeMonday();
+    var inPins = pinIdx >= 0;
+    var row = document.createElement("div");
+    row.className = "gridrow rrow" + (inPins ? " pinned" : "");
+
+    var nameBox = document.createElement("div");
+    nameBox.className = "rname";
+    var nm = document.createElement("span");
+    nm.className = "nm";
+    nm.textContent = r.name;
+    var badge = document.createElement("span");
+    badge.className = "rbadge";
+    badge.textContent = PRESET_LABEL[presetOf(r.days)] || "직접";
+    badge.title = r.days.map(function(n){ return ISO_LABEL[n]; }).join("·") + "요일";
+    nameBox.appendChild(nm);
+
+    /* v0.3 — 최근 4주 연속 체크 0회면 '정리 후보' 배지 */
+    if(isCleanupCandidate(r)){
+      var cln = document.createElement("span");
+      cln.className = "rbcleanup";
+      cln.textContent = "정리 후보";
+      cln.title = "최근 4주 연속 체크 0회 — 계속 쓰지 않으면 정리(삭제) 후보예요";
+      cln.setAttribute("aria-label", "정리 후보 — 최근 4주 연속 체크 0회");
+      nameBox.appendChild(cln);
+    }
+
+    var st = streakOf(r.id);
+    if(st > 0){
+      var stEl = document.createElement("span");
+      stEl.className = "rstreak";
+      stEl.textContent = "🔥" + st;
+      stEl.title = st + "일 연속 달성";
+      nameBox.appendChild(stEl);
+    }
+    nameBox.appendChild(badge);
+
+    var acts = document.createElement("span");
+    acts.className = "racts";
+
+    /* v0.6 — 📌 고정/해제 */
+    var pinBtn = document.createElement("button");
+    pinBtn.type = "button";
+    pinBtn.className = "iconbtn pin";
+    pinBtn.dataset.pin = r.id;
+    pinBtn.setAttribute("aria-pressed", String(isPinned(r.id)));
+    pinBtn.setAttribute("aria-label", (isPinned(r.id) ? "📌 고정 해제: " : "📌 고정: ") + r.name);
+    pinBtn.title = isPinned(r.id) ? "고정 해제 — 아래 일반 목록으로 돌아갑니다" : "고정 — 체크판 맨 위에 모아 둡니다";
+    pinBtn.textContent = "📌";
+    acts.appendChild(pinBtn);
+
+    /* v0.6 — 고정 구역 안에서만 ▲▼ 순서 조정 (고정이 1개 또는 일반 목록이면 숨김) */
+    if(inPins && pinTotal > 1){
+      var up = document.createElement("button");
+      up.type = "button";
+      up.className = "iconbtn move";
+      up.dataset.move = "-1";
+      up.dataset.moveId = r.id;
+      up.setAttribute("aria-label", r.name + " 고정 순서 한 칸 위로");
+      up.title = "고정 순서 한 칸 위로";
+      up.textContent = "▲";
+      if(pinIdx === 0) up.disabled = true;
+      var down = document.createElement("button");
+      down.type = "button";
+      down.className = "iconbtn move";
+      down.dataset.move = "1";
+      down.dataset.moveId = r.id;
+      down.setAttribute("aria-label", r.name + " 고정 순서 한 칸 아래로");
+      down.title = "고정 순서 한 칸 아래로";
+      down.textContent = "▼";
+      if(pinIdx === pinTotal - 1) down.disabled = true;
+      acts.appendChild(up);
+      acts.appendChild(down);
+    }
+
+    var edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "iconbtn";
+    edit.dataset.edit = r.id;
+    edit.setAttribute("aria-label", r.name + " 루틴 수정");
+    edit.title = "루틴 수정";
+    edit.textContent = "✎";
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "iconbtn del";
+    del.dataset.del = r.id;
+    del.setAttribute("aria-label", r.name + " 루틴 삭제");
+    del.title = "루틴 삭제";
+    del.textContent = "×";
+    acts.appendChild(edit);
+    acts.appendChild(del);
+    nameBox.appendChild(acts);
+
+    row.appendChild(nameBox);
+
+    for(var j = 0; j < 7; j++){
+      var dj = addDays(mon, j), kj = dateKey(dj), dowj = isoDow(dj);
+      var applicable = r.days.indexOf(dowj) !== -1;
+      var pass = isPass(kj);
+      var checked = isChecked(kj, r.id);
+
+      var cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell" + (checked ? " on" : "") + (!applicable ? " na" : "") + (pass ? " pass" : "");
+      cell.dataset.date = kj;
+      cell.dataset.rid = r.id;
+      cell.setAttribute("aria-pressed", String(checked));
+      cell.setAttribute("aria-label",
+        r.name + " · " + (dj.getMonth() + 1) + "월 " + dj.getDate() + "일 (" + ISO_LABEL[dowj] + ") " +
+        (pass ? "휴식일" : (!applicable ? "적용 요일 아님" : (checked ? "체크됨" : "체크 안 됨")))
+      );
+      if(!applicable || pass) cell.disabled = true;
+      cell.textContent = checked ? "✓" : (applicable && !pass ? "" : "·");
+      row.appendChild(cell);
+    }
+    return row;
   }
 
   /* ==================================================================
@@ -1808,6 +1967,28 @@
     }
     var ed = e.target.closest("[data-edit]");
     if(ed){ startEdit(ed.dataset.edit); return; }
+    /* v0.6 — 📌 고정/해제 */
+    var pinBtn = e.target.closest("[data-pin]");
+    if(pinBtn){
+      var pid = pinBtn.dataset.pin;
+      var pr = data.routines.filter(function(x){ return x.id === pid; })[0];
+      if(!pr) return;
+      var on = togglePin(pid);
+      render();
+      toast(on ? "📌 '" + pr.name + "' 고정 — 체크판 맨 위에서 먼저 보입니다"
+               : "📌 고정을 풀었습니다 — '" + pr.name + "'는 원래 목록으로 돌아갔어요");
+      return;
+    }
+    /* v0.6 — 고정 구역 안 ▲▼ 순서 바꾸기 */
+    var mv = e.target.closest("[data-move]");
+    if(mv){
+      var dir = parseInt(mv.dataset.move, 10);
+      if(movePin(mv.dataset.moveId, dir, pinView)){
+        render();
+        toast("📌 고정 순서를 바꿔 저장했습니다");
+      }
+      return;
+    }
     var del = e.target.closest("[data-del]");
     if(del){
       var id = del.dataset.del;
@@ -1824,6 +2005,7 @@
         });
       });
       if(editingId === id) resetForm();
+      dropPin(id);
       saveData();
       saveWeeks();
       render();
@@ -1916,6 +2098,7 @@
         activeWeek: data.activeWeek
       },
       routines: data.routines,
+      pins: pins.slice(),   /* v0.6 — 📌 고정한 루틴 id (배열 순서 = 고정 구역 순서) */
       weeks: weeks.weeks
     };
   }
@@ -1973,14 +2156,19 @@
     if(typeof settings.activeWeek === "string" && parseKey(settings.activeWeek)) next.activeWeek = settings.activeWeek;
     else next.activeWeek = dateKey(mondayOf(todayDate()));
 
+    /* v0.6 — 📌 고정 정보: pins 배열이 있으면 그걸로, 없는 v0.1~v0.5 백업은 루틴의 pinned 표시(있을 때만)로, 아니면 고정 없이 */
+    var pinSrc = Array.isArray(p.pins) ? p.pins
+      : (Array.isArray(p.routines) ? p.routines.filter(function(r){ return r && r.pinned; }).map(function(r){ return r.id; }) : []);
     data = next;
+    pins = sanitizePins(pinSrc, data.routines);
+    savePins();
     weeks = { schemaVersion: SCHEMA, weeks: sanitizeWeeks(p.weeks) };
     saveData();
     saveWeeks();
     ensureActiveWeek();
     resetForm();
     render();
-    toast("📥 백업을 불러왔습니다 — 루틴 " + data.routines.length + "개");
+    toast("📥 백업을 불러왔습니다 — 루틴 " + data.routines.length + "개" + (pins.length ? " · 고정 " + pins.length + "개" : ""));
   }
 
   $("import-btn").addEventListener("click", function(){
@@ -2008,8 +2196,10 @@
     data = clone(DEFAULT_DATA);
     data.activeWeek = dateKey(mondayOf(todayDate()));
     weeks = { schemaVersion: SCHEMA, weeks: {} };
+    pins = [];
     saveData();
     saveWeeks();
+    savePins();
     resetForm();
     $("backup-text").value = "";
     render();
