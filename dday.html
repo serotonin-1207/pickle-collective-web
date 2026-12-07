@@ -128,6 +128,7 @@
     border:1px solid var(--line);background:#fff;color:var(--ink);
   }
   .field input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  input::placeholder,textarea::placeholder{color:var(--ink-soft);opacity:1}
   .formfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
   .formhint{font-size:12px;color:var(--ink-soft);margin:0}
   .formhint b{color:var(--ink)}
@@ -394,6 +395,8 @@
   html[data-theme="dark"] .iadd input,
   html[data-theme="dark"] .efields input,
   html[data-theme="dark"] details.backup textarea{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] input::placeholder,
+  html[data-theme="dark"] textarea::placeholder{color:#94a3b8;opacity:1}
   html[data-theme="dark"] .examplehint{background:#2b1d17;border-color:#6b3a26;color:#ffb59c}
   html[data-theme="dark"] .examplehint b{color:#ffd0b8}
   html[data-theme="dark"] .dcard{background:var(--card)}
