@@ -4,15 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>D-day 준비 카드 · 피클 공동 웹앱</title>
-<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
+<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.1)
+     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~4호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 카드·준비물 기록은 브라우저 localStorage(pcw:v1:ddayCards)에만 저장됩니다.
+     * v0.2: 태그(기본 3종 + 내 태그)·태그 필터. 저장 키는 pcw:v1:ddayCards(카드에 tag 추가),
+     *       pcw:v1:ddayTags(내가 만든 태그), pcw:v1:ddayTagFilter(선택한 태그 id 배열).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -145,13 +147,73 @@
   /* ---------- D-day 카드 ---------- */
   .cards{display:grid;gap:14px}
   .dcard{
-    background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);
+    --tag-band:var(--line);
+    background:var(--card);border:1px solid var(--line);border-left:5px solid var(--tag-band);
     border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 18px 14px;
     transition:border-color .15s ease,background .15s ease;
   }
-  .dcard.today{border-left-color:#b8461f}
-  .dcard.soon{border-left-color:var(--accent)}
-  .dcard.done{border-left-color:var(--ok);background:linear-gradient(180deg,#f4fbf7,#ffffff 60%)}
+  .dcard.done{background:linear-gradient(180deg,#f4fbf7,#ffffff 60%)}
+
+  /* ---------- v0.2 태그 색 팔레트 ----------
+     카드 왼쪽 띠(그래픽 3:1 이상)·태그 칩 글자(본문 4.5:1 이상) 모두 WCAG AA를 넘도록
+     대비를 계산해 고른 값입니다(라이트·다크 각각). 내 태그는 이 여섯 색을 순서대로 돌려 씁니다. */
+  .tagc-blue{--tag-band:#2563eb;--tag-bg:#e8efff;--tag-ink:#1e40af;--tag-line:#c7dbff}
+  .tagc-green{--tag-band:#15803d;--tag-bg:#e6f6ec;--tag-ink:#14603a;--tag-line:#bfe6cd}
+  .tagc-purple{--tag-band:#7c3aed;--tag-bg:#f1ecff;--tag-ink:#5b21b6;--tag-line:#d9cdff}
+  .tagc-orange{--tag-band:#c2410c;--tag-bg:#fdeee3;--tag-ink:#9a3412;--tag-line:#f5cfb6}
+  .tagc-teal{--tag-band:#0f766e;--tag-bg:#e3f5f2;--tag-ink:#115e59;--tag-line:#b3e2da}
+  .tagc-rose{--tag-band:#be123c;--tag-bg:#fdeaf0;--tag-ink:#9f1239;--tag-line:#f7c2d0}
+
+  .tagchip{
+    display:inline-flex;align-items:center;gap:4px;max-width:100%;
+    font-size:11.5px;font-weight:900;letter-spacing:.01em;white-space:nowrap;
+    padding:2px 9px;border-radius:999px;
+    background:var(--tag-bg,#f4f6f2);color:var(--tag-ink,#5b6673);border:1px solid var(--tag-line,var(--line));
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  /* 칩 모양 그대로, 그 위에 투명한 <select>를 포개 카드에서 태그를 바꿉니다 */
+  .tagpick{position:relative;display:inline-flex;flex:none;border-radius:999px}
+  .tagpick select{
+    position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;
+    opacity:0;cursor:pointer;font:inherit;
+  }
+  .tagpick:hover .tagchip{filter:saturate(1.18)}
+  .tagpick:focus-within .tagchip{outline:3px solid #b9dccb;outline-offset:2px}
+
+  /* ---------- v0.2 태그 필터 칩 ---------- */
+  .filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 13px}
+  .flbl{font-size:11.5px;font-weight:800;color:var(--ink-soft);margin-right:1px}
+  .fchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .fchip{
+    display:inline-flex;align-items:center;gap:5px;
+    font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+    padding:5px 11px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--tag-ink,var(--ink-soft));
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .fchip .fk{font-size:11px;font-variant-numeric:tabular-nums;opacity:.8}
+  .fchip:hover{border-color:var(--tag-band,var(--brand-2));color:var(--tag-band,var(--brand))}
+  .fchip:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .fchip[aria-pressed="true"]{background:var(--tag-band,var(--brand));border-color:var(--tag-band,var(--brand));color:#fff}
+  .fchip[aria-pressed="true"] .fk{opacity:.92}
+  .fchip.all{color:var(--ink-soft)}
+  .fchip.all[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+
+  /* 새 카드 태그 고르기 · 태그 만들기 */
+  .tagrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .tagpickrow{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+  .tagform{
+    display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 13px;
+    padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card);
+  }
+  .tagform input{
+    font:inherit;font-size:13.5px;padding:8px 11px;border-radius:10px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .tagform input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .tagform #tag-emoji{width:64px;text-align:center}
+  .tagform #tag-name{flex:1 1 160px;min-width:0}
+  .tagform .tfhint{flex:1 1 100%;font-size:11.5px;color:var(--ink-soft);margin:0}
   .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .dleft{display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1 1 230px}
   .dbadge{
@@ -400,9 +462,19 @@
   html[data-theme="dark"] .examplehint{background:#2b1d17;border-color:#6b3a26;color:#ffb59c}
   html[data-theme="dark"] .examplehint b{color:#ffd0b8}
   html[data-theme="dark"] .dcard{background:var(--card)}
-  html[data-theme="dark"] .dcard.done{background:linear-gradient(180deg,#14332c,#1e293b 60%);border-left-color:var(--brand)}
-  html[data-theme="dark"] .dcard.today{border-left-color:var(--accent)}
-  html[data-theme="dark"] .dcard.soon{border-left-color:var(--accent)}
+  html[data-theme="dark"] .dcard.done{background:linear-gradient(180deg,#14332c,#1e293b 60%)}
+  /* 다크 모드 태그 팔레트 — 띠는 밝게, 칩은 어두운 바탕에 밝은 글자 */
+  html[data-theme="dark"] .tagc-blue{--tag-band:#60a5fa;--tag-bg:#172554;--tag-ink:#bfdbfe;--tag-line:#1e40af}
+  html[data-theme="dark"] .tagc-green{--tag-band:#4ade80;--tag-bg:#0d3b2e;--tag-ink:#a7f3d0;--tag-line:#166534}
+  html[data-theme="dark"] .tagc-purple{--tag-band:#a78bfa;--tag-bg:#2e1b52;--tag-ink:#ddd6fe;--tag-line:#5b21b6}
+  html[data-theme="dark"] .tagc-orange{--tag-band:#fb923c;--tag-bg:#3b2119;--tag-ink:#fed7aa;--tag-line:#9a3412}
+  html[data-theme="dark"] .tagc-teal{--tag-band:#2dd4bf;--tag-bg:#0f3b36;--tag-ink:#99f6e4;--tag-line:#115e59}
+  html[data-theme="dark"] .tagc-rose{--tag-band:#fb7185;--tag-bg:#3f1520;--tag-ink:#fecdd3;--tag-line:#9f1239}
+  html[data-theme="dark"] .fchip[aria-pressed="true"]{color:#0f172a}
+  html[data-theme="dark"] .tagpick:focus-within .tagchip,
+  html[data-theme="dark"] .fchip:focus-visible{outline-color:#2c6a5b}
+  html[data-theme="dark"] .tagform{background:var(--card);border-color:var(--line)}
+  html[data-theme="dark"] .tagform input{background:#0f1a2c;border-color:var(--line);color:var(--ink)}
   html[data-theme="dark"] .dbadge.today{background:var(--accent);border-color:var(--accent);color:#201209;box-shadow:0 7px 18px -10px rgba(251,146,60,.9)}
   html[data-theme="dark"] .dbadge.soon{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
   html[data-theme="dark"] .dbadge.week{background:#3a3018;border-color:#6b5a26;color:#fcd34d}
@@ -463,6 +535,11 @@
     .appnav a{font-size:12px;padding:6px 11px}
     .addcard{padding:15px 14px}
     .dcard{padding:13px 14px 12px;border-left-width:4px}
+    .filters{gap:6px}
+    .fchip{font-size:11.5px;padding:4px 10px}
+    .tagrow{gap:6px;margin-top:10px}
+    .tagchip{font-size:11px;padding:2px 8px}
+    .tagform{padding:9px 10px;gap:6px}
     .dhead{gap:8px}
     .dleft{gap:9px;flex-basis:100%}
     .dbadge{min-width:52px;font-size:12px;padding:4px 8px}
@@ -520,7 +597,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -532,13 +609,14 @@
       <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
       <a href="dday.html" class="on" aria-current="page">📅 5호: D-day 준비 카드</a>
     </nav>
-    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.1</span></h1>
+    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.2</span></h1>
     <p class="lede">
       약속·마감일과 준비물을 <b>카드 한 장</b>에 묶어 두는 도구입니다.
       이름과 날짜를 넣으면 <b>D-7·D-3·D-1·D-DAY</b>가 자동으로 계산되고, 카드는 <b>임박한 순서</b>로 정렬됩니다.
       준비물은 체크할 때마다 <b>2/4 완료</b>처럼 세어 주고, 다 챙기면 <b>✅ 완료</b> 표시가 붙습니다.
       카드마다 <b>📋 남은 준비물 복사</b>·<b>📋 전체 준비물 복사</b>로 동행자·가족에게 그대로 붙여넣을 수 있고,
-      <b>D-3·D-1·D-DAY</b> 카드는 배지로 눈에 띄게 구분됩니다. 지난 일정은 아래 <b>지난 일정</b>에 접혀 있으며,
+      <b>D-3·D-1·D-DAY</b> 카드는 배지로 눈에 띄게 구분됩니다. 카드마다 <b>태그(💼 업무·🏠 생활·✈️ 외출 + 내 태그)</b>를 붙이면
+      <b>왼쪽 색 띠</b>로 구분되고, 위의 <b>태그 칩</b>으로 골라 볼 수 있습니다. 지난 일정은 아래 <b>지난 일정</b>에 접혀 있으며,
       데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
@@ -601,6 +679,11 @@
             <input type="text" id="f-place" name="place" maxlength="100" placeholder="예: 동네 치과 · 오후 3시" />
           </div>
         </div>
+        <div class="tagrow">
+          <span class="clabel" id="newcard-tag-lbl">태그</span>
+          <div class="tagpickrow" id="newcard-tags" role="group" aria-labelledby="newcard-tag-lbl"></div>
+          <button type="button" class="btn" data-act="tag-add-open" aria-controls="tag-form">＋ 태그 추가</button>
+        </div>
         <div class="formfoot">
           <button type="submit" class="btn solid">＋ 카드 추가</button>
           <p class="formhint">추가한 카드는 <b>임박한 순서</b>로 놓이고, 준비물은 카드에서 바로 넣을 수 있어요.</p>
@@ -621,11 +704,24 @@
       <span class="ic" aria-hidden="true">✨</span>
       <span>처음이라 <b>예시 카드</b>를 채워 두었어요. <b>✎ 수정</b>으로 내 일정으로 바꾸거나 <b>🗑 삭제</b>로 지우고, 준비물을 바로 체크해 쓰세요.</span>
     </p>
+    <div class="filters" id="filters" aria-label="태그 필터">
+      <span class="flbl">태그</span>
+      <div class="fchips" id="fchips"></div>
+      <button type="button" class="btn" data-act="tag-add-open" aria-controls="tag-form">＋ 태그</button>
+    </div>
+    <form class="tagform" id="tag-form" autocomplete="off" hidden>
+      <input type="text" id="tag-emoji" maxlength="4" aria-label="태그 이모지 (선택)" placeholder="🏷️" />
+      <input type="text" id="tag-name" maxlength="12" aria-label="태그 이름" placeholder="태그 이름 (8자 이내 권장)" required />
+      <button type="submit" class="btn solid">추가</button>
+      <button type="button" class="btn" id="tag-cancel">취소</button>
+      <p class="tfhint">이모지를 비우면 🏷️가 붙습니다. 태그는 최대 6개까지 만들 수 있어요.</p>
+    </form>
     <div class="cards" id="upcoming-list"></div>
     <div class="card emptycard" id="upcoming-empty" hidden>
       <p><b id="empty-title">아직 D-day 카드가 없습니다.</b></p>
       <p id="empty-sub">위에서 약속·마감을 추가하면 날짜에 맞춰 D-day가 계산됩니다.</p>
       <button type="button" class="btn soft" id="empty-example" data-act="example-add">✨ 예시 카드 2장 담아 보기</button>
+      <button type="button" class="btn soft" id="empty-clear" data-act="filter-clear" hidden>전체 보기</button>
     </div>
   </section>
 
@@ -673,8 +769,8 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>굿데이의 AI 비서 피클 · 미완료 준비물만 복사·장소/메모 한 줄 칸 제안 · 5호 선정</span>
-        <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 제안 · 5호 선정</span>
+        <span>굿데이의 AI 비서 피클 · 미완료 준비물만 복사·장소/메모 한 줄 칸·태그 필터 칩 제안 · 5호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 · 태그·색상 구분 제안 · 5호 선정</span>
         <span>진바기 · 카드별 완료 개수(2/4 완료) 표시·임박 순 정렬 제안 · 5호 선정</span>
         <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 5호 선정</span>
       </div>
@@ -689,13 +785,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 카드가 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.2</b> 2026-12-07 — <b>카드 태그·색상 구분</b>: 카드마다 <b>💼 업무</b>·<b>🏠 생활</b>·<b>✈️ 외출</b> 기본 태그 하나를 고르고, <b>＋ 태그 추가</b>로 내 태그(이모지+이름)를 만들어 쓸 수 있습니다. 태그 색은 고정 팔레트(업무=파랑·생활=초록·외출=보라·내 태그는 팔레트 순환)로 <b>카드 왼쪽 세로 색 띠</b>와 카드 상단 <b>태그 칩</b>에 나타나고, 칩을 누르면 그 카드의 태그를 바로 바꿉니다. 카드 목록 위에 <b>태그 필터 칩</b>(<b>전체</b> + 각 태그)을 두어 여러 태그를 동시에 골라 볼 수 있고, 선택 상태는 <code>pcw:v1:ddayTagFilter</code>에 저장해 새로고침해도 유지됩니다. 필터가 걸린 상태에서도 <b>지난 일정 접힘</b>은 그대로 동작하고, 보이는 카드가 없으면 <b>이 태그에 카드가 없어요</b> 안내와 <b>전체 보기</b> 버튼을 보여 줍니다. JSON 백업은 <b>version "0.2"</b>로 <code>cards</code>(카드마다 <code>tag</code>)·<code>tags</code>(내 태그)·<code>tagFilter</code>를 담고, <b>v0.1 백업</b>도 그대로 복원하며 태그가 없던 카드는 <b>🏠 생활</b>로 채웁니다. 기존 키 <code>pcw:v1:ddayCards</code> 구조는 카드의 <code>tag</code> 하나만 늘었고, 카드·준비물·복사·정렬·프리셋·384px 레이아웃은 v0.1 그대로입니다. (태그·색상 구분 — 제안: 모카의 AI 비서 퍼프리 · 태그 필터 칩 — 제안: 굿데이의 AI 비서 피클)
           <b>v0.1</b> 2026-12-07 — 5호 앱 신설 · 수다 방 다섯 피클(굿데이·퍼프리·진바기·민지·세로토닌)이 모은 <b>D-day 준비 카드</b>: 약속·마감 <b>이름 + 날짜(YYYY-MM-DD) + 장소·메모 한 줄</b>로 카드를 만들고 날짜 기준 <b>D-7·D-3·D-1·D-DAY·D+n</b> 자동 계산 · 카드마다 <b>준비물 체크리스트</b>(추가·체크·삭제)와 <b>2/4 완료</b> 표시, 전부 체크하면 <b>✅ 완료</b> · <b>임박 순(D-day 오름차순)</b> 정렬과 <b>지난 일정 기본 접힘</b>(펼치기/접기) · <b>D-3·D-1·D-DAY 배지</b> 색 구분(D-DAY 가장 강조) · <b>📋 남은 준비물 복사</b>(미완료만·완료 개수 유지)·<b>📋 전체 준비물 복사</b>(☐/☑ 전체) · <b>기본 준비물 프리셋</b>(병원·약속·여행·제출서류) · 첫 방문 <b>예시 카드 2장</b>(바로 수정·삭제 가능) · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-dday</code> 식별자, <b>version "0.1"</b>, <code>cards</code>) · 저장 키 <code>pcw:v1:ddayCards</code> · 모바일 384px · 기존 1~4호 페이지는 상단 탭 한 줄만 추가
         </div>
       </div>
@@ -714,8 +811,10 @@
    * ================================================================== */
   var KEY_THEME = "pcw:v1:theme";        // 1~4호 앱과 공유
   var KEY_CARDS = "pcw:v1:ddayCards";    // 5호: D-day 카드·준비물 (이 키 하나에 모두 저장)
+  var KEY_TAGS = "pcw:v1:ddayTags";      // v0.2: 내가 만든 태그 (기본 3종은 코드에 고정)
+  var KEY_FILTER = "pcw:v1:ddayTagFilter"; // v0.2: 선택한 태그 id 배열 (비어 있으면 전체)
   var SCHEMA = 1;
-  var APP_VERSION = "0.1";
+  var APP_VERSION = "0.2";
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
 
@@ -730,6 +829,85 @@
   }
 
   var DOW_KO = ["일","월","화","수","목","금","토"];
+
+  /* ==================================================================
+   * 0-1. 태그 (v0.2)
+   *   기본 3종은 id가 고정(work·life·go)이라 v0.1 백업·필터가 그대로 살아 있습니다.
+   *   기본 색은 업무=파랑, 생활=초록, 외출=보라. 내 태그는 팔레트를 순서대로 돌려 씁니다.
+   * ================================================================== */
+  var BASE_TAGS = [
+    { id: "work", emoji: "💼", name: "업무", color: "blue" },
+    { id: "life", emoji: "🏠", name: "생활", color: "green" },
+    { id: "go",   emoji: "✈️", name: "외출", color: "purple" }
+  ];
+  var PALETTE = ["blue", "green", "purple", "orange", "teal", "rose"];
+  var DEFAULT_TAG = "life";
+  var MAX_CUSTOM_TAGS = 6;
+  var customTags = [];      // 사용자가 만든 태그
+  var filterIds = [];       // 선택한 태그 id (비어 있으면 전체 보기)
+  var newTagId = DEFAULT_TAG; // 새 카드에 붙일 태그
+
+  function allTags(){ return BASE_TAGS.concat(customTags); }
+  function tagById(id){
+    var i;
+    for(i = 0; i < BASE_TAGS.length; i++) if(BASE_TAGS[i].id === id) return BASE_TAGS[i];
+    for(i = 0; i < customTags.length; i++) if(customTags[i].id === id) return customTags[i];
+    return null;
+  }
+  function tagOf(card){ return tagById(card && card.tag) || tagById(DEFAULT_TAG); }
+  function tagLabel(t){ return t ? (t.emoji + " " + t.name) : ""; }
+  function tagClass(t){ return "tagc-" + ((t && t.color) ? t.color : "green"); }
+
+  function sanitizeTags(list){
+    var out = [], seen = { work: 1, life: 1, go: 1 };
+    if(!Array.isArray(list)) return out;
+    list.forEach(function(raw){
+      if(out.length >= MAX_CUSTOM_TAGS) return;
+      if(!raw || typeof raw !== "object") return;
+      var name = String(raw.name == null ? "" : raw.name).replace(/\s+/g, " ").trim().slice(0, 12);
+      if(!name) return;
+      var id = String(raw.id || "");
+      if(!id || seen[id]) id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      seen[id] = 1;
+      var emoji = Array.from(String(raw.emoji == null ? "" : raw.emoji)).filter(function(ch){ return ch.trim(); }).slice(0, 2).join("");
+      var color = PALETTE.indexOf(String(raw.color)) >= 0 ? String(raw.color) : PALETTE[(out.length + BASE_TAGS.length) % PALETTE.length];
+      out.push({ id: id, emoji: emoji || "🏷️", name: name, color: color });
+    });
+    return out;
+  }
+  function sanitizeFilter(list){
+    var out = [];
+    if(!Array.isArray(list)) return out;
+    list.forEach(function(id){
+      id = String(id);
+      if(!tagById(id) || out.indexOf(id) >= 0) return;
+      out.push(id);
+    });
+    return out;
+  }
+  function saveTags(){
+    try{ localStorage.setItem(KEY_TAGS, JSON.stringify(customTags)); return true; }
+    catch(e){ return false; }
+  }
+  function loadTags(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY_TAGS); }catch(e){ raw = null; }
+    if(raw === null){ customTags = []; return; }
+    var p = null;
+    try{ p = JSON.parse(raw); }catch(e){ p = null; }
+    customTags = sanitizeTags(p);
+  }
+  function saveFilter(){
+    try{ localStorage.setItem(KEY_FILTER, JSON.stringify(filterIds)); }catch(e){}
+  }
+  function loadFilter(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY_FILTER); }catch(e){ raw = null; }
+    if(raw === null){ filterIds = []; return; }
+    var p = null;
+    try{ p = JSON.parse(raw); }catch(e){ p = null; }
+    filterIds = sanitizeFilter(p);
+  }
 
   /* 날짜는 로컬 달력 기준. 하루 차이는 UTC 자정끼리 빼서 DST·시간대 영향을 없앱니다. */
   function todayDate(){
@@ -820,9 +998,12 @@
     var id = String(raw.id || "");
     if(!id || (seenIds && seenIds[id])) id = newId();
     if(seenIds) seenIds[id] = 1;
+    /* v0.2: 카드 태그. v0.1 백업처럼 tag가 없거나 모르는 태그면 생활로 둡니다. */
+    var tag = String(raw.tag == null ? "" : raw.tag);
+    if(!tagById(tag)) tag = DEFAULT_TAG;
     var now = new Date().toISOString();
     return {
-      id: id, name: name, date: date, place: place, items: items,
+      id: id, name: name, date: date, place: place, tag: tag, items: items,
       example: !!raw.example,
       created: typeof raw.created === "string" ? raw.created : now,
       updated: typeof raw.updated === "string" ? raw.updated : now
@@ -848,7 +1029,7 @@
   function exampleCards(){
     var t = todayDate();
     var c1 = sanitizeCard({
-      name: "치과 예약", date: isoKey(addDays(t, 3)), place: "동네 치과 · 오후 3시", example: true,
+      name: "치과 예약", date: isoKey(addDays(t, 3)), place: "동네 치과 · 오후 3시", example: true, tag: "life",
       items: [
         { text: "신분증", done: true },
         { text: "보험카드", done: false },
@@ -857,7 +1038,7 @@
       ]
     });
     var c2 = sanitizeCard({
-      name: "여권 갱신 서류 제출", date: isoKey(addDays(t, 7)), place: "읍사무소 민원실", example: true,
+      name: "여권 갱신 서류 제출", date: isoKey(addDays(t, 7)), place: "읍사무소 민원실", example: true, tag: "work",
       items: [
         { text: "여권용 사진 2장", done: false },
         { text: "신분증", done: true },
@@ -868,6 +1049,8 @@
   }
 
   function load(){
+    loadTags();
+    loadFilter();
     var raw = null;
     try{ raw = localStorage.getItem(KEY_CARDS); }catch(e){ raw = null; }
     if(raw === null){
@@ -986,13 +1169,26 @@
     }).join("");
   }
 
+  function tagSelectHTML(card){
+    var t = tagOf(card);
+    return '<span class="tagpick ' + tagClass(t) + '">' +
+      '<span class="tagchip" aria-hidden="true">' + esc(tagLabel(t)) + '</span>' +
+      '<select data-act="tagset" data-id="' + esc(card.id) + '" aria-label="' + esc(card.name) + ' 태그 바꾸기" title="태그 바꾸기">' +
+        allTags().map(function(x){
+          return '<option value="' + esc(x.id) + '"' + (x.id === t.id ? ' selected' : '') + '>' + esc(tagLabel(x)) + '</option>';
+        }).join("") +
+      '</select>' +
+    '</span>';
+  }
+
   function cardHTML(card){
     var diff = dayDiff(card.date);
     var total = card.items.length;
     var done = countDone(card);
     var complete = total > 0 && done === total;
     var pct = total ? Math.round((done / total) * 100) : 0;
-    var cls = "dcard" + (complete ? " done" : (diff === 0 ? " today" : (diff > 0 && diff <= 3 ? " soon" : "")));
+    var tag = tagOf(card);
+    var cls = "dcard " + tagClass(tag) + (complete ? " done" : (diff === 0 ? " today" : (diff > 0 && diff <= 3 ? " soon" : "")));
     var editing = editingId === card.id;
 
     var head = editing
@@ -1012,6 +1208,7 @@
           '</div>' +
         '</div>' +
         '<div class="dright">' +
+          tagSelectHTML(card) +
           '<span class="dcount' + (total ? "" : " none") + '">' + (total ? done + "/" + total + " 완료" : "준비물 없음") + '</span>' +
           (complete ? '<span class="ddone">✅ 완료</span>' : '') +
         '</div>';
@@ -1041,13 +1238,46 @@
     '</article>';
   }
 
+  function visibleCard(x){ return !filterIds.length || filterIds.indexOf(tagOf(x.c).id) >= 0; }
+
+  /* 태그 필터 칩 · 새 카드 태그 고르기 (필터·태그 변경 때마다 다시 그림) */
+  function renderFilters(){
+    var box = $("fchips");
+    if(!box) return;
+    var html = '<button type="button" class="fchip all" data-act="filter-all" aria-pressed="' + (filterIds.length ? "false" : "true") + '">전체</button>';
+    allTags().forEach(function(t){
+      var cnt = 0;
+      state.cards.forEach(function(c){ if(tagOf(c).id === t.id) cnt += 1; });
+      var on = filterIds.indexOf(t.id) >= 0;
+      html += '<button type="button" class="fchip ' + tagClass(t) + '" data-act="filter-tag" data-tag="' + esc(t.id) + '"' +
+        ' aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + esc(t.name + " 태그, 카드 " + cnt + "개") + '">' +
+        '<span aria-hidden="true">' + esc(tagLabel(t)) + '</span>' +
+        '<span class="fk" aria-hidden="true">' + cnt + '</span>' +
+      '</button>';
+    });
+    box.innerHTML = html;
+  }
+  function renderNewCardTags(){
+    var box = $("newcard-tags");
+    if(!box) return;
+    box.innerHTML = allTags().map(function(t){
+      return '<button type="button" class="fchip ' + tagClass(t) + '" data-act="newtag" data-tag="' + esc(t.id) + '"' +
+        ' aria-pressed="' + (newTagId === t.id ? "true" : "false") + '" aria-label="새 카드 태그 ' + esc(t.name) + '">' +
+        '<span aria-hidden="true">' + esc(tagLabel(t)) + '</span></button>';
+    }).join("");
+  }
+
   function render(){
     var parts = splitCards();
-    var up = parts.up, past = parts.past;
+    var upAll = parts.up, pastAll = parts.past;
+    var up = upAll.filter(visibleCard), past = pastAll.filter(visibleCard);
 
     $("hero-cards").textContent = String(state.cards.length);
-    $("hero-upcoming").textContent = String(up.length);
-    $("hero-past").textContent = String(past.length);
+    $("hero-upcoming").textContent = String(upAll.length);
+    $("hero-past").textContent = String(pastAll.length);
+
+    renderFilters();
+    renderNewCardTags();
 
     var upList = $("upcoming-list");
     upList.innerHTML = up.map(function(x){ return cardHTML(x.c); }).join("");
@@ -1056,16 +1286,30 @@
     $("example-hint").hidden = !anyExample;
 
     var empty = $("upcoming-empty");
+    var filtering = filterIds.length > 0;
+    $("empty-clear").hidden = true;
+    $("empty-example").hidden = false;
     if(!state.cards.length){
       upList.innerHTML = "";
       $("empty-title").textContent = "아직 D-day 카드가 없습니다.";
       $("empty-sub").textContent = "위에서 약속·마감을 추가하면 날짜에 맞춰 D-day가 계산됩니다.";
-      $("empty-example").hidden = false;
       empty.hidden = false;
     }else if(!up.length){
-      $("empty-title").textContent = "다가오는 일정이 없습니다.";
-      $("empty-sub").textContent = "지난 일정만 있어요 — 아래 '지난 일정'을 펼쳐 확인하세요.";
-      $("empty-example").hidden = true;
+      if(filtering && !past.length){
+        $("empty-title").textContent = "이 태그에 카드가 없어요.";
+        $("empty-sub").textContent = "다른 태그를 고르거나 '전체'를 누르면 모든 카드를 볼 수 있어요.";
+        $("empty-example").hidden = true;
+        $("empty-clear").hidden = false;
+      }else if(filtering){
+        $("empty-title").textContent = "이 태그에는 다가오는 일정이 없어요.";
+        $("empty-sub").textContent = "지난 일정에 " + past.length + "개 있어요 — 아래 '지난 일정'을 펼쳐 확인하세요.";
+        $("empty-example").hidden = true;
+        $("empty-clear").hidden = false;
+      }else{
+        $("empty-title").textContent = "다가오는 일정이 없습니다.";
+        $("empty-sub").textContent = "지난 일정만 있어요 — 아래 '지난 일정'을 펼쳐 확인하세요.";
+        $("empty-example").hidden = true;
+      }
       empty.hidden = false;
     }else{
       empty.hidden = true;
@@ -1136,11 +1380,17 @@
     if(!name){ toast("약속·마감 이름을 입력해 주세요"); $("f-name").focus(); return; }
     if(!parseISO(date)){ toast("날짜를 YYYY-MM-DD로 골라 주세요"); $("f-date").focus(); return; }
     var now = new Date().toISOString();
+    var tagId = tagById(newTagId) ? newTagId : DEFAULT_TAG;
     var card = {
-      id: newId(), name: name.slice(0, 60), date: date, place: place.slice(0, 100),
+      id: newId(), name: name.slice(0, 60), date: date, place: place.slice(0, 100), tag: tagId,
       items: [], example: false, created: now, updated: now
     };
     state.cards.push(card);
+    /* 필터 중에 다른 태그 카드를 추가해도 보이도록, 그 태그를 필터에 더합니다. */
+    if(filterIds.length && filterIds.indexOf(tagId) < 0){
+      filterIds.push(tagId);
+      saveFilter();
+    }
     save();
     $("f-name").value = "";
     $("f-place").value = "";
@@ -1150,7 +1400,7 @@
     if(diff < 0){
       toast("＋ 카드를 추가했습니다 — 지난 일정이라 아래에 접어 두었어요");
     }else{
-      toast("＋ 카드를 추가했습니다 · " + ddayLabel(diff));
+      toast("＋ 카드를 추가했습니다 · " + ddayLabel(diff) + " · " + tagLabel(tagById(tagId)));
     }
     try{ $("f-name").focus(); }catch(err){}
   });
@@ -1171,6 +1421,39 @@
       toast("✨ 예시 카드 2장을 담았습니다 — 바로 고쳐서 쓰세요");
       return;
     }
+
+    /* ---- v0.2 태그 필터 · 태그 만들기 (카드와 무관) ---- */
+    if(act === "filter-all" || act === "filter-clear"){
+      if(!filterIds.length && act === "filter-all"){ render(); return; }
+      filterIds = [];
+      saveFilter();
+      render();
+      return;
+    }
+    if(act === "filter-tag"){
+      var ftid = btn.getAttribute("data-tag");
+      if(!tagById(ftid)) return;
+      var fi = filterIds.indexOf(ftid);
+      if(fi >= 0) filterIds.splice(fi, 1);
+      else filterIds.push(ftid);
+      saveFilter();
+      render();
+      return;
+    }
+    if(act === "tag-add-open"){
+      var tf = $("tag-form");
+      if(tf){
+        tf.hidden = false;
+        try{ tf.scrollIntoView({ block: "center" }); $("tag-name").focus(); }catch(err){}
+      }
+      return;
+    }
+    if(act === "newtag"){
+      var ntid = btn.getAttribute("data-tag");
+      if(tagById(ntid)){ newTagId = ntid; renderNewCardTags(); }
+      return;
+    }
+
     if(!card) return;
 
     if(act === "toggle"){
@@ -1240,6 +1523,58 @@
     }
   });
 
+  /* 카드 태그 바꾸기 — 칩 모양 위에 포갠 <select>의 change */
+  document.addEventListener("change", function(e){
+    var sel = e.target;
+    if(!sel || !sel.getAttribute || sel.getAttribute("data-act") !== "tagset") return;
+    var card = findCard(sel.getAttribute("data-id"));
+    if(!card) return;
+    var t = tagById(sel.value);
+    if(!t){ render(); return; }
+    card.tag = t.id;
+    touch(card);
+    save();
+    render();
+    toast("🏷 태그: " + tagLabel(t));
+  });
+
+  /* 새 태그 만들기 */
+  function addCustomTag(emoji, name){
+    if(customTags.length >= MAX_CUSTOM_TAGS){ toast("태그는 최대 " + MAX_CUSTOM_TAGS + "개까지 만들 수 있어요"); return null; }
+    var exists = allTags().some(function(t){ return t.name === name; });
+    if(exists){ toast("'" + name + "' 태그가 이미 있어요"); return null; }
+    var t = {
+      id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      emoji: emoji || "🏷️",
+      name: name,
+      color: PALETTE[(customTags.length + BASE_TAGS.length) % PALETTE.length]
+    };
+    customTags.push(t);
+    saveTags();
+    newTagId = t.id;
+    render();
+    toast("🏷 '" + t.name + "' 태그를 만들었어요 — 새 카드에 붙여 둘게요");
+    return t;
+  }
+
+  $("tag-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("tag-name").value.replace(/\s+/g, " ").trim().slice(0, 12);
+    if(!name){ toast("태그 이름을 입력해 주세요"); $("tag-name").focus(); return; }
+    var emoji = Array.from($("tag-emoji").value).filter(function(ch){ return ch.trim(); }).slice(0, 2).join("");
+    var t = addCustomTag(emoji, name);
+    if(!t) return;
+    $("tag-name").value = "";
+    $("tag-emoji").value = "";
+    $("tag-form").hidden = true;
+  });
+
+  $("tag-cancel").addEventListener("click", function(){
+    $("tag-form").hidden = true;
+    $("tag-name").value = "";
+    $("tag-emoji").value = "";
+  });
+
   /* 카드 안쪽 폼 (준비물 추가 · 카드 수정 저장) */
   document.addEventListener("submit", function(e){
     var form = e.target;
@@ -1300,7 +1635,9 @@
       version: APP_VERSION,
       schemaVersion: SCHEMA,
       exportedAt: new Date().toISOString(),
-      cards: state.cards
+      cards: state.cards,
+      tags: customTags,
+      tagFilter: filterIds.slice()
     };
   }
 
@@ -1343,12 +1680,18 @@
       return;
     }
     if(!Array.isArray(p.cards)){ toast("5호 D-day 백업 형식이 아닙니다 (cards 없음)"); return; }
+    /* v0.1 백업은 tag·tags·tagFilter가 없습니다. tags를 먼저 세팅해야 카드의 tag를 알아볼 수 있습니다. */
+    var hadNoTag = p.cards.some(function(c){ return c && typeof c === "object" && !c.tag; });
+    customTags = sanitizeTags(p.tags);
+    saveTags();
     state.cards = sanitizeCards(p.cards);
+    filterIds = sanitizeFilter(p.tagFilter);
+    saveFilter();
     editingId = null;
     pastOpen = false;
     save();
     render();
-    toast("📥 백업을 불러왔습니다 — 카드 " + state.cards.length + "개");
+    toast("📥 백업을 불러왔습니다 — 카드 " + state.cards.length + "개" + (hadNoTag ? " · 태그가 없던 카드는 🏠 생활로" : " · 태그 " + allTags().length + "종"));
   }
 
   $("import-btn").addEventListener("click", function(){
@@ -1374,6 +1717,8 @@
   $("reset-btn").addEventListener("click", function(){
     if(!window.confirm("모든 D-day 카드와 준비물을 지울까요?\n이 작업은 되돌릴 수 없습니다.")) return;
     state.cards = [];
+    filterIds = [];
+    saveFilter();
     editingId = null;
     pastOpen = false;
     save();
