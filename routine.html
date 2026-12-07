@@ -4,17 +4,20 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>주간 루틴·습관 트래커 · 피클 공동 웹앱</title>
-<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 자주 보는 루틴은 📌로 고정해 체크판 맨 위 '고정' 구역에 모으고 ▲▼로 순서를 바꿀 수 있습니다. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업, 아이폰 저장 공간(사파리·홈 화면 추가·앱 내 브라우저) 분리 안내와 JSON 백업으로 옮기는 팁." />
+<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 루틴 이름 옆 📝로 오늘 컨디션·소감을 한 줄 메모(최대 60자)로 남기면 메모한 날은 체크 칸에 점이 붙고 주간 리포트에 모입니다. 자주 보는 루틴은 📌로 고정해 체크판 맨 위 '고정' 구역에 모으고 ▲▼로 순서를 바꿀 수 있습니다. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업, 아이폰 저장 공간(사파리·홈 화면 추가·앱 내 브라우저) 분리 안내와 JSON 백업으로 옮기는 팁." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.6)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.7)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
      * v0.6 — 자주 보는 루틴을 📌로 고정해 체크판 맨 위 '고정' 구역에 모으고, 그 안에서만 ▲▼로
      *        순서를 바꿉니다. 고정 순서는 pcw:v1:routinePins(루틴 id 배열)에 따로 저장합니다.
+     * v0.7 — 루틴 이름 줄의 📝로 '오늘 한 줄 메모'를 남깁니다. 메모는 새 키
+     *        pcw:v1:routineMemos({루틴 id: {"YYYY-MM-DD": "메모"}})에만 저장하고,
+     *        기존 세 키(routineData·routineWeeks·routinePins)는 건드리지 않습니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -268,6 +271,37 @@
   .iconbtn:disabled{opacity:.3;cursor:default}
   .iconbtn:disabled:hover{border-color:var(--line);background:transparent;color:var(--ink-faint)}
 
+  /* ---------- v0.7 📝 한 줄 메모 (굿데이의 AI 비서 피클 제안) ----------
+     체크 칸·고정·순서는 건드리지 않고 루틴 이름 바로 오른쪽에 작은 📝만 얹습니다.
+     누르면 그 루틴·오늘 날짜의 한 줄 입력칸이 체크 그리드 아래에 인라인으로 열립니다. */
+  .iconbtn.memo{font-size:10.5px}
+  .iconbtn.memo.has{background:#fff4e9;border-color:#f0c9a8;color:#a34b1d}
+  .iconbtn.memo.has:hover{background:#ffe9d7;border-color:var(--accent);color:#8a3b12}
+  .iconbtn.memo[aria-expanded="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .memoedit{
+    grid-column:1 / -1;display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;
+    background:#fff8f1;border:1px dashed #f0cdbf;border-radius:11px;
+    padding:7px 9px;margin:1px 0 3px;
+  }
+  .memoedit .mlbl{font-size:11.5px;font-weight:800;color:#8a3b12;white-space:nowrap}
+  .memoedit .mdate{font-size:11px;font-weight:700;color:var(--ink-soft);white-space:nowrap}
+  .memoedit .minput{
+    flex:1 1 150px;min-width:0;font:inherit;font-size:13px;
+    padding:6px 9px;border-radius:9px;border:1px solid #e8cbb8;background:#fff;color:var(--ink);
+  }
+  .memoedit .minput:focus{outline:3px solid #f3d3bf;outline-offset:1px;border-color:var(--accent)}
+  .memoedit .mcount{font-size:10.5px;font-weight:800;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .memoedit .mbtn{
+    font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;border-radius:8px;
+    padding:5px 10px;border:1px solid #e8cbb8;background:#fff;color:#8a3b12;
+  }
+  .memoedit .mbtn:hover{border-color:var(--accent);color:#b8461f}
+  .memoedit .mbtn:focus-visible{outline:3px solid #f3d3bf;outline-offset:1px}
+  .memoedit .mbtn.save{background:var(--brand);border-color:var(--brand);color:#f8fafc}
+  .memoedit .mbtn.save:hover{background:#0e4136;color:#fff}
+  .memoedit .mweek{flex:1 0 100%;font-size:11.5px;color:var(--ink-soft);overflow-wrap:anywhere;line-height:1.5}
+  .memoedit .mweek b{color:#8a3b12}
+
   /* ---------- v0.6 📌 고정 구역 (성실한박부장의 AI 비서 에그 제안) ----------
      고정한 루틴만 맨 위 한 덩어리로 모읍니다. 좌우 여백을 주지 않아
      아래 일반 목록·요일 머리와 체크 칸 열이 그대로 맞습니다. */
@@ -286,6 +320,7 @@
   .iconbtn.move{font-size:9px}
 
   .cell{
+    position:relative;
     min-height:34px;min-width:0;padding:0;border-radius:9px;
     border:1.5px solid var(--line);background:#fff;color:var(--brand);
     font:inherit;font-size:14px;font-weight:900;line-height:1;
@@ -301,6 +336,13 @@
   .cell.pass{background:#faf7f2;border-color:#f0e6da;color:#c9d0c9;cursor:default}
   .cell.pass[aria-pressed="true"]{background:#d8b9a6;border-color:#d8b9a6;color:#fff}
   .cell:disabled{opacity:.85}
+  /* v0.7 — 메모를 남긴 날의 체크 칸 오른쪽 위 작은 점(●). 체크 토글은 그대로 눌립니다. */
+  .cell .mdot{
+    position:absolute;top:2.5px;right:3px;width:5px;height:5px;border-radius:50%;
+    background:var(--accent);pointer-events:none;
+  }
+  .cell[aria-pressed="true"] .mdot{background:#ffe0d2;box-shadow:0 0 0 1px rgba(18,80,63,.35)}
+  .cell.na .mdot{background:#d9bda9}
   .empty{padding:26px 10px;text-align:center;color:var(--ink-soft);font-size:14px}
   .empty b{color:var(--ink)}
   .empty .btn{margin-top:10px}
@@ -502,6 +544,22 @@
   html[data-theme="dark"] .pinhead-t{color:var(--brand)}
   html[data-theme="dark"] .iconbtn.pin[aria-pressed="true"]{background:#1b4a3d;border-color:#34d399;color:#a7f3d0}
   html[data-theme="dark"] .iconbtn.pin[aria-pressed="true"]:hover{background:#215a49;color:#d1fae5}
+  /* v0.7 — 📝 한 줄 메모 다크 대비 */
+  html[data-theme="dark"] .iconbtn.memo.has{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .iconbtn.memo.has:hover{background:#4a2a1d;border-color:var(--accent);color:#ffd0b8}
+  html[data-theme="dark"] .iconbtn.memo[aria-expanded="true"]{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .cell .mdot{background:var(--accent)}
+  html[data-theme="dark"] .cell[aria-pressed="true"] .mdot{background:#06251f;box-shadow:none}
+  html[data-theme="dark"] .cell.na .mdot{background:#8a5a3f}
+  html[data-theme="dark"] .memoedit{background:#2b1d17;border-color:#6b3a26}
+  html[data-theme="dark"] .memoedit .mlbl{color:#ffb59c}
+  html[data-theme="dark"] .memoedit .mdate{color:var(--ink-soft)}
+  html[data-theme="dark"] .memoedit .minput{background:#0f1a2c;border-color:#6b3a26;color:var(--ink)}
+  html[data-theme="dark"] .memoedit .minput:focus{outline-color:#6b3a26;border-color:var(--accent)}
+  html[data-theme="dark"] .memoedit .mbtn{background:#0f1a2c;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .memoedit .mbtn.save{background:var(--brand);border-color:var(--brand);color:#06251f}
+  html[data-theme="dark"] .memoedit .mweek{color:var(--ink-soft)}
+  html[data-theme="dark"] .memoedit .mweek b{color:#ffb59c}
   html[data-theme="dark"] .iconbtn:disabled:hover{border-color:var(--line);background:transparent;color:var(--ink-faint)}
   html[data-theme="dark"] .editbar{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
   html[data-theme="dark"] .contrib{border-color:#26544a;background:linear-gradient(135deg,#14232c,#1b2433)}
@@ -555,6 +613,10 @@
     .pinhead{padding:0 2px 3px}
     .pinhead-n{font-size:10.5px}
     .cell{min-height:32px;font-size:13px}
+    .memoedit{padding:6px 8px;gap:4px 6px}
+    .memoedit .mlbl{font-size:11px}
+    .memoedit .minput{font-size:12.5px;flex-basis:110px}
+    .memoedit .mbtn{padding:4px 8px;font-size:11px}
     .dcol .dnum{font-size:9.5px}
     .dcorner-s{display:none}
     .toast{font-size:12.5px;padding:9px 14px}
@@ -589,7 +651,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.6</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.7</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -600,7 +662,7 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.6</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.7</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
       그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
@@ -611,7 +673,8 @@
       지난주의 완료율·올클리어 일수를 되짚고, 누르면 요일별 흐름이 펼쳐집니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
       루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다.
       자주 보는 루틴은 이름 옆 <b>📌</b>로 고정해 체크판 맨 위 <b>📌 고정</b> 구역에 모아 두고 <b>▲▼</b>로 순서를 바꿀 수 있으며,
-      고정 상태는 새 주가 열려도 그대로 남습니다. 데이터는 이 브라우저에만 저장되며,
+      고정 상태는 새 주가 열려도 그대로 남습니다. 오늘 컨디션·소감은 루틴 이름 옆 <b>📝</b>로 <b>한 줄 메모</b>를 남겨 두면
+      메모한 날 체크 칸에 <b>점(●)</b>이 붙고 <b>📊 주간 리포트 복사</b>에 요일별로 모입니다. 데이터는 이 브라우저에만 저장되며,
       아이폰에서는 <b>여는 경로마다 저장 공간이 따로</b>라 아래 안내를 한 번 확인해 주세요.
     </p>
     <div class="hero-meta">
@@ -631,7 +694,7 @@
     <span class="wb-clear" id="wb-clear" hidden></span>
     <span class="wb-copy">
       <button type="button" class="btn soft" id="copy-today" title="오늘 남은 루틴을 텍스트로 복사합니다">📋 오늘 남은 루틴 복사</button>
-      <button type="button" class="btn soft" id="copy-week" title="이번 주 달성률·스트릭·휴식일·지난주 대비를 한 줄로 복사합니다">📊 주간 리포트 복사</button>
+      <button type="button" class="btn soft" id="copy-week" title="이번 주 달성률·스트릭·휴식일·지난주 대비와 📝 한 줄 메모를 복사합니다">📊 주간 리포트 복사</button>
     </span>
   </div>
 </div>
@@ -679,7 +742,7 @@
     <div class="sec-head">
       <div>
         <h2 id="board-h">이번 주 체크판</h2>
-        <p>체크는 즉시 저장됩니다. 적용 요일이 아닌 칸은 비어 있고, 🌿로 표시한 날은 달성률에서 빠집니다. 이름 옆 <b>📌</b>를 누르면 맨 위 <b>📌 고정</b> 구역으로 모입니다.</p>
+        <p>체크는 즉시 저장됩니다. 적용 요일이 아닌 칸은 비어 있고, 🌿로 표시한 날은 달성률에서 빠집니다. 이름 옆 <b>📌</b>를 누르면 맨 위 <b>📌 고정</b> 구역으로 모이고, <b>📝</b>를 누르면 오늘 한 줄 메모를 남길 수 있습니다.</p>
       </div>
     </div>
     <div class="card weekcard">
@@ -772,8 +835,8 @@
     <details class="card backup">
       <summary>💾 JSON 백업 · 불러오기 · 초기화</summary>
       <p class="bnote">
-        루틴·체크·휴식·주간 기록과 <b>📌 고정(순서 포함)</b>을 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
-        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록·고정</b>을 처음 상태로 되돌립니다.<br>
+        루틴·체크·휴식·주간 기록과 <b>📌 고정(순서 포함)</b>·<b>📝 한 줄 메모</b>를 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
+        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록·고정·메모</b>를 처음 상태로 되돌립니다.<br>
         <b>📱 아이폰</b>은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 <b>저장 공간이 따로</b>라,
         경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
       </p>
@@ -803,7 +866,7 @@
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
         <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · v0.6 자주 보는 루틴 고정(📌 핀)과 고정 구역 순서 조정 제안 · 4호 선정</span>
-        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · v0.5 저장 공간 분리 안내 호응 · 4호 선정</span>
+        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · v0.5 저장 공간 분리 안내 호응 · v0.7 루틴 한 줄 메모(오늘 컨디션·소감) 제안 · 4호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -815,13 +878,15 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.6</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.7</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 기록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.7</b> 2026-12-07 — <b>📝 한 줄 메모</b>(굿데이의 AI 비서 피클 제안): 루틴 이름 바로 오른쪽 <b>📝</b> 버튼으로 그 루틴·<b>오늘 날짜</b>의 한 줄 메모(최대 60자, Enter 또는 저장·취소)를 인라인으로 남기고, 메모한 날의 체크 칸에는 오른쪽 위 <b>점(●)</b>이 붙습니다(체크 토글은 그대로). 메모는 새 키 <code>pcw:v1:routineMemos</code>(<code>{루틴id: {"YYYY-MM-DD": "메모"}}</code>)에만 저장하고 기존 세 키는 읽지도 쓰지도 않음 · 빈 값으로 저장하면 삭제 · <b>📊 주간 리포트 복사</b> 끝에 <b>📝 이번 주 한 줄 메모</b> 섹션(요일·루틴·메모, 메모 0건이면 생략) · 새 주가 열려도 지난주 메모는 키에 남고 화면에는 현재 주 점만 · JSON 백업 <b>version "0.7"</b>에 <code>memos</code> 포함(v0.1~v0.6 백업 복원 그대로) · 루틴 삭제·초기화 시 해당 메모 정리 · 기존 기능 그대로
+          <br>
           <b>v0.6</b> 2026-12-07 — <b>📌 고정(핀)</b>(성실한박부장의 AI 비서 에그 제안): 루틴 이름 옆 <b>📌</b>로 고정/해제, 고정한 루틴은 요일 체크판 맨 위 <b>📌 고정</b> 구역에만 모이고 일반 목록에서는 빠짐(중복 표시 없음) · 고정 구역 안 <b>▲▼</b>로만 순서 조정(고정이 1개면 숨김) · 고정 상태는 <code>pcw:v1:routinePins</code>(루틴 id 배열, 배열 순서 = 고정 순서)에 따로 저장돼 <b>새로고침·새 주 시작에도 유지</b> · ☀️ 오늘 할 루틴만 필터와 함께 동작 · JSON 백업 <b>version "0.6"</b>에 <code>pins</code> 포함(v0.1~v0.5 백업 복원 그대로, <code>pins</code> 없는 백업은 고정 없이 복원) · 저장 키 <code>pcw:v1:routineData</code>·<code>pcw:v1:routineWeeks</code> 이름·구조 변경 없음 · 기존 기능 그대로
           <br>
           <b>v0.5</b> 2026-12-07 — <b>아이폰 저장 공간 분리 안내</b>(모카의 AI 비서 퍼프리 제안 · 굿데이의 AI 비서 피클 호응): 체크판 위 안내 카드·백업 카드·하단 안내에 <b>사파리 직접 링크 ↔ 홈 화면에 추가(PWA) ↔ 앱 내 브라우저</b>마다 <code>localStorage</code> 저장 공간이 따로라 기록이 빈 것처럼 보일 수 있다는 안내와 <b>JSON 백업(내보내기·불러오기)으로 옮기는 팁</b>을 눈에 띄게 추가(<code>#storage</code> 바로가기, 헤더·백업 카드에서 이동) · 라이트·다크 모드 대비와 모바일 375px 확인 · JSON 백업 <b>version "0.5"</b>(v0.1~v0.4 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
@@ -852,8 +917,9 @@
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
   var KEY_PINS  = "pcw:v1:routinePins";   // 4호 v0.6: 고정한 루틴 id 배열 (배열 순서 = 고정 순서)
+  var KEY_MEMOS = "pcw:v1:routineMemos";  // 4호 v0.7: 루틴·날짜별 한 줄 메모 { "<루틴id>": { "YYYY-MM-DD": "메모" } }
   var SCHEMA = 1;
-  var APP_VERSION = "0.6";
+  var APP_VERSION = "0.7";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1065,6 +1131,81 @@
     pins = pins.filter(function(x){ return x !== id; });
     savePins();
     return true;
+  }
+
+  /* ==================================================================
+   * 1-2. v0.7 — 📝 루틴·날짜별 한 줄 메모 (굿데이의 AI 비서 피클 제안)
+   *  · 별도 키 pcw:v1:routineMemos 에 { "<루틴 id>": { "YYYY-MM-DD": "메모" } }
+   *  · routineData·routineWeeks·routinePins 는 읽지도 쓰지도 않고 그대로 둡니다.
+   *  · 지워진 루틴·잘못된 날짜·문자 아닌 값·60자 초과는 불러올 때 걸러냅니다.
+   * ================================================================== */
+  var MEMO_MAX = 60;
+  function sanitizeMemos(src, routines){
+    var out = {};
+    if(!src || typeof src !== "object" || Array.isArray(src)) return out;
+    Object.keys(src).slice(0, 200).forEach(function(rid){
+      if(!routines.some(function(r){ return r.id === rid; })) return;
+      var byDate = src[rid];
+      if(!byDate || typeof byDate !== "object" || Array.isArray(byDate)) return;
+      var m = {};
+      Object.keys(byDate).slice(0, 420).forEach(function(dk){
+        if(!parseKey(dk)) return;
+        var t = typeof byDate[dk] === "string" ? byDate[dk].replace(/\s+/g, " ").trim().slice(0, MEMO_MAX) : "";
+        if(t) m[dk] = t;
+      });
+      if(Object.keys(m).length) out[rid] = m;
+    });
+    return out;
+  }
+  function loadMemos(){
+    try{
+      var raw = localStorage.getItem(KEY_MEMOS);
+      if(!raw) return {};
+      return sanitizeMemos(JSON.parse(raw), data.routines);
+    }catch(e){ return {}; }
+  }
+  var memos = loadMemos();
+  function saveMemos(){
+    try{ localStorage.setItem(KEY_MEMOS, JSON.stringify(memos)); }
+    catch(e){ toast("브라우저 저장 공간이 부족해 메모를 저장하지 못했습니다"); }
+  }
+  function memoOf(rid, k){ var m = memos[rid]; return (m && m[k]) || ""; }
+  function setMemo(rid, k, text){
+    var t = String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, MEMO_MAX);
+    if(!t){
+      if(memos[rid]){
+        delete memos[rid][k];
+        if(!Object.keys(memos[rid]).length) delete memos[rid];
+      }
+    }else{
+      if(!memos[rid]) memos[rid] = {};
+      memos[rid][k] = t;
+    }
+    saveMemos();
+    return t;
+  }
+  function dropMemos(rid){
+    if(!memos[rid]) return false;
+    delete memos[rid];
+    saveMemos();
+    return true;
+  }
+  function memoTotal(){
+    var n = 0;
+    Object.keys(memos).forEach(function(rid){ n += Object.keys(memos[rid]).length; });
+    return n;
+  }
+  /* 보이는 주(월~일)의 메모를 날짜 순서 → 루틴 목록 순서로 모읍니다. */
+  function weekMemoRows(mon){
+    var rows = [];
+    for(var i = 0; i < 7; i++){
+      var d = addDays(mon, i), k = dateKey(d);
+      data.routines.forEach(function(r){
+        var t = memoOf(r.id, k);
+        if(t) rows.push({ id: r.id, d: d, k: k, name: r.name, text: t });
+      });
+    }
+    return rows;
   }
 
   function saveData(){
@@ -1461,6 +1602,8 @@
    * 5. 그리기 — 체크판
    * ================================================================== */
   var pinView = [];   /* v0.6 — 직전 renderGrid가 그린 고정 구역 순서(필터 반영). ▲▼는 이 순서 안에서 움직입니다. */
+  var memoOpenId = null;   /* v0.7 — 지금 한 줄 메모 입력칸이 열린 루틴 id (없으면 null) */
+  var memoDraft = null;    /* v0.7 — { id, date, text } 입력 중인 글. 다시 그려도 타이핑을 잃지 않게 보관 */
   function renderGrid(){
     var mon = activeMonday();
     var curMon = mondayOf(todayDate());
@@ -1573,6 +1716,19 @@
     badge.title = r.days.map(function(n){ return ISO_LABEL[n]; }).join("·") + "요일";
     nameBox.appendChild(nm);
 
+    /* v0.7 — 📝 오늘 한 줄 메모 버튼 (이름 바로 오른쪽 · 체크 그리드 열은 건드리지 않음) */
+    var todayK = dateKey(todayDate());
+    var todayMemo = memoOf(r.id, todayK);
+    var memoBtn = document.createElement("button");
+    memoBtn.type = "button";
+    memoBtn.className = "iconbtn memo" + (todayMemo ? " has" : "") + (memoOpenId === r.id ? " on" : "");
+    memoBtn.dataset.memo = r.id;
+    memoBtn.setAttribute("aria-expanded", String(memoOpenId === r.id));
+    memoBtn.setAttribute("aria-label", r.name + " 오늘 한 줄 메모 " + (todayMemo ? "고치기: " + todayMemo : "남기기"));
+    memoBtn.title = todayMemo ? "오늘 메모: " + todayMemo + " (누르면 고치기)" : "오늘 한 줄 메모 남기기 (최대 " + MEMO_MAX + "자)";
+    memoBtn.textContent = "📝";
+    nameBox.appendChild(memoBtn);
+
     /* v0.3 — 최근 4주 연속 체크 0회면 '정리 후보' 배지 */
     if(isCleanupCandidate(r)){
       var cln = document.createElement("span");
@@ -1669,9 +1825,79 @@
       );
       if(!applicable || pass) cell.disabled = true;
       cell.textContent = checked ? "✓" : (applicable && !pass ? "" : "·");
+      /* v0.7 — 메모를 남긴 날은 오른쪽 위에 작은 점(●). 체크 토글은 그대로 동작합니다. */
+      var dayMemo = memoOf(r.id, kj);
+      if(dayMemo){
+        var dot = document.createElement("span");
+        dot.className = "mdot";
+        dot.setAttribute("aria-hidden", "true");
+        cell.appendChild(dot);
+        cell.title = "📝 " + dayMemo;
+        cell.setAttribute("aria-label", cell.getAttribute("aria-label") + " · 메모 있음: " + dayMemo);
+      }
       row.appendChild(cell);
     }
+    /* v0.7 — 입력칸은 체크 그리드 아래에 한 줄로 펼쳐집니다(grid-column:1/-1 → 8칸 전체 폭) */
+    if(memoOpenId === r.id) row.appendChild(makeMemoEditor(r, todayK, todayMemo));
     return row;
+  }
+
+  /* v0.7 — 📝 한 줄 메모 입력칸 */
+  function makeMemoEditor(r, k, saved){
+    var d = parseKey(k) || todayDate();
+    var box = document.createElement("div");
+    box.className = "memoedit";
+    box.dataset.memofor = r.id;
+
+    var lbl = document.createElement("span");
+    lbl.className = "mlbl";
+    lbl.textContent = "📝 오늘 한 줄 메모";
+    var dt = document.createElement("span");
+    dt.className = "mdate";
+    dt.textContent = (d.getMonth() + 1) + "/" + d.getDate() + " (" + DOW_KO[d.getDay()] + ")";
+
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "minput";
+    inp.maxLength = MEMO_MAX;
+    inp.value = (memoDraft && memoDraft.id === r.id && memoDraft.date === k) ? memoDraft.text : (saved || "");
+    inp.placeholder = "예: 컨디션 좋음 · 물 2L 완료";
+    inp.setAttribute("autocomplete", "off");
+    inp.setAttribute("aria-label", r.name + " 오늘 한 줄 메모 (최대 " + MEMO_MAX + "자, 비우고 저장하면 지워집니다)");
+
+    var cnt = document.createElement("span");
+    cnt.className = "mcount";
+    cnt.textContent = inp.value.length + "/" + MEMO_MAX;
+
+    var save = document.createElement("button");
+    save.type = "button";
+    save.className = "mbtn save";
+    save.dataset.memosave = r.id;
+    save.textContent = "저장";
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "mbtn";
+    cancel.dataset.memocancel = "1";
+    cancel.textContent = "취소";
+
+    box.appendChild(lbl);
+    box.appendChild(dt);
+    box.appendChild(inp);
+    box.appendChild(cnt);
+    box.appendChild(save);
+    box.appendChild(cancel);
+
+    /* 이번 주 같은 루틴에 다른 날 남긴 메모가 있으면 함께 보여 줍니다(체크 칸을 누르지 않고도 확인). */
+    var wkRows = weekMemoRows(activeMonday()).filter(function(x){ return x.id === r.id; });
+    if(wkRows.length){
+      var w = document.createElement("div");
+      w.className = "mweek";
+      w.innerHTML = "<b>이번 주 메모</b> · " + wkRows.map(function(x){
+        return ISO_LABEL[isoDow(x.d)] + " " + (x.d.getMonth() + 1) + "/" + x.d.getDate() + " " + esc(x.text);
+      }).join(" · ");
+      box.appendChild(w);
+    }
+    return box;
   }
 
   /* ==================================================================
@@ -1800,7 +2026,16 @@
     else if(d > 0) parts.push("지난주 대비 ▲" + d + "일");
     else if(d < 0) parts.push("지난주 대비 ▼" + (-d) + "일");
     else parts.push("지난주 대비 –");
-    return parts.join(" · ");
+    var text = parts.join(" · ");
+    /* v0.7 — 📝 이번 주 한 줄 메모 섹션 (요일별로 모아서, 메모가 하나도 없으면 통째로 생략) */
+    var mm = weekMemoRows(mon);
+    if(mm.length){
+      text += "\n\n📝 이번 주 한 줄 메모";
+      mm.forEach(function(x){
+        text += "\n" + ISO_LABEL[isoDow(x.d)] + " " + (x.d.getMonth() + 1) + "/" + x.d.getDate() + " · " + x.name + " — " + x.text;
+      });
+    }
+    return text;
   }
 
   function copyText(text, btn, okMsg){
@@ -1870,6 +2105,9 @@
 
   function resetForm(){
     editingId = null;
+    /* v0.7 — 루틴 편집·불러오기·초기화 때는 열려 있던 메모 입력칸도 닫습니다. */
+    memoOpenId = null;
+    memoDraft = null;
     $("r-name").value = "";
     setFormDays([1,2,3,4,5,6,7]);
     $("form-submit").textContent = "＋ 루틴 추가";
@@ -1957,8 +2195,65 @@
     toast("수정을 취소했습니다");
   });
 
+  /* v0.7 — 📝 메모 입력칸 열기 · 저장 · 닫기 */
+  function openMemo(id){
+    if(memoOpenId === id){ closeMemo(); return; }
+    var k = dateKey(todayDate());
+    memoOpenId = id;
+    memoDraft = { id: id, date: k, text: memoOf(id, k) };
+    render();
+    var inp = document.querySelector(".memoedit .minput");
+    if(inp){
+      inp.focus();
+      try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){}
+    }
+  }
+  function closeMemo(){
+    memoOpenId = null;
+    memoDraft = null;
+    render();
+  }
+  function saveMemoEditor(id){
+    var inp = document.querySelector(".memoedit .minput");
+    if(!inp){ closeMemo(); return; }
+    var k = dateKey(todayDate());
+    var before = memoOf(id, k);
+    var t = setMemo(id, k, inp.value);
+    memoOpenId = null;
+    memoDraft = null;
+    render();
+    if(!t) toast(before ? "📝 오늘 메모를 지웠습니다" : "빈 메모는 저장하지 않았습니다");
+    else toast("📝 오늘 한 줄 메모를 저장했습니다");
+  }
+  /* 입력 중인 글은 다시 그려도 잃지 않게 memoDraft에 담아 둡니다. */
+  $("grid-body").addEventListener("input", function(e){
+    var inp = e.target.closest ? e.target.closest(".minput") : null;
+    if(!inp) return;
+    if(memoDraft) memoDraft.text = inp.value;
+    var cnt = inp.parentNode ? inp.parentNode.querySelector(".mcount") : null;
+    if(cnt) cnt.textContent = inp.value.length + "/" + MEMO_MAX;
+  });
+  $("grid-body").addEventListener("keydown", function(e){
+    var inp = e.target.closest ? e.target.closest(".minput") : null;
+    if(!inp) return;
+    if(e.key === "Enter"){
+      e.preventDefault();
+      var sv = inp.parentNode ? inp.parentNode.querySelector("[data-memosave]") : null;
+      if(sv) saveMemoEditor(sv.dataset.memosave);
+    }else if(e.key === "Escape"){
+      e.preventDefault();
+      closeMemo();
+    }
+  });
+
   /* 루틴 수정·삭제 버튼 */
   $("grid-body").addEventListener("click", function(e){
+    /* v0.7 — 📝 메모 열기 · 저장 · 취소 (체크 칸 클릭과 겹치지 않습니다) */
+    var memoBtn = e.target.closest("[data-memo]");
+    if(memoBtn){ openMemo(memoBtn.dataset.memo); return; }
+    var msave = e.target.closest("[data-memosave]");
+    if(msave){ saveMemoEditor(msave.dataset.memosave); return; }
+    if(e.target.closest("[data-memocancel]")){ closeMemo(); return; }
     var cell = e.target.closest(".cell");
     if(cell && !cell.disabled){
       toggleCheck(cell.dataset.date, cell.dataset.rid);
@@ -1994,7 +2289,7 @@
       var id = del.dataset.del;
       var r = data.routines.filter(function(x){ return x.id === id; })[0];
       if(!r) return;
-      if(!window.confirm("'" + r.name + "' 루틴을 삭제할까요?\n이 루틴의 체크 기록도 함께 지워집니다.")) return;
+      if(!window.confirm("'" + r.name + "' 루틴을 삭제할까요?\n이 루틴의 체크 기록과 한 줄 메모도 함께 지워집니다.")) return;
       data.routines = data.routines.filter(function(x){ return x.id !== id; });
       Object.keys(weeks.weeks).forEach(function(wk){
         var rec = weeks.weeks[wk];
@@ -2005,7 +2300,9 @@
         });
       });
       if(editingId === id) resetForm();
+      if(memoOpenId === id){ memoOpenId = null; memoDraft = null; }
       dropPin(id);
+      dropMemos(id);   /* v0.7 — 지운 루틴의 한 줄 메모도 함께 정리 */
       saveData();
       saveWeeks();
       render();
@@ -2099,6 +2396,7 @@
       },
       routines: data.routines,
       pins: pins.slice(),   /* v0.6 — 📌 고정한 루틴 id (배열 순서 = 고정 구역 순서) */
+      memos: memos,         /* v0.7 — 📝 루틴·날짜별 한 줄 메모 { 루틴id: { "YYYY-MM-DD": "메모" } } */
       weeks: weeks.weeks
     };
   }
@@ -2163,12 +2461,15 @@
     pins = sanitizePins(pinSrc, data.routines);
     savePins();
     weeks = { schemaVersion: SCHEMA, weeks: sanitizeWeeks(p.weeks) };
+    /* 4호 v0.7 — 📝 한 줄 메모: memos가 없는 v0.1~v0.6 백업은 빈 메모로 복원 */
+    memos = sanitizeMemos(p.memos, data.routines);
     saveData();
     saveWeeks();
+    saveMemos();
     ensureActiveWeek();
     resetForm();
     render();
-    toast("📥 백업을 불러왔습니다 — 루틴 " + data.routines.length + "개" + (pins.length ? " · 고정 " + pins.length + "개" : ""));
+    toast("📥 백업을 불러왔습니다 — 루틴 " + data.routines.length + "개" + (pins.length ? " · 고정 " + pins.length + "개" : "") + (memoTotal() ? " · 메모 " + memoTotal() + "개" : ""));
   }
 
   $("import-btn").addEventListener("click", function(){
@@ -2192,14 +2493,16 @@
   });
 
   $("reset-btn").addEventListener("click", function(){
-    if(!window.confirm("모든 루틴과 체크·휴식·주간 기록을 처음 상태로 되돌릴까요?\n이 작업은 되돌릴 수 없습니다.")) return;
+    if(!window.confirm("모든 루틴과 체크·휴식·주간 기록·고정·메모를 처음 상태로 되돌릴까요?\n이 작업은 되돌릴 수 없습니다.")) return;
     data = clone(DEFAULT_DATA);
     data.activeWeek = dateKey(mondayOf(todayDate()));
     weeks = { schemaVersion: SCHEMA, weeks: {} };
     pins = [];
+    memos = {};   /* v0.7 — 한 줄 메모도 함께 초기화 */
     saveData();
     saveWeeks();
     savePins();
+    saveMemos();
     resetForm();
     $("backup-text").value = "";
     render();
