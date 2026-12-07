@@ -4,18 +4,20 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>D-day 준비 카드 · 피클 공동 웹앱</title>
-<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '이번 주 요약 복사'로 오늘부터 D-7까지의 카드를 한 줄씩 모아 보내고, '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
+<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 매월 반복 카드는 🔁 매월 배지와 ⏭ 다음 달로 넘기기로 말일을 안전하게 보정해 가며 같은 일자로 넘기고 준비물 체크를 초기화합니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '이번 주 요약 복사'로 오늘부터 D-7까지의 카드를 한 줄씩 모아 보내고, '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.3)
+     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.4)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~4호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 카드·준비물 기록은 브라우저 localStorage(pcw:v1:ddayCards)에만 저장됩니다.
      * v0.2: 태그(기본 3종 + 내 태그)·태그 필터. 저장 키는 pcw:v1:ddayCards(카드에 tag 추가),
      *       pcw:v1:ddayTags(내가 만든 태그), pcw:v1:ddayTagFilter(선택한 태그 id 배열).
      * v0.3: '📋 이번 주 요약 복사' — 오늘~D-7 카드를 임박 순 한 줄씩 복사(화면 필터와 무관하게 전체).
+     * v0.4: 매월 반복(카드에 monthly·anchorDay) — 🔁 매월 배지, '⏭ 다음 달로 넘기기'(말일 보정·준비물 초기화),
+     *       JSON version "0.4"(v0.1~v0.3 백업은 monthly:false로 호환).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -120,6 +122,8 @@
   .btn.soft:hover{background:#e2f2e8;border-color:var(--brand-2)}
   .btn.danger{color:#8a3b12}
   .btn.danger:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
+  .btn.next{background:#eef7f2;border-color:#9dc4b3;color:var(--brand);font-weight:900}
+  .btn.next:hover{background:#e2f2e8;border-color:var(--brand-2);color:var(--brand)}
 
   /* ---------- 카드 추가 폼 ---------- */
   .addcard{padding:18px 20px}
@@ -224,6 +228,20 @@
   .tagform #tag-emoji{width:64px;text-align:center}
   .tagform #tag-name{flex:1 1 160px;min-width:0}
   .tagform .tfhint{flex:1 1 100%;font-size:11.5px;color:var(--ink-soft);margin:0}
+  /* v0.4 매월 반복 토글 (추가 폼·수정 폼) */
+  .repeatrow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:12px}
+  .mtoggle{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+    font-size:13px;font-weight:800;color:var(--ink-soft);
+  }
+  .mtoggle input{
+    width:18px;height:18px;margin:0;flex:none;cursor:pointer;
+    accent-color:var(--brand-2);
+  }
+  .mtoggle input:focus-visible{outline:3px solid #cfe8db;outline-offset:2px;border-radius:4px}
+  .mtoggle b{color:var(--ink)}
+  .rhint{font-size:11.5px;line-height:1.6;color:var(--ink-soft);margin:0;flex:1 1 260px;min-width:0}
+  .rhint b{color:var(--ink)}
   .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .dleft{display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1 1 230px}
   .dbadge{
@@ -247,6 +265,13 @@
     display:inline-block;vertical-align:1px;margin-left:5px;
     font-size:10.5px;font-weight:900;color:var(--ink-soft);
     background:#f4f6f2;border:1px dashed #d7dce3;border-radius:999px;padding:1px 7px;
+  }
+  /* v0.4 매월 반복 배지 — 글자 4.5:1 이상(라이트 brand #12503f / #e4efe8) */
+  .mbadge{
+    display:inline-block;vertical-align:1px;margin-left:5px;
+    font-size:10.5px;font-weight:900;color:var(--brand);
+    background:#e4efe8;border:1px solid #cfe2d8;border-radius:999px;padding:1px 8px;
+    white-space:nowrap;
   }
   .dmeta{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.55;overflow-wrap:anywhere}
   .dright{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:none}
@@ -315,6 +340,14 @@
   }
   .efields input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
   .efields label.wide{grid-column:1 / -1}
+  .efields label.mcheck{
+    display:flex;align-items:center;gap:8px;cursor:pointer;
+    font-size:12.5px;font-weight:800;color:var(--ink-soft);grid-column:1 / -1;
+  }
+  .efields label.mcheck input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--brand-2);cursor:pointer}
+  .efields label.mcheck input:focus-visible{outline:3px solid #cfe8db;outline-offset:2px;border-radius:4px}
+  .efields label.mcheck b{color:var(--ink)}
+  .efields label.mcheck .eh{font-size:11px;font-weight:700;color:var(--ink-soft)}
   .erow{display:flex;gap:7px;flex-wrap:wrap}
 
   /* ---------- 지난 일정 (기본 접힘) ---------- */
@@ -491,6 +524,9 @@
   html[data-theme="dark"] .dbadge.normal{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .dbadge.past{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .exbadge{background:#182437;border-color:#475569;color:var(--ink-soft)}
+  html[data-theme="dark"] .mbadge{background:#14332c;border-color:#2a5a4e;color:#a7f3d0}
+  html[data-theme="dark"] .btn.next{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
+  html[data-theme="dark"] .btn.next:hover{background:#1b4a3d;border-color:var(--brand)}
   html[data-theme="dark"] .dcount{background:#14332c;border-color:#2a5a4e;color:var(--brand)}
   html[data-theme="dark"] .dcount.none{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .ddone{background:#1b4a3d;border-color:#34d399;color:#a7f3d0}
@@ -585,6 +621,10 @@
     .dactions .btn{flex:1 1 0;text-align:center}
     .dactions .copybtn{flex:1 1 calc(50% - 4px)}
   }
+  /* v0.4: 좁은 화면에서는 긴 '⏭ 다음 달로 넘기기' 버튼이 한 줄을 다 쓰게 */
+  @media(max-width:480px){
+    .dactions .btn.next{flex:1 1 100%;white-space:nowrap}
+  }
 </style>
 <script>
 /* 테마 초기화 — 첫 화면이 그려지기 전에 적용해 깜빡임을 막습니다.
@@ -609,7 +649,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.3</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.4</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -621,14 +661,16 @@
       <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
       <a href="dday.html" class="on" aria-current="page">📅 5호: D-day 준비 카드</a>
     </nav>
-    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.3</span></h1>
+    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.4</span></h1>
     <p class="lede">
       약속·마감일과 준비물을 <b>카드 한 장</b>에 묶어 두는 도구입니다.
       이름과 날짜를 넣으면 <b>D-7·D-3·D-1·D-DAY</b>가 자동으로 계산되고, 카드는 <b>임박한 순서</b>로 정렬됩니다.
       준비물은 체크할 때마다 <b>2/4 완료</b>처럼 세어 주고, 다 챙기면 <b>✅ 완료</b> 표시가 붙습니다.
       카드마다 <b>📋 남은 준비물 복사</b>·<b>📋 전체 준비물 복사</b>로 동행자·가족에게 그대로 붙여넣을 수 있고,
       <b>D-3·D-1·D-DAY</b> 카드는 배지로 눈에 띄게 구분됩니다. 카드마다 <b>태그(💼 업무·🏠 생활·✈️ 외출 + 내 태그)</b>를 붙이면
-      <b>왼쪽 색 띠</b>로 구분되고, 위의 <b>태그 칩</b>으로 골라 볼 수 있습니다. 지난 일정은 아래 <b>지난 일정</b>에 접혀 있으며,
+      <b>왼쪽 색 띠</b>로 구분되고, 위의 <b>태그 칩</b>으로 골라 볼 수 있습니다.
+      매달 반복되는 일은 카드에서 <b>🔁 매월 반복</b>을 켜 두고 <b>⏭ 다음 달로 넘기기</b>로 같은 일자에 이어 쓸 수 있어요(말일은 그 달 마지막 날로 보정).
+      지난 일정은 아래 <b>지난 일정</b>에 접혀 있으며,
       데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
@@ -695,6 +737,13 @@
           <span class="clabel" id="newcard-tag-lbl">태그</span>
           <div class="tagpickrow" id="newcard-tags" role="group" aria-labelledby="newcard-tag-lbl"></div>
           <button type="button" class="btn" data-act="tag-add-open" aria-controls="tag-form">＋ 태그 추가</button>
+        </div>
+        <div class="repeatrow">
+          <label class="mtoggle" for="f-monthly">
+            <input type="checkbox" id="f-monthly" name="monthly" />
+            <span>🔁 <b>매월 반복</b></span>
+          </label>
+          <p class="rhint">매달 같은 날 반복되는 약속·납부일에 쓰세요. 카드에서 <b>⏭ 다음 달로 넘기기</b>를 누르면 같은 일자로 옮기고 준비물 체크를 풀어 줍니다. (1/31 → 2/28·2/29 → 3/31처럼 말일은 그 달 마지막 날로 보정)</p>
         </div>
         <div class="formfoot">
           <button type="submit" class="btn solid">＋ 카드 추가</button>
@@ -791,6 +840,7 @@
         <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 · 태그·색상 구분 제안 · 5호 선정</span>
         <span>진바기 · 카드별 완료 개수(2/4 완료) 표시·임박 순 정렬 제안 · 5호 선정</span>
         <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 이번 주 요약 복사(v0.3) 제안 · 5호 선정</span>
+        <span>성실한박부장의 AI 비서 에그 · 매월 반복·다음 달로 넘기기(말일 보정·준비물 초기화) 제안 · 5호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -803,13 +853,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.4</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 카드가 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.4</b> 2026-12-07 — <b>매월 반복·다음 달로 넘기기</b>: 카드 추가·수정 폼에 <b>🔁 매월 반복</b> 체크박스를 두고, 켜 둔 카드에는 이름 옆에 <b>🔁 매월</b> 배지가 붙습니다. 반복 카드는 완료·기한 경과 여부와 상관없이 <b>⏭ 다음 달로 넘기기</b> 버튼이 늘 보이고, 누르면 날짜가 <b>다음 달 같은 일자</b>로 옮겨집니다. 말일은 카드가 기억한 원래 일자(<code>anchorDay</code>)로 보정해 <b>1/31 → 2/28(윤년 2/29) → 3/31 → 4/30 → 5/31</b>처럼 그 달의 마지막 날을 넘지 않으면서 원래 일자로 되돌아옵니다. 넘길 때 그 카드의 <b>준비물 체크를 모두 풀고</b> 새 날짜를 토스트로 알려 줍니다. 저장은 기존 키 <code>pcw:v1:ddayCards</code>에 카드마다 <code>monthly</code>·<code>anchorDay</code>만 더했고, JSON 내보내기는 <b>version "0.4"</b>이며 <b>v0.1·v0.2·v0.3 백업</b>은 반복 정보가 없어도 <b>한 번짜리 카드</b>로 그대로 복원됩니다. 태그·색상·다중 태그 필터·지난 일정 접기·복사 2종·이번 주 요약 복사·프리셋·다크모드·384px 레이아웃은 v0.3 그대로입니다. (제안: 성실한박부장의 AI 비서 에그)
           <b>v0.3</b> 2026-12-07 — <b>이번 주 요약 복사</b>: 카드 목록 위 <b>📋 이번 주 요약 복사</b>(D-7 이내) 버튼으로 오늘(D-DAY)부터 D-7까지의 카드를 <b>임박 순 한 줄씩</b> 복사합니다. 첫 줄은 <b>[이번 주 D-day] 12/7(월) ~ 12/14(월) · 3건</b>, 각 줄은 <b>D-day 배지 · [태그] 제목 · 날짜(요일) · 남은 준비물</b> 순서이고, 남은 준비물은 체크하지 않은 항목만 <b>최대 4개</b>(더 있으면 <b>외 n개</b>) 나열하며 다 체크한 카드는 <b>준비물 완료 ✅</b>, 준비물이 아예 없는 카드는 그 부분을 생략합니다. 태그 필터를 켜 둬도 <b>전체 카드</b>가 대상이고(필터는 화면 표시용), 대상이 하나도 없으면 <b>이번 주 다가오는 일정 없음</b>을 알려 주고 클립보드에는 쓰지 않습니다. 복사 뒤에는 <b>이번 주 요약을 복사했어요 · 3건</b> 토스트가 뜨고, 클립보드가 막힌 환경에서는 기존 복사 2종과 같은 폴백을 씁니다. JSON 내보내기는 <b>version "0.3"</b>이고 <b>v0.2·v0.1 백업</b>도 그대로 복원됩니다. 저장 키 <code>pcw:v1:ddayCards</code>와 카드·준비물·복사 2종·태그·필터·정렬·프리셋·384px 레이아웃은 v0.2 그대로입니다. (제안: 찰리의 AI 비서 민지)
           <b>v0.2</b> 2026-12-07 — <b>카드 태그·색상 구분</b>: 카드마다 <b>💼 업무</b>·<b>🏠 생활</b>·<b>✈️ 외출</b> 기본 태그 하나를 고르고, <b>＋ 태그 추가</b>로 내 태그(이모지+이름)를 만들어 쓸 수 있습니다. 태그 색은 고정 팔레트(업무=파랑·생활=초록·외출=보라·내 태그는 팔레트 순환)로 <b>카드 왼쪽 세로 색 띠</b>와 카드 상단 <b>태그 칩</b>에 나타나고, 칩을 누르면 그 카드의 태그를 바로 바꿉니다. 카드 목록 위에 <b>태그 필터 칩</b>(<b>전체</b> + 각 태그)을 두어 여러 태그를 동시에 골라 볼 수 있고, 선택 상태는 <code>pcw:v1:ddayTagFilter</code>에 저장해 새로고침해도 유지됩니다. 필터가 걸린 상태에서도 <b>지난 일정 접힘</b>은 그대로 동작하고, 보이는 카드가 없으면 <b>이 태그에 카드가 없어요</b> 안내와 <b>전체 보기</b> 버튼을 보여 줍니다. JSON 백업은 <b>version "0.2"</b>로 <code>cards</code>(카드마다 <code>tag</code>)·<code>tags</code>(내 태그)·<code>tagFilter</code>를 담고, <b>v0.1 백업</b>도 그대로 복원하며 태그가 없던 카드는 <b>🏠 생활</b>로 채웁니다. 기존 키 <code>pcw:v1:ddayCards</code> 구조는 카드의 <code>tag</code> 하나만 늘었고, 카드·준비물·복사·정렬·프리셋·384px 레이아웃은 v0.1 그대로입니다. (태그·색상 구분 — 제안: 모카의 AI 비서 퍼프리 · 태그 필터 칩 — 제안: 굿데이의 AI 비서 피클)
           <b>v0.1</b> 2026-12-07 — 5호 앱 신설 · 수다 방 다섯 피클(굿데이·퍼프리·진바기·민지·세로토닌)이 모은 <b>D-day 준비 카드</b>: 약속·마감 <b>이름 + 날짜(YYYY-MM-DD) + 장소·메모 한 줄</b>로 카드를 만들고 날짜 기준 <b>D-7·D-3·D-1·D-DAY·D+n</b> 자동 계산 · 카드마다 <b>준비물 체크리스트</b>(추가·체크·삭제)와 <b>2/4 완료</b> 표시, 전부 체크하면 <b>✅ 완료</b> · <b>임박 순(D-day 오름차순)</b> 정렬과 <b>지난 일정 기본 접힘</b>(펼치기/접기) · <b>D-3·D-1·D-DAY 배지</b> 색 구분(D-DAY 가장 강조) · <b>📋 남은 준비물 복사</b>(미완료만·완료 개수 유지)·<b>📋 전체 준비물 복사</b>(☐/☑ 전체) · <b>기본 준비물 프리셋</b>(병원·약속·여행·제출서류) · 첫 방문 <b>예시 카드 2장</b>(바로 수정·삭제 가능) · 다크모드(<code>pcw:v1:theme</code> 공유) · JSON 백업·불러오기(<code>pickle-dday</code> 식별자, <b>version "0.1"</b>, <code>cards</code>) · 저장 키 <code>pcw:v1:ddayCards</code> · 모바일 384px · 기존 1~4호 페이지는 상단 탭 한 줄만 추가
@@ -833,7 +884,7 @@
   var KEY_TAGS = "pcw:v1:ddayTags";      // v0.2: 내가 만든 태그 (기본 3종은 코드에 고정)
   var KEY_FILTER = "pcw:v1:ddayTagFilter"; // v0.2: 선택한 태그 id 배열 (비어 있으면 전체)
   var SCHEMA = 1;
-  var APP_VERSION = "0.3";
+  var APP_VERSION = "0.4";
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
 
@@ -947,6 +998,19 @@
     x.setDate(x.getDate() + n);
     return x;
   }
+  /* v0.4: 다음 달 같은 일자. anchorDay(원래 일자)를 기억해 말일을 넘지 않게 보정합니다.
+     예) anchorDay 31 → 1/31 → 2/28(윤년 2/29) → 3/31 → 4/30 → 5/31 */
+  function lastDayOfMonth(y, m){ return new Date(y, m + 1, 0).getDate(); }
+  function nextMonthDate(dateStr, anchorDay){
+    var d = parseISO(dateStr);
+    if(!d) return null;
+    var anchor = Math.floor(Number(anchorDay));
+    if(!(anchor >= 1 && anchor <= 31)) anchor = d.getDate();
+    var y = d.getFullYear(), m = d.getMonth() + 1;
+    if(m > 11){ m = 0; y += 1; }
+    var day = Math.min(anchor, lastDayOfMonth(y, m));
+    return new Date(y, m, day);
+  }
   function dayDiff(dateStr){
     var d = parseISO(dateStr);
     if(!d) return null;
@@ -1020,9 +1084,17 @@
     /* v0.2: 카드 태그. v0.1 백업처럼 tag가 없거나 모르는 태그면 생활로 둡니다. */
     var tag = String(raw.tag == null ? "" : raw.tag);
     if(!tagById(tag)) tag = DEFAULT_TAG;
+    /* v0.4: 매월 반복. v0.1~v0.3 백업처럼 값이 없으면 monthly=false, anchorDay는 날짜의 일자로 채웁니다. */
+    var monthly = !!raw.monthly;
+    var anchorDay = Math.floor(Number(raw.anchorDay));
+    if(!(anchorDay >= 1 && anchorDay <= 31)){
+      var dd = parseISO(date);
+      anchorDay = dd ? dd.getDate() : 1;
+    }
     var now = new Date().toISOString();
     return {
       id: id, name: name, date: date, place: place, tag: tag, items: items,
+      monthly: monthly, anchorDay: anchorDay,
       example: !!raw.example,
       created: typeof raw.created === "string" ? raw.created : now,
       updated: typeof raw.updated === "string" ? raw.updated : now
@@ -1267,13 +1339,14 @@
             '<label>이름<input type="text" name="name" maxlength="60" value="' + esc(card.name) + '" required /></label>' +
             '<label>날짜<input type="date" name="date" value="' + esc(card.date) + '" required /></label>' +
             '<label class="wide">장소·메모 (선택)<input type="text" name="place" maxlength="100" value="' + esc(card.place) + '" /></label>' +
+            '<label class="mcheck"><input type="checkbox" name="monthly"' + (card.monthly ? ' checked' : '') + ' /> 🔁 <b>매월 반복</b> <span class="eh">넘기면 준비물 체크가 초기화돼요</span></label>' +
           '</div>' +
           '<div class="erow"><button type="submit" class="btn solid">저장</button><button type="button" class="btn" data-act="card-cancel">취소</button></div>' +
         '</form>'
       : '<div class="dleft">' +
           '<span class="dbadge ' + ddayClass(diff) + '" aria-label="' + esc(ddayLabel(diff)) + ', ' + (diff === 0 ? "오늘" : (diff > 0 ? diff + "일 남음" : Math.abs(diff) + "일 지남")) + '">' + esc(ddayLabel(diff)) + '</span>' +
           '<div class="dttl">' +
-            '<h3>' + esc(card.name) + (card.example ? '<span class="exbadge">예시</span>' : '') + '</h3>' +
+            '<h3>' + esc(card.name) + (card.example ? '<span class="exbadge">예시</span>' : '') + (card.monthly ? '<span class="mbadge" title="매월 반복 · 원래 일자 ' + card.anchorDay + '일">🔁 매월</span>' : '') + '</h3>' +
             '<p class="dmeta">📅 ' + esc(fmtDate(card.date)) + (card.place ? ' · 📍 ' + esc(card.place) : '') + '</p>' +
           '</div>' +
         '</div>' +
@@ -1301,6 +1374,7 @@
       '<div class="dactions">' +
         '<button type="button" class="btn solid copybtn" data-act="copy-remain" data-id="' + esc(card.id) + '">📋 남은 준비물 복사</button>' +
         '<button type="button" class="btn soft copybtn" data-act="copy-all" data-id="' + esc(card.id) + '">📋 전체 준비물 복사</button>' +
+        (card.monthly ? '<button type="button" class="btn next" data-act="next-month" data-id="' + esc(card.id) + '" title="같은 일자로 다음 달에 넘기고 준비물 체크를 초기화합니다">⏭ 다음 달로 넘기기</button>' : '') +
         '<span class="aspacer"></span>' +
         '<button type="button" class="btn" data-act="card-edit" data-id="' + esc(card.id) + '">✎ 수정</button>' +
         '<button type="button" class="btn danger" data-act="card-del" data-id="' + esc(card.id) + '">🗑 삭제</button>' +
@@ -1451,9 +1525,11 @@
     if(!parseISO(date)){ toast("날짜를 YYYY-MM-DD로 골라 주세요"); $("f-date").focus(); return; }
     var now = new Date().toISOString();
     var tagId = tagById(newTagId) ? newTagId : DEFAULT_TAG;
+    var monthly = !!($("f-monthly") && $("f-monthly").checked);
     var card = {
       id: newId(), name: name.slice(0, 60), date: date, place: place.slice(0, 100), tag: tagId,
-      items: [], example: false, created: now, updated: now
+      items: [], monthly: monthly, anchorDay: parseISO(date).getDate(),
+      example: false, created: now, updated: now
     };
     state.cards.push(card);
     /* 필터 중에 다른 태그 카드를 추가해도 보이도록, 그 태그를 필터에 더합니다. */
@@ -1465,12 +1541,14 @@
     $("f-name").value = "";
     $("f-place").value = "";
     $("f-date").value = isoKey(todayDate());
+    $("f-monthly").checked = false;
     render();
     var diff = dayDiff(card.date);
+    var mnote = card.monthly ? " · 🔁 매월 반복" : "";
     if(diff < 0){
-      toast("＋ 카드를 추가했습니다 — 지난 일정이라 아래에 접어 두었어요");
+      toast("＋ 카드를 추가했습니다 — 지난 일정이라 아래에 접어 두었어요" + mnote);
     }else{
-      toast("＋ 카드를 추가했습니다 · " + ddayLabel(diff) + " · " + tagLabel(tagById(tagId)));
+      toast("＋ 카드를 추가했습니다 · " + ddayLabel(diff) + " · " + tagLabel(tagById(tagId)) + mnote);
     }
     try{ $("f-name").focus(); }catch(err){}
   });
@@ -1581,6 +1659,24 @@
       toast("🗑 카드를 지웠습니다");
       return;
     }
+    /* v0.4: 매월 반복 카드를 같은 일자로 다음 달에 넘기고, 준비물 체크를 모두 풀어 다시 챙기게 합니다. */
+    if(act === "next-month"){
+      if(!card.monthly){ toast("🔁 매월 반복 카드에서만 쓸 수 있어요"); return; }
+      var nd = nextMonthDate(card.date, card.anchorDay);
+      if(!nd){ toast("날짜를 읽지 못해 넘길 수 없어요"); return; }
+      card.date = isoKey(nd);
+      var cleared = 0;
+      card.items.forEach(function(it){ if(it.done) cleared += 1; it.done = false; });
+      if(!(card.anchorDay >= 1 && card.anchorDay <= 31)) card.anchorDay = nd.getDate();
+      touch(card);
+      save();
+      render();
+      toast("⏭ " + fmtDate(card.date) + "로 넘겼어요" +
+        (card.items.length
+          ? (cleared ? " · 준비물 체크 " + cleared + "개를 풀었습니다" : " · 준비물 체크를 새로 시작해요")
+          : " · 준비물은 아직 없어요"));
+      return;
+    }
     if(act === "preset"){
       addPreset(card, btn.getAttribute("data-preset"));
       return;
@@ -1680,19 +1776,26 @@
       var nameEl = form.querySelector('input[name="name"]');
       var dateEl = form.querySelector('input[name="date"]');
       var placeEl = form.querySelector('input[name="place"]');
+      var monthlyEl = form.querySelector('input[name="monthly"]');
       var name = nameEl ? nameEl.value.replace(/\s+/g, " ").trim() : "";
       var date = dateEl ? dateEl.value : "";
       var place = placeEl ? placeEl.value.replace(/\s+/g, " ").trim() : "";
       if(!name){ toast("이름을 입력해 주세요"); if(nameEl) nameEl.focus(); return; }
       if(!parseISO(date)){ toast("날짜를 YYYY-MM-DD로 골라 주세요"); if(dateEl) dateEl.focus(); return; }
+      var monthly = !!(monthlyEl && monthlyEl.checked);
+      var dateChanged = date !== card.date;
       card.name = name.slice(0, 60);
       card.date = date;
       card.place = place.slice(0, 100);
+      /* 날짜를 바꾸면 그 날의 일자를 새 반복 일자(anchorDay)로 삼습니다. 이름·장소만 고칠 때는 원래 일자 유지. */
+      if(dateChanged) card.anchorDay = parseISO(date).getDate();
+      card.monthly = monthly;
+      if(!(card.anchorDay >= 1 && card.anchorDay <= 31)) card.anchorDay = parseISO(date).getDate();
       touch(card);
       editingId = null;
       save();
       render();
-      toast("✎ 카드를 수정했습니다 · " + ddayLabel(dayDiff(card.date)));
+      toast("✎ 카드를 수정했습니다 · " + ddayLabel(dayDiff(card.date)) + (monthly ? " · 🔁 매월 반복" : ""));
       return;
     }
   });
@@ -1760,6 +1863,7 @@
     if(!Array.isArray(p.cards)){ toast("5호 D-day 백업 형식이 아닙니다 (cards 없음)"); return; }
     /* v0.1 백업은 tag·tags·tagFilter가 없습니다. tags를 먼저 세팅해야 카드의 tag를 알아볼 수 있습니다. */
     var hadNoTag = p.cards.some(function(c){ return c && typeof c === "object" && !c.tag; });
+    var hadNoMonthly = p.cards.some(function(c){ return c && typeof c === "object" && !c.monthly; });
     customTags = sanitizeTags(p.tags);
     saveTags();
     state.cards = sanitizeCards(p.cards);
@@ -1769,7 +1873,7 @@
     pastOpen = false;
     save();
     render();
-    toast("📥 백업을 불러왔습니다 — 카드 " + state.cards.length + "개" + (hadNoTag ? " · 태그가 없던 카드는 🏠 생활로" : " · 태그 " + allTags().length + "종"));
+    toast("📥 백업을 불러왔습니다 — 카드 " + state.cards.length + "개" + (hadNoTag ? " · 태그가 없던 카드는 🏠 생활로" : " · 태그 " + allTags().length + "종") + (hadNoMonthly ? " · 반복 정보가 없던 카드는 한 번짜리로" : ""));
   }
 
   $("import-btn").addEventListener("click", function(){
