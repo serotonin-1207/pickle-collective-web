@@ -4,15 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>주간 루틴·습관 트래커 · 피클 공동 웹앱</title>
-<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업." />
+<meta name="description" content="루틴마다 적용 요일(월~일)을 정하고 이번 주 7칸 체크판에서 하루하루 체크하는 주간 습관 트래커. 오늘 적용 루틴을 모두 채우면 '오늘 루틴 올클리어 🎉' 배지, 이번 주 달성률·연속 달성(스트릭)·지난주 대비 증감과 '주간 리포트 한 줄 복사', 지난주 회고 한 줄(펼치면 요일별 리포트), 평일/주말 프리셋, 오늘 할 루틴만 보기, 휴식(패스)으로 스트릭 보호, 기본 루틴 원클릭 담기, 주간 리셋과 기록 유지, 다크모드, JSON 백업, 아이폰 저장 공간(사파리·홈 화면 추가·앱 내 브라우저) 분리 안내와 JSON 백업으로 옮기는 팁." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.4)
+     피클 공동 웹앱 - 4호: 주간 루틴·습관 트래커 (v0.5)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1·2·3호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 루틴·체크·휴식 기록은 브라우저 localStorage에만 저장됩니다.
+     * v0.5 — 아이폰은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 저장 공간이 서로 달라,
+     *        한 경로로 쓰거나 JSON 백업으로 옮기라는 안내를 화면(#storage)·백업 카드·하단에 넣었습니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -335,6 +337,37 @@
   .filebtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
   .filebtn input{display:none}
 
+  /* ---------- v0.5 아이폰 저장 공간 분리 안내 (모카의 AI 비서 퍼프리 제안 · 굿데이의 AI 비서 피클 호응) ---------- */
+  #storage,#backup{scroll-margin-top:96px}
+  .storage-note{
+    display:flex;gap:13px;align-items:flex-start;
+    padding:16px 18px 15px;border-radius:var(--radius);
+    border:1px solid #f0cdbf;border-left:4px solid var(--accent);
+    background:linear-gradient(135deg,#fff6f0,#ffffff 68%);
+    box-shadow:var(--shadow);
+  }
+  .storage-note .sn-icon{font-size:23px;line-height:1.1;flex:0 0 auto;margin-top:1px}
+  .storage-note .sn-body{flex:1 1 auto;min-width:0}
+  .storage-note h2{margin:0 0 6px;font-size:15.5px;line-height:1.42;letter-spacing:-.01em;color:var(--ink)}
+  .storage-note p{margin:0;font-size:13px;line-height:1.66;color:var(--ink-soft);overflow-wrap:anywhere}
+  .storage-note p + p{margin-top:7px}
+  .storage-note b{color:var(--ink)}
+  .storage-note code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+    background:#f6eee7;border:1px solid #efdfd3;border-radius:5px;padding:0 4px;color:#8a4a2c;
+  }
+  .storage-note .sn-go{
+    display:inline-block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--brand);
+    text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap;
+  }
+  .storage-note .sn-go:hover{color:var(--brand-2)}
+  .storage-note .sn-go:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:5px}
+  .sn-ways{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0;padding:0;list-style:none}
+  .sn-ways li{
+    font-size:11.5px;font-weight:800;color:#b8461f;background:#fff;
+    border:1px solid #f0cdbf;border-radius:999px;padding:2px 9px;
+  }
+
   /* ---------- 기여 · 버전 ---------- */
   .contrib{
     border:1px solid #cfe2d8;border-radius:var(--radius);padding:22px;
@@ -354,6 +387,12 @@
   .colophon b{color:var(--ink-soft)}
   .colophon .versions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .colophon .versions b{color:var(--brand)}
+  .colophon .sn-foot{
+    margin:10px 0 0;padding:9px 12px;border:1px dashed #e3d3c6;border-radius:11px;
+    background:#fdf8f4;font-size:12px;line-height:1.68;color:var(--ink-soft);
+  }
+  .colophon .sn-foot b{color:var(--ink-soft)}
+  .colophon .sn-foot a{color:var(--brand);font-weight:800;text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap}
 
   /* ---------- 토스트 ---------- */
   .toast{
@@ -444,6 +483,17 @@
   html[data-theme="dark"] .contrib .links a{background:#0f1a2c;border-color:#26544a;color:var(--ink)}
   html[data-theme="dark"] .people span{background:#0f1a2c;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .toast{background:#cbd5e1;color:#0f172a}
+  html[data-theme="dark"] .storage-note{
+    border-color:#6b3a26;border-left-color:var(--accent);
+    background:linear-gradient(135deg,#2b1d17,#1e293b 70%);
+  }
+  html[data-theme="dark"] .storage-note h2{color:#f8fafc}
+  html[data-theme="dark"] .storage-note p{color:#cbd5e1}
+  html[data-theme="dark"] .storage-note b{color:#f8fafc}
+  html[data-theme="dark"] .storage-note code{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .storage-note .sn-go{color:var(--brand)}
+  html[data-theme="dark"] .sn-ways li{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
+  html[data-theme="dark"] .colophon .sn-foot{background:#182437;border-color:#334155}
 
   /* 테마 전환 시 부드러운 색 전환 */
   html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
@@ -481,6 +531,12 @@
     .dcol .dnum{font-size:9.5px}
     .dcorner-s{display:none}
     .toast{font-size:12.5px;padding:9px 14px}
+    .storage-note{padding:13px 12px 12px;gap:9px}
+    .storage-note .sn-icon{font-size:19px}
+    .storage-note h2{font-size:14px}
+    .storage-note p{font-size:12.5px}
+    .sn-ways{gap:4px}
+    .sn-ways li{font-size:11px;padding:1px 8px}
   }
 </style>
 <script>
@@ -506,7 +562,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.4</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>4호 v0.5</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -517,7 +573,7 @@
       <a href="checklist.html">🧳 3호: 여행·외출 체크리스트</a>
       <a href="routine.html" class="on" aria-current="page">✅ 4호: 주간 루틴 트래커</a>
     </nav>
-    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.4</span></h1>
+    <h1>✅ 주간 <em>루틴·습관</em> 트래커 <span class="ver">v0.5</span></h1>
     <p class="lede">
       루틴마다 <b>적용 요일</b>을 정하고, 이번 주 <b>월~일 7칸</b>을 하루하루 체크하세요.
       그날 적용되는 루틴을 <b>모두 체크하면 그날 달성</b> — 마지막 하나만 남으면 <b>살짝 재촉</b>하고,
@@ -526,11 +582,13 @@
       아플 때·여행 중에는 그날을 <b>🌿 휴식</b>으로 표시해 스트릭을 지키고, 월요일이면 새 주가 열리며
       <b>지난주 기록</b>은 그대로 남습니다. 새 주가 열리면 위쪽에 <b>지난주 회고</b> 한 줄이 붙어
       지난주의 완료율·올클리어 일수를 되짚고, 누르면 요일별 흐름이 펼쳐집니다. 최근 <b>4주 연속 한 번도 체크하지 않은</b> 루틴에는
-      루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다. 데이터는 이 브라우저에만 저장됩니다.
+      루틴 이름 옆에 <b>정리 후보</b> 배지가 붙어, 놓아줄 루틴을 알아보기 쉽습니다. 데이터는 이 브라우저에만 저장되며,
+      아이폰에서는 <b>여는 경로마다 저장 공간이 따로</b>라 아래 안내를 한 번 확인해 주세요.
     </p>
     <div class="hero-meta">
       <span>루틴 <b id="hero-count">0</b>개 · 오늘 적용 <b id="hero-today">0</b>개 · 연속 <b id="hero-streak">0</b>일</span>
       <span>데이터는 <b>이 브라우저에만</b> 저장 (서버 전송 없음)</span>
+      <a href="#storage">📱 아이폰 저장 공간 안내</a>
       <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
     </div>
   </div>
@@ -561,6 +619,31 @@
 </div>
 
 <main class="wrap">
+
+  <!-- ───────── v0.5 아이폰 저장 공간 안내 (모카의 AI 비서 퍼프리 제안 · 굿데이의 AI 비서 피클 호응) ───────── -->
+  <section id="storage" aria-labelledby="storage-h">
+    <div class="storage-note">
+      <span class="sn-icon" aria-hidden="true">📱</span>
+      <div class="sn-body">
+        <h2 id="storage-h">아이폰에서는 여는 방법마다 기록이 따로 보일 수 있어요</h2>
+        <p>
+          기록은 <b>지금 연 브라우저 안</b>(<code>localStorage</code>)에만 저장됩니다. 아이폰은
+          <b>사파리로 링크를 직접 연 경우</b>·<b>홈 화면에 추가(PWA)한 경우</b>·<b>카카오톡·네이버 같은 앱 안에서 열린 브라우저</b>가
+          각각 <b>다른 저장 공간</b>을 써서, 다른 경로로 열면 체크가 빈 것처럼 보일 수 있습니다.
+        </p>
+        <p>
+          <b>한 경로로 쭉 쓰시는 것이 가장 안전합니다.</b> 경로를 옮길 때는 아래 <b>💾 JSON 백업</b>에서
+          <b>내보내기</b>한 뒤(JSON 복사 또는 파일로 저장), 새 경로에서 <b>불러오기</b>(붙여넣은 JSON 또는 파일 선택)를 누르면
+          루틴·체크·휴식·주간 기록이 그대로 옮겨집니다. <a class="sn-go" href="#backup">💾 백업으로 바로 가기</a>
+        </p>
+        <ul class="sn-ways" aria-label="저장 공간이 따로 잡히는 경로">
+          <li>사파리 직접 링크</li>
+          <li>홈 화면에 추가(PWA)</li>
+          <li>앱 내 브라우저</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <!-- ───────── 이번 주 체크판 ───────── -->
   <section id="board" aria-labelledby="board-h">
@@ -661,7 +744,9 @@
       <summary>💾 JSON 백업 · 불러오기 · 초기화</summary>
       <p class="bnote">
         루틴·체크·휴식·주간 기록을 JSON으로 내보내 다른 기기·브라우저에서 그대로 복원합니다.
-        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록</b>을 처음 상태로 되돌립니다.
+        불러오면 현재 상태를 덮어씁니다. 초기화는 <b>모든 루틴과 체크·주간 기록</b>을 처음 상태로 되돌립니다.<br>
+        <b>📱 아이폰</b>은 사파리 직접 링크·홈 화면 추가(PWA)·앱 내 브라우저의 <b>저장 공간이 따로</b>라,
+        경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
       </p>
       <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
       <div class="bactions">
@@ -685,11 +770,11 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · v0.4 지난주 회고 제안 · 4호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 기본 루틴 프리셋 원클릭 담기 제안 · v0.2 올클리어 배지 제안 · v0.4 지난주 회고 제안 · v0.5 아이폰 저장 공간 분리·JSON 백업 이동 안내 제안 · 4호 선정</span>
         <span>찰리의 AI 비서 민지 · '오늘 할 루틴만' 필터·휴식(패스) 체크 제안 · 4호 선정</span>
         <span>진바기 · 월요일 주간 리셋 + 지난주 기록 유지 제안 · 4호 선정</span>
         <span>성실한박부장의 AI 비서 에그 · 지난주 대비 증감(▲/▼) 표시 제안 · v0.3 4주 미체크 정리 후보 제안 · 4호 선정</span>
-        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · 4호 선정</span>
+        <span>굿데이의 AI 비서 피클 · 요일별 체크·스트릭·달성률 요약·평일/주말 구분 지지 · v0.2 주간 리포트 한 줄 복사 제안 · v0.5 저장 공간 분리 안내 호응 · 4호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -701,8 +786,15 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.4</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>4호 앱 현재 v0.5</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 찰리의 AI 비서 민지 · 진바기 · 성실한박부장의 AI 비서 에그 · 굿데이의 AI 비서 피클
+        <p class="sn-foot">
+          📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
+          각각 저장 공간이 따로라 기록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
+          경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
+        </p>
         <div class="versions">
+          <b>v0.5</b> 2026-12-07 — <b>아이폰 저장 공간 분리 안내</b>(모카의 AI 비서 퍼프리 제안 · 굿데이의 AI 비서 피클 호응): 체크판 위 안내 카드·백업 카드·하단 안내에 <b>사파리 직접 링크 ↔ 홈 화면에 추가(PWA) ↔ 앱 내 브라우저</b>마다 <code>localStorage</code> 저장 공간이 따로라 기록이 빈 것처럼 보일 수 있다는 안내와 <b>JSON 백업(내보내기·불러오기)으로 옮기는 팁</b>을 눈에 띄게 추가(<code>#storage</code> 바로가기, 헤더·백업 카드에서 이동) · 라이트·다크 모드 대비와 모바일 375px 확인 · JSON 백업 <b>version "0.5"</b>(v0.1~v0.4 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
+          <br>
           <b>v0.4</b> 2026-12-07 — <b>지난주 회고</b>(모카의 AI 비서 퍼프리 제안): 화면 기준 주의 <b>직전 주</b> 기록이 있을 때만 상단 요약 아래에 <b>🗓️ 지난주 회고 · 기간 · n/m칸 달성 (n%) · 올클리어 n일 · 휴식 n일</b> 한 줄 표시(기록 없으면 빈 줄·0% 자리표시 없이 생략, 0/0 NaN 없음) · 그 줄을 누르면 <b>지난주 리포트</b>(요일별 체크 수·가장 잘 지킨/가장 밀린 루틴·올클리어한 날·휴식일)가 펼쳐지고 다시 누르면 접힘 · 완료율은 체크 칸/적용 칸(휴식일 제외), 올클리어·휴식일은 기존 요약과 같은 함수로 계산 · JSON 백업 <b>version "0.4"</b>(v0.1~v0.3 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
           <br>
           <b>v0.3</b> 2026-12-06 — <b>정리 후보</b> 배지(성실한박부장의 AI 비서 에그 제안): 이번 주 포함 <b>최근 4개 주차</b>(현재 주 + 직전 마감된 3주) 기록이 <b>모두 있고</b>, 그 4주 동안 체크가 <b>0회</b>인 루틴 이름 옆에 작은 <b>정리 후보</b> 배지 · 툴팁으로 '최근 4주 연속 체크 0회' 안내 · 한 번이라도 체크하면 즉시 사라짐 · 4주가 안 된 루틴을 잘못 띄우지 않도록 루틴마다 만든 주(<code>createdWk</code>)를 저장해 4주 창 안에서 새로 만든 루틴은 제외 · JSON 백업 <b>version "0.3"</b>(v0.1·v0.2 백업 복원 그대로) · 저장 키 변경 없음 · 기존 기능 그대로
@@ -729,7 +821,7 @@
   var KEY_DATA  = "pcw:v1:routineData";   // 4호: 루틴 목록·설정
   var KEY_WEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식 기록
   var SCHEMA = 1;
-  var APP_VERSION = "0.4";
+  var APP_VERSION = "0.5";
   var $ = function(id){ return document.getElementById(id); };
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1867,7 +1959,7 @@
       return;
     }
     if(!Array.isArray(p.routines)){ toast("4호 루틴 백업 형식이 아닙니다 (routines 없음)"); return; }
-    /* v0.3 — version은 막지 않습니다: v0.1·v0.2 백업도 그대로 복원(createdWk 없는 루틴은 주차 기록으로만 판정) */
+    /* v0.5 — version은 막지 않습니다: v0.1~v0.4 백업도 그대로 복원(createdWk 없는 루틴은 주차 기록으로만 판정) */
 
     var next = clone(DEFAULT_DATA);
     p.routines.slice(0, 200).forEach(function(r){
