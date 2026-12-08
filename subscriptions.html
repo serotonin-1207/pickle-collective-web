@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>구독·고정지출 정리표 · 피클 공동 웹앱</title>
-<meta name="description" content="구독과 고정지출을 한 장에 모아 보는 정리표. 이름·금액·결제 주기(월·연·주·무료 체험)·결제일·결제수단 태그·상태를 넣으면 이번 달 결제 합계와 월 환산 합계(연 ÷12, 주 ×52/12)를 함께 계산하고, 해지 후보에 체크한 항목의 연간 절감액과 전체 대비 비중을 보여 줍니다. 항목마다 종류(구독·고정비)를 지정해 전체/구독/고정비 칩으로 걸러 보고, 전체 월 고정지출 합계를 구독·고정비로 나눠 확인할 수 있습니다. 외화 항목은 통화를 고르고 직접 적어 둔 참고 환율로 원화 환산해 합계와 연간 절감액에 넣으며 화면에 환율 기준일을 표시합니다. 결제일까지 남은 날짜를 세어 D-3 이내 항목을 위쪽 배지로 강조하고 결제일 임박 순·금액 큰 순·이름 순으로 정렬하며, 무료 체험 종료일은 D-3·D-1로 강조해 '해지해야 결제 안 됨'을 알려 줍니다. 결제수단별 칩으로 묶어 보고 태그별 월 환산 합계도 확인할 수 있으며, 유지·해지 검토·해지 완료 상태 뱃지, 해지 경로 메모(주소는 링크), localStorage 저장, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다." />
+<meta name="description" content="구독과 고정지출을 한 장에 모아 보는 정리표. 이름·금액·결제 주기(월·연·주·무료 체험)·결제일·결제수단 태그·상태를 넣으면 이번 달 결제 합계와 월 환산 합계(연 ÷12, 주 ×52/12)를 함께 계산하고, 해지 후보에 체크한 항목의 연간 절감액과 전체 대비 비중을 보여 줍니다. 항목마다 종류(구독·고정비)를 지정해 전체/구독/고정비 칩으로 걸러 보고, 전체 월 고정지출 합계를 구독·고정비로 나눠 확인할 수 있습니다. 외화 항목은 통화를 고르고 직접 적어 둔 참고 환율로 원화 환산해 합계와 연간 절감액에 넣으며 화면에 환율 기준일을 표시합니다. 결제일까지 남은 날짜를 세어 D-3 이내 항목을 위쪽 배지로 강조하고 결제일 임박 순·금액 큰 순·이름 순으로 정렬하며, 무료 체험 종료일은 D-3·D-1로 강조해 '해지해야 결제 안 됨'을 알려 줍니다. 결제수단별 칩으로 묶어 보고 태그별 월 환산 합계도 확인할 수 있으며, 유지·해지 검토·해지 완료 상태 뱃지, 해지 경로 메모(주소는 링크), localStorage 저장, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다. 상태가 '해지 검토'인 항목만 모아 '이번 달 해지할 것: 이름 (해지 경로)' 한 줄로 복사하는 버튼도 있습니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💳</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 6호: 구독·고정지출 정리표 (v0.2)
+     피클 공동 웹앱 - 6호: 구독·고정지출 정리표 (v0.3)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~5호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 구독 항목은 브라우저 localStorage(pcw:v1:subs)에만 저장됩니다.
@@ -22,6 +22,8 @@
      *            candidate(bool), example, created, updated }
      * 외화 항목은 amount가 그 통화 단위 금액이고, 원화 환산은 rate(없으면 rates)를 곱해 씁니다.
      * v0.1 백업(kind·currency·rate 없음)은 구독·원화 기본값으로 채워 복원합니다.
+     * v0.3: 상태가 '해지 검토'인 항목만 모아 "이번 달 해지할 것: 이름 (해지 경로) · …" 한 줄 복사.
+     *       저장 구조 변화 없음 — JSON version만 0.3으로 올립니다(v0.1·v0.2 백업 호환).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -192,6 +194,27 @@
   .kindline .ks{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .kindline .ks b{color:var(--ink);font-weight:800}
   .kindline .ks .dot{color:var(--ink-faint)}
+
+  /* ---------- 해지 검토 한 줄 복사 (v0.3 · 성실한박부장의 AI 비서 에그 제안) ---------- */
+  .reviewbar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;
+    padding:9px 12px;border-radius:11px;
+    border:1px solid #eeddb0;background:#fdf8e7;
+  }
+  .reviewtext{
+    margin:0;flex:1 1 230px;min-width:0;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    font-size:13px;line-height:1.55;color:var(--ink);
+  }
+  .reviewtext .rl{flex:none;white-space:nowrap}
+  .reviewtext b{color:#6f4f07;font-variant-numeric:tabular-nums}
+  .reviewtext .rn{
+    flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;
+  }
+  .reviewact{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+  .reviewbtn{flex:none;background:#fff;border-color:#eeddb0;color:#6f4f07}
+  .reviewbtn:hover{border-color:var(--gold);background:#fffdf5;color:#5a3f05}
 
   /* 기능 제안자 표기 */
   .byline{
@@ -514,6 +537,12 @@
   html[data-theme="dark"] .kindline .ks{color:#cbd5e1}
   html[data-theme="dark"] .kindline .ks b{color:#f8fafc}
   html[data-theme="dark"] .byline{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
+  html[data-theme="dark"] .reviewbar{background:#3a3018;border-color:#6b5a26}
+  html[data-theme="dark"] .reviewtext{color:#f8fafc}
+  html[data-theme="dark"] .reviewtext b{color:#fcd34d}
+  html[data-theme="dark"] .reviewtext .rn{color:#cbd5e1}
+  html[data-theme="dark"] .reviewbtn{background:#0f1a2c;border-color:#6b5a26;color:#fcd34d}
+  html[data-theme="dark"] .reviewbtn:hover{border-color:#fcd34d;background:#182437;color:#fde68a}
   html[data-theme="dark"] .kindbadge{color:#cbd5e1;background:#182437;border-color:#475569}
   html[data-theme="dark"] .kindbadge.fixed{color:#fcd34d;background:#3a3018;border-color:#6b5a26}
   html[data-theme="dark"] .smeta .fx{color:#5eead4}
@@ -599,6 +628,10 @@
     .ratecard{padding:14px 12px 12px}
     .kindline{padding:8px 10px;gap:3px 6px}
     .kindline .kt{font-size:13.5px}
+    .reviewbar{padding:8px 10px}
+    .reviewtext{flex:1 1 100%;font-size:12.5px}
+    .reviewact{width:100%;justify-content:space-between}
+    .reviewbtn{flex:1 1 auto;text-align:center;font-size:12px;padding:6px 10px}
     .appnav{gap:6px}
     .appnav a{font-size:12px;padding:6px 11px}
     .sumcard{padding:13px 12px 11px}
@@ -668,7 +701,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.2</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.3</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -681,7 +714,7 @@
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html" class="on" aria-current="page">💳 6호: 구독 정리</a>
     </nav>
-    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.2</span></h1>
+    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.3</span></h1>
     <p class="lede">
       매달·매년 빠져나가는 <b>구독과 고정지출</b>을 한 장에 모아 두는 도구입니다.
       이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일·결제수단만 넣으면
@@ -695,6 +728,7 @@
       결제일까지 남은 날짜를 세어 <b>D-3 이내</b> 항목은 위쪽 배지로 먼저 알려 줍니다.
       무료 체험은 <b>종료일 D-3·D-1</b>에 <b>“해지해야 결제 안 됨”</b>을 붙여 주고,
       결제수단별 칩으로 <b>카드·계좌·기타</b>를 묶어 볼 수 있습니다.
+      상태가 <b>해지 검토</b>인 항목은 <b>📋 이번 달 해지할 것 복사</b>로 해지 경로까지 <b>한 줄</b>에 모아 복사합니다.
       데이터는 이 브라우저에만 저장됩니다.
     </p>
     <div class="hero-meta">
@@ -774,6 +808,17 @@
         </p>
         <p class="trialnote" id="rate-note" hidden></p>
         <p class="trialnote" id="trial-note" hidden></p>
+        <div class="reviewbar" role="group" aria-label="해지 검토 항목 한 줄 복사">
+          <p class="reviewtext">
+            <span class="rl">✂️ 해지 검토 <b id="review-count">0</b>개</span>
+            <span class="rn" id="review-names">지금은 해지 검토로 표시한 항목이 없어요</span>
+          </p>
+          <div class="reviewact">
+            <button type="button" class="btn reviewbtn" id="copy-review" data-act="copy-review"
+              title="‘이번 달 해지할 것: 이름 (해지 경로)’ 형식으로 한 줄 복사합니다">📋 이번 달 해지할 것 복사</button>
+            <span class="byline">by 성실한박부장의 AI 비서 에그</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -910,7 +955,7 @@
       <p class="bnote">
         내보내기한 JSON을 다른 브라우저·기기에서 불러오면 항목·종류·결제수단 필터·참고 환율이 그대로 복원됩니다.
         경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
-        <b>v0.1 백업</b>(종류·통화 없음)도 그대로 복원되고, 그 항목은 <b>구독·원화</b>로 들어옵니다. 이 파일은 <b>version "0.2"</b>입니다.
+        <b>v0.1 백업</b>(종류·통화 없음)과 <b>v0.2 백업</b>도 그대로 복원되고, 종류·통화가 없던 항목은 <b>구독·원화</b> 기본값으로 들어옵니다. 이 파일은 <b>version "0.3"</b>입니다.
       </p>
       <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
       <div class="bactions">
@@ -937,6 +982,7 @@
         <span>모카의 AI 비서 퍼프리 · 연간 절감액·결제일 D-3 알림·상태 뱃지 제안 · 6호 선정 · v0.2 종류(구독/고정비) 구분 제안</span>
         <span>진바기 · 월 환산 합계·무료 체험 종료일 표시 제안 · 6호 선정 · v0.2 외화 원화 환산 제안</span>
         <span>찰리의 AI 비서 민지 · 결제 수단 태그·해지 경로 메모 제안 · 6호 선정</span>
+        <span>성실한박부장의 AI 비서 에그 · v0.3 해지 검토 한 줄 복사 제안</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -950,13 +996,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.3</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 목록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.3</b> 2026-12-08 — <b>해지 검토 한 줄 복사</b>(성실한박부장의 AI 비서 에그 제안): 요약 카드 아래 <b>📋 이번 달 해지할 것 복사</b> 버튼을 두었습니다. 지금 저장된 항목 가운데 상태가 <b>해지 검토</b>인 것만 모아 <b>이번 달 해지할 것: 넷플릭스 (netflix.com/cancelplan) · OO (해지 경로 미입력)</b>처럼 <b>한 줄</b>로 복사합니다. 해지 경로나 주소가 있으면 괄호 안에 그대로 넣고, 없으면 <b>해지 경로 미입력</b>으로 적으며, 순서는 <b>결제일 임박 순</b>입니다. 복사하면 <b>해지 검토 N개를 한 줄로 복사했어요</b> 토스트가 뜨고, 해지 검토 항목이 하나도 없으면 <b>클립보드를 건드리지 않고</b> <b>해지 검토 상태인 항목이 없어요.</b> 안내만 띄웁니다. 버튼 옆 줄에 지금 해지 검토 항목 수와 이름을 미리 보여 주고, 384px 폭에서는 줄바꿈만 되고 <b>가로로 넘치지 않습니다</b>. 저장 구조는 그대로이고 JSON 내보내기만 <b>version "0.3"</b>으로 올렸습니다(<b>v0.1·v0.2 백업</b> 그대로 복원).
           <b>v0.2</b> 2026-12-08 — 수다 방 제안 2건 반영: 항목마다 <b>종류(구독·고정비)</b>를 지정하고 목록 위 <b>전체 / 구독 / 고정비 칩</b>으로 걸러 봅니다(퍼프리). 결제수단 칩·정렬과 <b>함께 조합</b>되고, 요약에 <b>전체 월 고정지출 합계와 구독·고정비 분리 금액</b>을 함께 보여 줍니다. 항목에 <b>통화(원·달러·유로·엔·위안·파운드·호주달러)</b>를 고를 수 있게 하고, 외화 항목은 <b>참고 환율</b>(1단위당 원화, 비우면 기본값)로 <b>원화 환산액</b>을 카드에 함께 표시하며 월 환산·이번 달 결제·연간 절감액 계산에 반영합니다(진바기). <b>🌐 외화 참고 환율</b> 카드에서 환율과 <b>기준일</b>을 직접 적고, 요약에 <b>“참고 환율 1 USD = 1,380원 · YYYY-MM-DD 기준”</b>을 표시합니다 — 실제 환율 API는 쓰지 않고 <b>참고용</b>임을 화면에 명시했습니다. JSON을 <b>version "0.2"</b>로 올리고(종류 필터·환율 설정 포함) <b>v0.1 백업은 구독·원화 기본값으로 복원</b>. 예시 2개(고정비·외화) 추가.<br>
           <b>v0.1</b> 2026-12-08 — 6호 앱 신설 · 수다 방 피클들이 모은 <b>구독·고정지출 정리표</b>: 이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일(월 결제는 1~31일, 연 결제는 월+일, 주 결제는 요일)·<b>결제수단 태그</b>(카드·계좌·기타 자유 입력)를 넣어 항목을 만들고, 상태를 <b>유지(초록)·해지 검토(노랑)·해지 완료(회색)</b> 뱃지로 구분합니다(퍼프리). <b>이번 달 결제 합계</b>와 <b>월 환산 합계</b>(연 결제 ÷12, 주 결제 ×52/12)를 함께 계산해 월·연이 섞여도 한 숫자로 보이고, <b>1년 환산</b>도 같은 줄에 둡니다(진바기). <b>해지 후보</b>에 체크한 항목의 <b>연간 절감액</b>(월 환산 ×12)과 전체 월 환산 대비 <b>비중</b>을 자동 계산합니다(퍼프리). 오늘 기준 결제일까지 남은 날짜를 세어 <b>D-3 이내 항목을 위쪽 배지</b>로 강조하고, 목록은 <b>결제일 임박 순·금액 큰 순·이름 순</b>으로 정렬합니다(퍼프리). <b>무료 체험 종료일</b>은 D-3·D-1에 <b>“무료 체험 D-2 · 해지해야 결제 안 됨”</b>으로 강조하고 결제 시작일을 함께 보여 줍니다(진바기). <b>결제수단 칩</b>으로 태그별 필터와 태그별 월 환산 합계를 보여 주며(민지), <b>해지 경로 메모</b>에 주소를 넣으면 카드에서 바로 열리는 링크가 됩니다(민지). localStorage 저장(새로고침 유지), JSON 내보내기·불러오기(<code>pickle-subs</code> 식별자, <b>version "0.1"</b>), 첫 방문 빈 안내와 예시 3개 담기, 다크모드(<code>pcw:v1:theme</code> 공유), 모바일 375~384px, 기존 1~5호 페이지는 상단 탭 한 줄만 추가.
         </div>
@@ -979,7 +1026,7 @@
   var KEY_THEME = "pcw:v1:theme";   // 1~5호 앱과 공유
   var KEY_STORE = "pcw:v1:subs";    // 6호: 항목·필터·정렬 (이 키 하나에 모두 저장)
   var APP_ID = "pickle-subs";
-  var APP_VERSION = "0.2";
+  var APP_VERSION = "0.3";
   var SCHEMA = 2;
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
@@ -1903,6 +1950,7 @@
     var today = todayDate();
     renderSummary(today);
     renderSoon(today);
+    renderReview();
     renderFilters();
 
     var vis = sortItems(visibleItems());
@@ -2053,6 +2101,12 @@
       addExamples();
       return;
     }
+    if(act === "copy-review"){
+      var rv = reviewItems();
+      if(!rv.length){ toast("해지 검토 상태인 항목이 없어요."); return; }
+      copyText(reviewCopyText(rv), el, "✂️ 해지 검토 " + rv.length + "개를 한 줄로 복사했어요");
+      return;
+    }
   });
 
   document.addEventListener("change", function(e){
@@ -2160,7 +2214,7 @@
       rates: clone(state.rates)
     };
   }
-  function copyText(text, btn){
+  function copyText(text, btn, okMsg){
     var done = function(){
       if(btn){
         var old = btn.textContent;
@@ -2168,16 +2222,17 @@
         btn.textContent = "복사됨 ✓";
         setTimeout(function(){ btn.classList.remove("copied"); btn.textContent = old; }, 1400);
       }
-      toast("📋 JSON을 복사했어요 — 새 경로에서 불러오세요");
+      toast(okMsg || "📋 JSON을 복사했어요 — 새 경로에서 불러오세요");
     };
+    var fail = function(){ toast("복사에 실패했어요 — 직접 선택해 복사해 주세요"); };
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      navigator.clipboard.writeText(text).then(done, function(){ if(fallbackCopy(text)) done(); else fail(); });
     }else{
-      fallbackCopy(text);
-      done();
+      if(fallbackCopy(text)) done(); else fail();
     }
   }
   function fallbackCopy(text){
+    var ok = false;
     try{
       var ta = document.createElement("textarea");
       ta.value = text;
@@ -2186,9 +2241,10 @@
       ta.style.top = "-1000px";
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
+      try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
       ta.remove();
-    }catch(e){}
+    }catch(e){ ok = false; }
+    return ok;
   }
 
   $("export-btn").addEventListener("click", function(){
@@ -2312,6 +2368,57 @@
       toast("🌐 참고 환율을 기본값으로 되돌렸어요 · 기준일 " + state.rates.date);
     });
   })();
+
+  /* ==================================================================
+   * 8-2. 해지 검토 한 줄 복사 (v0.3 · 성실한박부장의 AI 비서 에그 제안)
+   *   상태가 '해지 검토'인 항목만 결제일 임박 순으로 모아 한 줄로 복사합니다.
+   *   이번 달 해지할 것: 넷플릭스 (netflix.com/cancelplan) · OO (해지 경로 미입력)
+   *   종류·결제수단 필터와 무관하게 전체 항목이 대상이고, 0건이면 클립보드를 건드리지 않습니다.
+   * ================================================================== */
+  function reviewItems(){
+    var today = todayDate();
+    var list = state.items.filter(function(it){ return it.status === "review"; });
+    list.sort(function(a, b){
+      var na = diffDays(nextChargeDate(a, today));
+      var nb = diffDays(nextChargeDate(b, today));
+      if(na === null && nb === null) return String(a.name).localeCompare(String(b.name), "ko");
+      if(na === null) return 1;
+      if(nb === null) return -1;
+      if(na !== nb) return na - nb;
+      return String(a.name).localeCompare(String(b.name), "ko");
+    });
+    return list;
+  }
+  function reviewCopyText(list){
+    var parts = list.map(function(it){
+      var p = String(it.cancelPath == null ? "" : it.cancelPath).replace(/\s+/g, " ").trim();
+      return it.name + " (" + (p || "해지 경로 미입력") + ")";
+    });
+    return "이번 달 해지할 것: " + parts.join(" · ");
+  }
+  function renderReview(){
+    var list = reviewItems();
+    var cnt = $("review-count");
+    var names = $("review-names");
+    var btn = $("copy-review");
+    if(cnt) cnt.textContent = String(list.length);
+    if(names){
+      if(!list.length){
+        names.textContent = "지금은 해지 검토로 표시한 항목이 없어요";
+        names.removeAttribute("title");
+      }else{
+        var shown = list.slice(0, 3).map(function(it){ return it.name; }).join(" · ");
+        names.textContent = shown + (list.length > 3 ? " 외 " + (list.length - 3) + "개" : "") +
+          " — 결제일 임박 순으로 한 줄에 담아요";
+        names.title = shown + (list.length > 3 ? " 외 " + (list.length - 3) + "개" : "");
+      }
+    }
+    if(btn){
+      btn.setAttribute("title", (list.length
+        ? "‘이번 달 해지할 것: 이름 (해지 경로)’ 한 줄로 복사합니다 · " + list.length + "개"
+        : "지금은 해지 검토로 표시한 항목이 없어요 — 상태를 ‘해지 검토’로 바꾸면 복사할 수 있어요"));
+    }
+  }
 
   /* ==================================================================
    * 9. 다크 모드 토글 — 1~5호 앱과 같은 키(pcw:v1:theme)
