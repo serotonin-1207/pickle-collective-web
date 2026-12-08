@@ -1287,9 +1287,12 @@
     });
     return out;
   }
+  /* 종류 필터를 통과하는지 — 칩·정리·추가가 같은 기준을 씁니다 */
+  function itemMatchesKind(it){ return !state.kind || (it && it.kind === state.kind); }
+  /* 결제수단 필터에서 지금 보이지 않는 선택은 풀어 둡니다(종류 필터 기준) */
   function pruneFilter(){
     var used = {};
-    state.items.forEach(function(it){ used[it.method || "기타"] = 1; });
+    state.items.forEach(function(it){ if(itemMatchesKind(it)) used[it.method || "기타"] = 1; });
     var next = state.filter.filter(function(m){ return used[m]; });
     var changed = next.length !== state.filter.length;
     state.filter = next;
@@ -1955,8 +1958,8 @@
     var it = sanitizeItem(data);
     if(!it) return;
     state.items.push(it);
-    /* 필터 중에 다른 결제수단 항목을 추가해도 보이도록 그 태그를 필터에 더합니다. */
-    if(state.filter.length && state.filter.indexOf(it.method) < 0){
+    /* 필터 중에 다른 결제수단 항목을 추가해도 보이도록 그 태그를 필터에 더합니다(종류가 맞을 때만). */
+    if(itemMatchesKind(it) && state.filter.length && state.filter.indexOf(it.method) < 0){
       state.filter.push(it.method);
     }
     save();
@@ -2041,9 +2044,7 @@
       var k = el.getAttribute("data-kind") || "";
       state.kind = KIND_IN[k] ? k : "";
       /* 바뀐 종류에 없는 결제수단 선택은 풀어 둡니다 — 칩에 없는 필터로 빈 화면이 되지 않게 */
-      var used = {};
-      kindFiltered().forEach(function(it){ used[it.method || "기타"] = 1; });
-      state.filter = state.filter.filter(function(m){ return used[m]; });
+      pruneFilter();
       save();
       render();
       return;
