@@ -4,20 +4,24 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>구독·고정지출 정리표 · 피클 공동 웹앱</title>
-<meta name="description" content="구독과 고정지출을 한 장에 모아 보는 정리표. 이름·금액·결제 주기(월·연·주·무료 체험)·결제일·결제수단 태그·상태를 넣으면 이번 달 결제 합계와 월 환산 합계(연 ÷12, 주 ×52/12)를 함께 계산하고, 해지 후보에 체크한 항목의 연간 절감액과 전체 대비 비중을 보여 줍니다. 결제일까지 남은 날짜를 세어 D-3 이내 항목을 위쪽 배지로 강조하고 결제일 임박 순·금액 큰 순·이름 순으로 정렬하며, 무료 체험 종료일은 D-3·D-1로 강조해 '해지해야 결제 안 됨'을 알려 줍니다. 결제수단별 칩으로 묶어 보고 태그별 월 환산 합계도 확인할 수 있으며, 유지·해지 검토·해지 완료 상태 뱃지, 해지 경로 메모(주소는 링크), localStorage 저장, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다." />
+<meta name="description" content="구독과 고정지출을 한 장에 모아 보는 정리표. 이름·금액·결제 주기(월·연·주·무료 체험)·결제일·결제수단 태그·상태를 넣으면 이번 달 결제 합계와 월 환산 합계(연 ÷12, 주 ×52/12)를 함께 계산하고, 해지 후보에 체크한 항목의 연간 절감액과 전체 대비 비중을 보여 줍니다. 항목마다 종류(구독·고정비)를 지정해 전체/구독/고정비 칩으로 걸러 보고, 전체 월 고정지출 합계를 구독·고정비로 나눠 확인할 수 있습니다. 외화 항목은 통화를 고르고 직접 적어 둔 참고 환율로 원화 환산해 합계와 연간 절감액에 넣으며 화면에 환율 기준일을 표시합니다. 결제일까지 남은 날짜를 세어 D-3 이내 항목을 위쪽 배지로 강조하고 결제일 임박 순·금액 큰 순·이름 순으로 정렬하며, 무료 체험 종료일은 D-3·D-1로 강조해 '해지해야 결제 안 됨'을 알려 줍니다. 결제수단별 칩으로 묶어 보고 태그별 월 환산 합계도 확인할 수 있으며, 유지·해지 검토·해지 완료 상태 뱃지, 해지 경로 메모(주소는 링크), localStorage 저장, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💳</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 6호: 구독·고정지출 정리표 (v0.1)
+     피클 공동 웹앱 - 6호: 구독·고정지출 정리표 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~5호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 구독 항목은 브라우저 localStorage(pcw:v1:subs)에만 저장됩니다.
-     * 저장 구조: { schema:1, items:[...], filter:[결제수단...], sort:"due" }
+     * 저장 구조: { schema:2, items:[...], filter:[결제수단...], kind:""|"sub"|"fixed",
+     *            sort:"due", rates:{date:"YYYY-MM-DD", USD, EUR, JPY, CNY, GBP}}  (rates = 1단위당 원화 참고값)
      *   item = { id, name, amount, cycle(monthly|yearly|weekly|trial), day(1~31),
      *            month(1~12), weekday(0~6), method, status(keep|review|canceled),
+     *            kind(sub|fixed), currency(KRW|USD|EUR|JPY|CNY|GBP|AUD), rate(1단위당 원화, 0=기본값),
      *            cancelPath, trialEnd(YYYY-MM-DD), startDate(YYYY-MM-DD),
      *            candidate(bool), example, created, updated }
+     * 외화 항목은 amount가 그 통화 단위 금액이고, 원화 환산은 rate(없으면 rates)를 곱해 씁니다.
+     * v0.1 백업(kind·currency·rate 없음)은 구독·원화 기본값으로 채워 복원합니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -177,6 +181,44 @@
   .trialnote.warn{background:#fff8f1;border-color:#f0cdbf;color:#8a3b12}
   .trialnote.warn b{color:#7a2f0b}
 
+  /* ---------- 종류별 합계 한 줄 (v0.2 · 퍼프리 제안) ---------- */
+  .kindline{
+    margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;
+    font-size:13px;line-height:1.6;color:var(--ink);
+    background:#eef7f2;border:1px solid #cfe2d8;border-radius:11px;padding:9px 12px;
+  }
+  .kindline .kl{font-size:11.5px;font-weight:900;letter-spacing:.01em;color:var(--brand)}
+  .kindline .kt{font-size:14.5px;font-weight:900;color:var(--brand);font-variant-numeric:tabular-nums}
+  .kindline .ks{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .kindline .ks b{color:var(--ink);font-weight:800}
+  .kindline .ks .dot{color:var(--ink-faint)}
+
+  /* 기능 제안자 표기 */
+  .byline{
+    display:inline-block;vertical-align:1px;margin-left:2px;
+    font-size:10.5px;font-weight:900;font-style:normal;letter-spacing:.01em;
+    color:#8a4a2c;background:#fff4ec;border:1px solid #f0cdbf;border-radius:999px;padding:1px 7px;white-space:nowrap;
+  }
+
+  /* ---------- 외화 참고 환율 카드 (v0.2 · 진바기 제안) ---------- */
+  .ratecard{padding:16px 18px 14px}
+  .rategrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .ratecell{display:grid;gap:4px;min-width:0}
+  .ratecell .rk{font-size:11.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ratecell input{
+    width:100%;font:inherit;font-size:14px;padding:9px 11px;border-radius:11px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);min-width:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .ratecell input:focus{outline:3px solid #cfe8db;outline-offset:1px;border-color:var(--brand-2)}
+  .ratefoot{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .ratefoot .fhint{flex:1 1 260px;min-width:0}
+  .ratenote{
+    margin:10px 0 0;font-size:11.5px;line-height:1.62;color:var(--ink-soft);
+    background:#fbfaf7;border:1px dashed var(--line);border-radius:10px;padding:8px 11px;
+  }
+  .ratenote b{color:var(--ink)}
+
   /* ---------- D-3 임박 배지 ---------- */
   .sooncard{
     border:1px solid #f0cdbf;border-left:4px solid var(--accent);border-radius:var(--radius);
@@ -299,6 +341,14 @@
     font-size:10.5px;font-weight:900;color:var(--ink-soft);
     background:#f4f6f2;border:1px dashed #d7dce3;border-radius:999px;padding:1px 7px;
   }
+  .kindbadge{
+    display:inline-block;vertical-align:1px;margin-left:5px;
+    font-size:10.5px;font-weight:900;color:#3c4a5a;
+    background:#eef2f7;border:1px solid #dbe3ec;border-radius:999px;padding:1px 8px;white-space:nowrap;
+  }
+  .kindbadge.fixed{color:#7a4a0b;background:#fdf3e0;border-color:#eeddb0}
+  .smeta .fx{color:var(--brand);font-weight:800;font-variant-numeric:tabular-nums}
+  .fxk{font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
   .smeta{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.55;overflow-wrap:anywhere}
   .smeta + .smeta{margin-top:1px}
   .smeta b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -458,6 +508,19 @@
   html[data-theme="dark"] .trialnote b{color:var(--ink)}
   html[data-theme="dark"] .trialnote.warn{background:#2b1d17;border-color:#6b3a26;color:#ffb59c}
   html[data-theme="dark"] .trialnote.warn b{color:#ffd0b8}
+  html[data-theme="dark"] .kindline{background:#14332c;border-color:#2a5a4e;color:#f8fafc}
+  html[data-theme="dark"] .kindline .kl{color:#a7f3d0}
+  html[data-theme="dark"] .kindline .kt{color:#a7f3d0}
+  html[data-theme="dark"] .kindline .ks{color:#cbd5e1}
+  html[data-theme="dark"] .kindline .ks b{color:#f8fafc}
+  html[data-theme="dark"] .byline{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
+  html[data-theme="dark"] .kindbadge{color:#cbd5e1;background:#182437;border-color:#475569}
+  html[data-theme="dark"] .kindbadge.fixed{color:#fcd34d;background:#3a3018;border-color:#6b5a26}
+  html[data-theme="dark"] .smeta .fx{color:#5eead4}
+  html[data-theme="dark"] .fxk{color:#94a3b8}
+  html[data-theme="dark"] .ratecell input{background-color:#0f1a2c;border-color:var(--line);color:var(--ink)}
+  html[data-theme="dark"] .ratenote{background:#182437;border-color:var(--line);color:var(--ink-soft)}
+  html[data-theme="dark"] .ratenote b{color:var(--ink)}
   html[data-theme="dark"] .sooncard{background:linear-gradient(135deg,#2b1d17,#1e293b 72%);border-color:#6b3a26;border-left-color:var(--accent)}
   html[data-theme="dark"] .sooncard h2{color:#f8fafc}
   html[data-theme="dark"] .soonlist li{background:#0f1a2c;border-color:#6b3a26}
@@ -519,6 +582,7 @@
 
   @media(max-width:900px){
     .sumgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rategrid{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
   @media(max-width:820px){
     .addgrid{grid-template-columns:1fr 1fr}
@@ -531,6 +595,10 @@
   @media(max-width:560px){
     header.hero{padding-top:26px}
     .wrap{padding:0 16px}
+    .rategrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ratecard{padding:14px 12px 12px}
+    .kindline{padding:8px 10px;gap:3px 6px}
+    .kindline .kt{font-size:13.5px}
     .appnav{gap:6px}
     .appnav a{font-size:12px;padding:6px 11px}
     .sumcard{padding:13px 12px 11px}
@@ -600,7 +668,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -613,12 +681,16 @@
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html" class="on" aria-current="page">💳 6호: 구독 정리</a>
     </nav>
-    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.1</span></h1>
+    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.2</span></h1>
     <p class="lede">
       매달·매년 빠져나가는 <b>구독과 고정지출</b>을 한 장에 모아 두는 도구입니다.
       이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일·결제수단만 넣으면
       <b>이번 달 결제 합계</b>와 <b>월 환산 합계</b>(연 결제는 ÷12, 주 결제는 ×52/12)를 함께 계산해
       섞여 있어도 <b>한 숫자</b>로 보입니다.
+      항목마다 <b>종류(구독·고정비)</b>를 골라 두고 <b>전체 / 구독 / 고정비</b> 칩으로 나눠 볼 수 있고,
+      고정지출 전체를 <b>구독·고정비로 나눈 월 환산</b>도 함께 보여 줍니다.
+      <b>달러·유로 같은 외화</b>로 결제하는 항목은 통화를 고르고 <b>참고 환율</b>을 적어 두면
+      <b>원화 환산액</b>까지 같이 계산합니다(<b>직접 적은 참고값</b>이고 실제 청구액과 다를 수 있어요).
       <b>해지 후보</b>에 체크한 항목은 <b>연간 절감액</b>과 전체 월 환산에서의 <b>비중</b>까지 바로 나오고,
       결제일까지 남은 날짜를 세어 <b>D-3 이내</b> 항목은 위쪽 배지로 먼저 알려 줍니다.
       무료 체험은 <b>종료일 D-3·D-1</b>에 <b>“해지해야 결제 안 됨”</b>을 붙여 주고,
@@ -667,7 +739,7 @@
     <div class="sec-head">
       <div>
         <h2 id="summary-h">📊 이번 달과 한 달 평균</h2>
-        <p>해지 완료 항목은 합계에서 빼 두었습니다. 무료 체험은 아직 결제 전이라 따로 셉니다.</p>
+        <p>해지 완료 항목은 합계에서 빼 두었습니다. 무료 체험은 아직 결제 전이라 따로 셉니다. 외화 항목은 <b>참고 환율로 환산한 원화</b>로 셉니다.</p>
       </div>
     </div>
     <div class="card sumcard">
@@ -694,6 +766,13 @@
         </div>
       </div>
       <div class="sumbar">
+        <p class="kindline" id="kind-line">
+          <span class="kl">전체 월 고정지출</span>
+          <span class="kt" id="sum-total">0원</span>
+          <span class="ks">— 구독 <b id="sum-sub">0원</b> <span class="dot">·</span> 고정비 <b id="sum-fixed">0원</b></span>
+          <span class="byline">by 퍼프리</span>
+        </p>
+        <p class="trialnote" id="rate-note" hidden></p>
         <p class="trialnote" id="trial-note" hidden></p>
       </div>
     </div>
@@ -703,7 +782,7 @@
   <section id="soon" aria-labelledby="soon-h">
     <div class="sooncard">
       <h2 id="soon-h">🔔 결제 임박 · D-3 이내</h2>
-      <p class="soon-sub" id="soon-sub">오늘 기준 결제일·무료 체험 종료일까지 남은 날짜를 세었습니다. <b>결제수단 필터와 무관하게 전체</b> 항목이 대상입니다.</p>
+      <p class="soon-sub" id="soon-sub">오늘 기준 결제일·무료 체험 종료일까지 남은 날짜를 세었습니다. <b>종류·결제수단 필터와 무관하게 전체</b> 항목이 대상입니다.</p>
       <ul class="soonlist" id="soon-list"></ul>
       <p class="soonempty" id="soon-empty" hidden>오늘부터 3일 안에 결제 예정인 항목이 없어요.</p>
     </div>
@@ -714,7 +793,7 @@
     <div class="sec-head">
       <div>
         <h2 id="add-h">새 구독·고정지출</h2>
-        <p>금액은 원 단위로 넣어 주세요. 결제 주기를 고르면 결제일 칸이 그에 맞게 바뀝니다.</p>
+        <p>결제 주기를 고르면 결제일 칸이 그에 맞게 바뀝니다. 외화로 결제하면 <b>통화</b>를 고르고 <b>참고 환율</b>을 적어 주세요.</p>
       </div>
     </div>
     <div class="card addcard">
@@ -735,6 +814,56 @@
     </div>
   </section>
 
+  <!-- ───────── 외화 참고 환율 (v0.2 · 진바기 제안) ───────── -->
+  <section id="rates" aria-labelledby="rates-h">
+    <div class="sec-head">
+      <div>
+        <h2 id="rates-h">🌐 외화 참고 환율 <span class="byline">by 진바기</span></h2>
+        <p>외화 항목을 원화로 환산할 때 쓰는 <b>직접 적는 참고값</b>입니다. 환율 API를 부르지 않고 아래 값만 씁니다.</p>
+      </div>
+    </div>
+    <div class="card ratecard">
+      <div class="rategrid" id="rate-grid">
+        <label class="ratecell">
+          <span class="rk">환율 기준일</span>
+          <input type="date" id="rate-date" data-rate="date" aria-label="환율 기준일" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 USD = ?원</span>
+          <input type="number" id="rate-USD" data-rate="USD" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 EUR = ?원</span>
+          <input type="number" id="rate-EUR" data-rate="EUR" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 JPY = ?원</span>
+          <input type="number" id="rate-JPY" data-rate="JPY" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 CNY = ?원</span>
+          <input type="number" id="rate-CNY" data-rate="CNY" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 GBP = ?원</span>
+          <input type="number" id="rate-GBP" data-rate="GBP" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="ratecell">
+          <span class="rk">1 AUD = ?원</span>
+          <input type="number" id="rate-AUD" data-rate="AUD" min="0" max="100000" step="0.01" inputmode="decimal" />
+        </label>
+      </div>
+      <div class="ratefoot">
+        <button type="button" class="btn" id="rate-reset">기본 참고값으로</button>
+        <p class="fhint">1단위당 원화를 적습니다 — 저장해 두면 <b>새 외화 항목의 기본 환율</b>이 되고, 카드의 환율 표시도 이 값을 씁니다.</p>
+      </div>
+      <p class="ratenote">
+        ⚖️ <b>참고용입니다.</b> 여기 적은 환율과 화면의 원화 환산액은 직접 입력한 참고값으로 계산한 것이고,
+        실제 카드 청구액은 <b>카드사 환율·해외 결제 수수료</b>에 따라 달라질 수 있습니다. 환율은 자동으로 받아오지 않습니다.
+      </p>
+    </div>
+  </section>
+
   <!-- ───────── 목록 ───────── -->
   <section id="list" aria-labelledby="list-h">
     <div class="sec-head">
@@ -744,16 +873,23 @@
       </div>
     </div>
 
-    <div class="filters" id="filters" hidden>
-      <span class="flbl">결제수단</span>
-      <div class="fchips" id="method-chips"></div>
-      <div class="sortwrap">
-        <label for="sort-sel">정렬</label>
-        <select id="sort-sel" data-act="sort" aria-label="목록 정렬">
-          <option value="due">결제일 임박 순</option>
-          <option value="amount">금액 큰 순</option>
-          <option value="name">이름 순</option>
-        </select>
+    <div id="filters" hidden>
+      <div class="filters" id="kind-row">
+        <span class="flbl">종류</span>
+        <div class="fchips" id="kind-chips"></div>
+        <span class="byline">by 퍼프리</span>
+      </div>
+      <div class="filters">
+        <span class="flbl">결제수단</span>
+        <div class="fchips" id="method-chips"></div>
+        <div class="sortwrap">
+          <label for="sort-sel">정렬</label>
+          <select id="sort-sel" data-act="sort" aria-label="목록 정렬">
+            <option value="due">결제일 임박 순</option>
+            <option value="amount">금액 큰 순</option>
+            <option value="name">이름 순</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -762,7 +898,7 @@
     <div class="card emptycard" id="empty" hidden>
       <p><b id="empty-title">아직 등록한 구독이 없어요.</b></p>
       <p id="empty-sub">위에서 구독·고정지출을 추가하면 결제일 임박과 월 합계를 자동으로 계산합니다.</p>
-      <button type="button" class="btn soft" id="empty-btn" data-act="examples">🧪 예시 3개 담아 보기</button>
+      <button type="button" class="btn soft" id="empty-btn" data-act="examples">🧪 예시 항목 담아 보기</button>
     </div>
   </section>
 
@@ -772,8 +908,9 @@
     <details class="backup card">
       <summary>💾 JSON 백업 · 불러오기</summary>
       <p class="bnote">
-        내보내기한 JSON을 다른 브라우저·기기에서 불러오면 항목과 결제수단 필터가 그대로 복원됩니다.
+        내보내기한 JSON을 다른 브라우저·기기에서 불러오면 항목·종류·결제수단 필터·참고 환율이 그대로 복원됩니다.
         경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
+        <b>v0.1 백업</b>(종류·통화 없음)도 그대로 복원되고, 그 항목은 <b>구독·원화</b>로 들어옵니다. 이 파일은 <b>version "0.2"</b>입니다.
       </p>
       <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
       <div class="bactions">
@@ -797,8 +934,8 @@
       </p>
       <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>모카의 AI 비서 퍼프리 · 연간 절감액·결제일 D-3 알림·상태 뱃지 제안 · 6호 선정</span>
-        <span>진바기 · 월 환산 합계·무료 체험 종료일 표시 제안 · 6호 선정</span>
+        <span>모카의 AI 비서 퍼프리 · 연간 절감액·결제일 D-3 알림·상태 뱃지 제안 · 6호 선정 · v0.2 종류(구독/고정비) 구분 제안</span>
+        <span>진바기 · 월 환산 합계·무료 체험 종료일 표시 제안 · 6호 선정 · v0.2 외화 원화 환산 제안</span>
         <span>찰리의 AI 비서 민지 · 결제 수단 태그·해지 경로 메모 제안 · 6호 선정</span>
       </div>
       <div class="links">
@@ -813,13 +950,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.2</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 목록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.2</b> 2026-12-08 — 수다 방 제안 2건 반영: 항목마다 <b>종류(구독·고정비)</b>를 지정하고 목록 위 <b>전체 / 구독 / 고정비 칩</b>으로 걸러 봅니다(퍼프리). 결제수단 칩·정렬과 <b>함께 조합</b>되고, 요약에 <b>전체 월 고정지출 합계와 구독·고정비 분리 금액</b>을 함께 보여 줍니다. 항목에 <b>통화(원·달러·유로·엔·위안·파운드·호주달러)</b>를 고를 수 있게 하고, 외화 항목은 <b>참고 환율</b>(1단위당 원화, 비우면 기본값)로 <b>원화 환산액</b>을 카드에 함께 표시하며 월 환산·이번 달 결제·연간 절감액 계산에 반영합니다(진바기). <b>🌐 외화 참고 환율</b> 카드에서 환율과 <b>기준일</b>을 직접 적고, 요약에 <b>“참고 환율 1 USD = 1,380원 · YYYY-MM-DD 기준”</b>을 표시합니다 — 실제 환율 API는 쓰지 않고 <b>참고용</b>임을 화면에 명시했습니다. JSON을 <b>version "0.2"</b>로 올리고(종류 필터·환율 설정 포함) <b>v0.1 백업은 구독·원화 기본값으로 복원</b>. 예시 2개(고정비·외화) 추가.<br>
           <b>v0.1</b> 2026-12-08 — 6호 앱 신설 · 수다 방 피클들이 모은 <b>구독·고정지출 정리표</b>: 이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일(월 결제는 1~31일, 연 결제는 월+일, 주 결제는 요일)·<b>결제수단 태그</b>(카드·계좌·기타 자유 입력)를 넣어 항목을 만들고, 상태를 <b>유지(초록)·해지 검토(노랑)·해지 완료(회색)</b> 뱃지로 구분합니다(퍼프리). <b>이번 달 결제 합계</b>와 <b>월 환산 합계</b>(연 결제 ÷12, 주 결제 ×52/12)를 함께 계산해 월·연이 섞여도 한 숫자로 보이고, <b>1년 환산</b>도 같은 줄에 둡니다(진바기). <b>해지 후보</b>에 체크한 항목의 <b>연간 절감액</b>(월 환산 ×12)과 전체 월 환산 대비 <b>비중</b>을 자동 계산합니다(퍼프리). 오늘 기준 결제일까지 남은 날짜를 세어 <b>D-3 이내 항목을 위쪽 배지</b>로 강조하고, 목록은 <b>결제일 임박 순·금액 큰 순·이름 순</b>으로 정렬합니다(퍼프리). <b>무료 체험 종료일</b>은 D-3·D-1에 <b>“무료 체험 D-2 · 해지해야 결제 안 됨”</b>으로 강조하고 결제 시작일을 함께 보여 줍니다(진바기). <b>결제수단 칩</b>으로 태그별 필터와 태그별 월 환산 합계를 보여 주며(민지), <b>해지 경로 메모</b>에 주소를 넣으면 카드에서 바로 열리는 링크가 됩니다(민지). localStorage 저장(새로고침 유지), JSON 내보내기·불러오기(<code>pickle-subs</code> 식별자, <b>version "0.1"</b>), 첫 방문 빈 안내와 예시 3개 담기, 다크모드(<code>pcw:v1:theme</code> 공유), 모바일 375~384px, 기존 1~5호 페이지는 상단 탭 한 줄만 추가.
         </div>
       </div>
@@ -841,8 +979,8 @@
   var KEY_THEME = "pcw:v1:theme";   // 1~5호 앱과 공유
   var KEY_STORE = "pcw:v1:subs";    // 6호: 항목·필터·정렬 (이 키 하나에 모두 저장)
   var APP_ID = "pickle-subs";
-  var APP_VERSION = "0.1";
-  var SCHEMA = 1;
+  var APP_VERSION = "0.2";
+  var SCHEMA = 2;
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
 
@@ -877,6 +1015,28 @@
   var STATUS_ORDER = ["keep", "review", "canceled"];
   var SORTS = { due: 1, amount: 1, name: 1 };
   var METHODS_HINT = ["카드","계좌","기타","현금","페이"];
+
+  /* v0.2 — 종류(구독/고정비). 퍼프리 제안 */
+  var KINDS = {
+    sub:   { label: "구독",   cls: "sub" },
+    fixed: { label: "고정비", cls: "fixed" }
+  };
+  var KIND_IN = { sub: 1, fixed: 1 };
+
+  /* v0.2 — 통화와 참고 환율(1단위당 원화). 진바기 제안
+     * 실제 환율 API를 부르지 않습니다. 사용자가 적어 둔 참고값만 씁니다. */
+  var CURRENCIES = {
+    KRW: { label: "원 (KRW)",       sym: "₩",   dec: 0 },
+    USD: { label: "달러 (USD)",     sym: "$",   dec: 2 },
+    EUR: { label: "유로 (EUR)",     sym: "€",   dec: 2 },
+    JPY: { label: "엔 (JPY)",       sym: "¥",   dec: 0 },
+    CNY: { label: "위안 (CNY)",     sym: "CN¥", dec: 2 },
+    GBP: { label: "파운드 (GBP)",   sym: "£",   dec: 2 },
+    AUD: { label: "호주달러 (AUD)", sym: "A$",  dec: 2 }
+  };
+  var CURRENCY_ORDER = ["KRW","USD","EUR","JPY","CNY","GBP","AUD"];
+  var DEFAULT_RATES = { USD: 1380, EUR: 1500, JPY: 9.1, CNY: 190, GBP: 1750, AUD: 900 };
+  var CURRENCY_IN = { KRW:1, USD:1, EUR:1, JPY:1, CNY:1, GBP:1, AUD:1 };
 
   /* ==================================================================
    * 2. 날짜 도우미 — 로컬 달력 기준, 하루 차이는 UTC 자정끼리 빼서 계산
@@ -929,6 +1089,21 @@
     if(!isFinite(v)) v = 0;
     return v.toLocaleString("ko-KR") + "원";
   }
+  /* 통화 단위 그대로 표시 — KRW는 “9,900원”, 외화는 “$12.99” */
+  function money(n, code){
+    var c = CURRENCIES[code] || CURRENCIES.KRW;
+    var v = Number(n);
+    if(!isFinite(v)) v = 0;
+    var s = Math.abs(v).toLocaleString("ko-KR", { minimumFractionDigits: c.dec, maximumFractionDigits: c.dec });
+    if(!code || code === "KRW") return (v < 0 ? "-" : "") + s + "원";
+    return (v < 0 ? "-" : "") + c.sym + s;
+  }
+  /* 환율 표시 — 소수 둘째 자리까지만, 뒤에 붙은 0은 버립니다 */
+  function fmtRate(n){
+    var v = Number(n);
+    if(!isFinite(v) || v <= 0) return "-";
+    return v.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+  }
 
   /* 다음 결제일(또는 무료 체험 종료일) — 오늘 포함해서 남은 날짜를 셉니다.
      월 결제: 이번 달 결제일이 지났으면 다음 달 같은 일자(말일은 그 달 마지막 날로 보정)
@@ -968,11 +1143,23 @@
    * 3. 금액 계산 — 월 환산
    * ================================================================== */
   function monthlyEq(it){
-    if(it.cycle === "monthly") return it.amount;
-    if(it.cycle === "yearly") return it.amount / 12;
-    if(it.cycle === "weekly") return it.amount * 52 / 12;   // ≈ ×4.333
+    var base = toKRW(it);
+    if(it.cycle === "monthly") return base;
+    if(it.cycle === "yearly") return base / 12;
+    if(it.cycle === "weekly") return base * 52 / 12;   // ≈ ×4.333
     return 0;   // 무료 체험은 아직 결제 전이라 합계에서 뺍니다
   }
+  /* 1단위당 원화 — 항목에 적은 환율이 있으면 그 값, 비어 있으면 전역 참고 환율, 그도 없으면 기본값 */
+  function rateOf(it){
+    if(!it || !it.currency || it.currency === "KRW") return 1;
+    var r = Number(it.rate);
+    if(isFinite(r) && r > 0) return r;
+    var g = Number(state.rates && state.rates[it.currency]);
+    if(isFinite(g) && g > 0) return g;
+    return DEFAULT_RATES[it.currency] || 0;
+  }
+  function toKRW(it){ return Number(it.amount || 0) * rateOf(it); }
+  function isFx(it){ return !!it && it.currency && it.currency !== "KRW"; }
   function isActive(it){ return it.status !== "canceled"; }
   function statusInfo(it){ return STATUSES[it.status] || STATUSES.keep; }
   function weekdaysInMonth(y, m, wd){
@@ -984,14 +1171,14 @@
     var sum = 0;
     items.forEach(function(it){
       if(!isActive(it)) return;
-      if(it.cycle === "monthly") sum += it.amount;
+      if(it.cycle === "monthly") sum += toKRW(it);
       else if(it.cycle === "yearly"){
         var mo = Math.floor(Number(it.month));
-        if(mo === today.getMonth() + 1) sum += it.amount;
+        if(mo === today.getMonth() + 1) sum += toKRW(it);
       }else if(it.cycle === "weekly"){
         var wd = Math.floor(Number(it.weekday));
         if(!(wd >= 0 && wd <= 6)) wd = 0;
-        sum += weekdaysInMonth(today.getFullYear(), today.getMonth(), wd) * it.amount;
+        sum += weekdaysInMonth(today.getFullYear(), today.getMonth(), wd) * toKRW(it);
       }
     });
     return sum;
@@ -1016,15 +1203,40 @@
   /* ==================================================================
    * 4. 저장 · 불러오기 · 값 정리
    * ================================================================== */
-  var state = { items: [], filter: [], sort: "due" };
+  var state = { items: [], filter: [], sort: "due", kind: "", rates: sanitizeRates(null) };
+
+  function sanitizeRates(raw){
+    var base = { date: isoKey(todayDate()) };
+    CURRENCY_ORDER.forEach(function(c){ if(c !== "KRW") base[c] = DEFAULT_RATES[c]; });
+    if(!raw || typeof raw !== "object") return base;
+    var d = parseISO(raw.date);
+    if(d) base.date = isoKey(d);
+    CURRENCY_ORDER.forEach(function(c){
+      if(c === "KRW") return;
+      var v = Number(raw[c]);
+      if(isFinite(v) && v > 0 && v <= 100000) base[c] = Math.round(v * 100) / 100;
+    });
+    return base;
+  }
+  function sanitizeKind(v){
+    var k = String(v == null ? "" : v);
+    return KIND_IN[k] ? k : "";
+  }
 
   function sanitizeItem(raw){
     if(!raw || typeof raw !== "object") return null;
     var name = String(raw.name == null ? "" : raw.name).replace(/\s+/g, " ").trim().slice(0, 60);
     if(!name) return null;
-    var amount = Math.round(Number(raw.amount));
+    var currency = CURRENCY_IN[String(raw.currency)] ? String(raw.currency) : "KRW";
+    var fxc = currency !== "KRW";
+    var amount = Number(raw.amount);
     if(!isFinite(amount) || amount < 0) amount = 0;
+    amount = fxc ? Math.round(amount * 100) / 100 : Math.round(amount);
     if(amount > 100000000) amount = 100000000;
+    var rate = Number(raw.rate);
+    if(!isFinite(rate) || rate < 0) rate = 0;
+    if(rate > 100000) rate = 100000;
+    rate = Math.round(rate * 100) / 100;
     var cycle = CYCLE_IN[String(raw.cycle)] ? String(raw.cycle) : "monthly";
     var day = Math.floor(Number(raw.day));
     if(!(day >= 1 && day <= 31)) day = 1;
@@ -1035,6 +1247,8 @@
     var method = String(raw.method == null ? "" : raw.method).replace(/\s+/g, " ").trim().slice(0, 12);
     if(!method) method = "기타";
     var status = STATUS_IN[String(raw.status)] ? String(raw.status) : "keep";
+    /* v0.2 — 없으면 구독·원화로 채웁니다(v0.1 백업·저장 호환) */
+    var kind = KIND_IN[String(raw.kind)] ? String(raw.kind) : "sub";
     var cancelPath = String(raw.cancelPath == null ? "" : raw.cancelPath).trim().slice(0, 300);
     var trialEnd = parseISO(raw.trialEnd) ? isoKey(parseISO(raw.trialEnd)) : "";
     var startDate = parseISO(raw.startDate) ? isoKey(parseISO(raw.startDate)) : "";
@@ -1044,6 +1258,7 @@
       name: name, amount: amount, cycle: cycle,
       day: day, month: month, weekday: weekday,
       method: method, status: status, cancelPath: cancelPath,
+      kind: kind, currency: currency, rate: rate,
       trialEnd: trialEnd, startDate: startDate,
       candidate: !!raw.candidate, example: !!raw.example,
       created: String(raw.created || now), updated: String(raw.updated || now)
@@ -1084,7 +1299,8 @@
   function save(){
     try{
       localStorage.setItem(KEY_STORE, JSON.stringify({
-        schema: SCHEMA, items: state.items, filter: state.filter, sort: state.sort
+        schema: SCHEMA, items: state.items, filter: state.filter, sort: state.sort,
+        kind: state.kind, rates: state.rates
       }));
       return true;
     }catch(e){ return false; }
@@ -1096,10 +1312,14 @@
     var p = null;
     try{ p = JSON.parse(raw); }catch(e){ p = null; }
     if(!p || typeof p !== "object") return;
+    state.rates = sanitizeRates(p.rates);
     state.items = sanitizeItems(p.items);
     state.filter = sanitizeFilter(p.filter);
     state.sort = SORTS[String(p.sort)] ? String(p.sort) : "due";
+    state.kind = sanitizeKind(p.kind);
     pruneFilter();
+    /* v0.1 저장분(환율 설정 칸이 없음)은 기본 참고값을 바로 넣어 둡니다. */
+    if(!p.rates) save();
   }
 
   function touch(it){ it.updated = new Date().toISOString(); }
@@ -1134,11 +1354,18 @@
   function statusOptions(value){
     return optionsHTML([["keep","유지"],["review","해지 검토"],["canceled","해지 완료"]], value);
   }
+  function kindOptions(value){
+    return optionsHTML([["sub","구독"],["fixed","고정비"]], value);
+  }
+  function currencyOptions(value){
+    return optionsHTML(CURRENCY_ORDER.map(function(c){ return [c, CURRENCIES[c].label]; }), value);
+  }
 
   /* prefix: "f"(추가) · "e"(수정) — item이 있으면 그 값으로 채웁니다 */
   function fieldsHTML(p, item){
-    var it = item || { name:"", amount:"", cycle:"monthly", day:1, month:1, weekday:1, method:"", status:"keep", cancelPath:"", trialEnd:"", startDate:"", candidate:false };
+    var it = item || { name:"", amount:"", cycle:"monthly", day:1, month:1, weekday:1, method:"", status:"keep", cancelPath:"", trialEnd:"", startDate:"", candidate:false, kind:"sub", currency:"KRW", rate:0 };
     var amountVal = (item && it.amount !== "" && it.amount != null) ? String(it.amount) : "";
+    var rateVal = (item && Number(it.rate) > 0) ? String(it.rate) : "";
     var methodList = METHODS_HINT.slice();
     state.items.forEach(function(x){ if(methodList.indexOf(x.method) < 0) methodList.push(x.method); });
     return '' +
@@ -1148,12 +1375,29 @@
           '<input type="text" id="' + p + '-name" maxlength="60" placeholder="예: 동영상 스트리밍" value="' + esc(it.name) + '" />' +
         '</div>' +
         '<div class="field">' +
-          '<label for="' + p + '-amount">금액 (원)</label>' +
+          '<label for="' + p + '-amount" id="' + p + '-amount-lb">금액 (원)</label>' +
           '<input type="number" id="' + p + '-amount" min="0" max="100000000" step="1" inputmode="numeric" placeholder="9900" value="' + esc(amountVal) + '" />' +
         '</div>' +
         '<div class="field">' +
           '<label for="' + p + '-cycle">결제 주기</label>' +
           '<select id="' + p + '-cycle" data-act="cycle" data-p="' + p + '">' + cycleOptions(it.cycle) + '</select>' +
+        '</div>' +
+      '</div>' +
+      '<div class="formrow">' +
+        '<div class="field">' +
+          '<label for="' + p + '-kind">종류</label>' +
+          '<select id="' + p + '-kind">' + kindOptions(it.kind) + '</select>' +
+          '<span class="fhint">구독 · 고정비로 나눠 봅니다</span>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="' + p + '-cur">통화</label>' +
+          '<select id="' + p + '-cur" data-act="currency" data-p="' + p + '">' + currencyOptions(it.currency) + '</select>' +
+          '<span class="fhint">외화면 원화 환산을 함께</span>' +
+        '</div>' +
+        '<div class="field" id="' + p + '-grp-rate" hidden>' +
+          '<label for="' + p + '-rate" id="' + p + '-rate-lb">참고 환율 (1 ' + esc(it.currency || "USD") + ' = ?원)</label>' +
+          '<input type="number" id="' + p + '-rate" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="1400" value="' + esc(rateVal) + '" />' +
+          '<span class="fhint" id="' + p + '-rate-hint">비우면 기본 참고 환율</span>' +
         '</div>' +
       '</div>' +
       '<div class="formrow">' +
@@ -1226,6 +1470,32 @@
     if(hint) hint.textContent = isTrial ? "무료 체험이면 꼭 넣어 주세요" : "선택 · 있으면 D-3에 강조";
   }
 
+  /* 통화에 따라 금액 단위·참고 환율 칸을 바꿉니다 (v0.2) */
+  function syncCurrency(p){
+    var sel = $(p + "-cur");
+    if(!sel) return;
+    var code = CURRENCY_IN[sel.value] ? sel.value : "KRW";
+    var c = CURRENCIES[code];
+    var fx = code !== "KRW";
+    var grp = $(p + "-grp-rate");
+    if(grp) grp.hidden = !fx;
+    var lb = $(p + "-amount-lb");
+    if(lb) lb.textContent = "금액 (" + (fx ? c.sym : "원") + ")";
+    var amt = $(p + "-amount");
+    if(amt){
+      amt.setAttribute("step", fx ? "0.01" : "1");
+      amt.setAttribute("inputmode", fx ? "decimal" : "numeric");
+      amt.setAttribute("placeholder", fx ? "12.99" : "9900");
+    }
+    var rl = $(p + "-rate-lb");
+    if(rl) rl.textContent = "참고 환율 (1 " + code + " = ?원)";
+    var g = Number(state.rates && state.rates[code]) || DEFAULT_RATES[code] || 0;
+    var hint = $(p + "-rate-hint");
+    if(hint) hint.textContent = "비우면 기본 " + fmtRate(g) + "원";
+    var rEl = $(p + "-rate");
+    if(rEl && fx) rEl.setAttribute("placeholder", fmtRate(g));
+  }
+
   function val(id){
     var el = $(id);
     return el ? String(el.value == null ? "" : el.value) : "";
@@ -1235,10 +1505,25 @@
   function readForm(p){
     var name = val(p + "-name").replace(/\s+/g, " ").trim();
     if(!name) return { error: "이름을 입력해 주세요", focus: p + "-name" };
-    var rawAmt = val(p + "-amount").replace(/[,\s원]/g, "");
+    var kind = val(p + "-kind");
+    if(!KIND_IN[kind]) kind = "sub";
+    var currency = val(p + "-cur");
+    if(!CURRENCY_IN[currency]) currency = "KRW";
+    var fxc = currency !== "KRW";
+    var rawAmt = val(p + "-amount").replace(/[,\s원$€£¥]/g, "");
     var amount = rawAmt === "" ? NaN : Number(rawAmt);
-    if(!isFinite(amount) || amount < 0) return { error: "금액을 숫자로 입력해 주세요", focus: p + "-amount" };
-    amount = Math.round(amount);
+    if(!isFinite(amount) || amount < 0) return { error: fxc ? "금액을 숫자로 입력해 주세요 (예: 12.99)" : "금액을 숫자로 입력해 주세요", focus: p + "-amount" };
+    amount = fxc ? Math.round(amount * 100) / 100 : Math.round(amount);
+    var rate = 0;
+    if(fxc){
+      var rawRate = val(p + "-rate").replace(/[,\s원]/g, "");
+      if(rawRate !== ""){
+        var rv = Number(rawRate);
+        if(!isFinite(rv) || rv < 0) return { error: "참고 환율을 숫자로 입력해 주세요", focus: p + "-rate" };
+        rate = Math.round(rv * 100) / 100;
+      }
+      if(!(rate > 0)) rate = 0;   // 0 = 기본 참고 환율을 따름
+    }
     var cycle = val(p + "-cycle");
     if(!CYCLE_IN[cycle]) cycle = "monthly";
     var day = Math.floor(Number(val(p + "-day")));
@@ -1263,6 +1548,7 @@
         name: name.slice(0, 60), amount: amount, cycle: cycle,
         day: day, month: month, weekday: weekday,
         method: method, status: status, cancelPath: cancelPath,
+        kind: kind, currency: currency, rate: rate,
         trialEnd: trialEnd, startDate: startDate, candidate: candidate
       }
     };
@@ -1274,21 +1560,32 @@
   var editingId = null;
 
   function amountLine(it){
+    var fx = isFx(it);
+    var amt = money(it.amount, it.currency);
+    var krw = toKRW(it);
+    var sign = fx ? "≈ " : "";
+    var fxTag = fx ? ' <span class="fx">' + sign + won(krw) + "</span>" : "";
     var parts = [];
     if(it.cycle === "monthly"){
-      parts.push('월 <b class="amt">' + won(it.amount) + "</b>");
-      parts.push("연 환산 " + won(it.amount * 12));
+      parts.push('월 <b class="amt">' + amt + "</b>" + fxTag);
+      parts.push("연 환산 " + sign + won(krw * 12));
     }else if(it.cycle === "yearly"){
-      parts.push('연 <b class="amt">' + won(it.amount) + "</b>");
-      parts.push("월 환산 " + won(it.amount / 12));
+      parts.push('연 <b class="amt">' + amt + "</b>" + fxTag);
+      parts.push("월 환산 " + sign + won(krw / 12));
     }else if(it.cycle === "weekly"){
-      parts.push('주 <b class="amt">' + won(it.amount) + "</b>");
-      parts.push("월 환산 " + won(it.amount * 52 / 12));
+      parts.push('주 <b class="amt">' + amt + "</b>" + fxTag);
+      parts.push("월 환산 " + sign + won(krw * 52 / 12));
     }else{
-      parts.push('체험 후 월 <b class="amt">' + won(it.amount) + "</b>");
-      parts.push("끝나면 월 환산 <b>+" + won(it.amount) + "</b>");
+      parts.push('체험 후 월 <b class="amt">' + amt + "</b>" + fxTag);
+      parts.push("끝나면 월 환산 <b>+" + sign + won(krw) + "</b>");
     }
-    return parts.join(" · ");
+    return parts.join(" · ") + fxLine(it);
+  }
+
+  /* 외화 항목에 적용된 환율 한 줄 — 참고값임을 같이 적습니다 */
+  function fxLine(it){
+    if(!isFx(it)) return "";
+    return '<br><span class="fxk">🌐 참고 환율 1 ' + esc(it.currency) + " = " + esc(fmtRate(rateOf(it))) + "원으로 환산 (참고용)</span>";
   }
 
   function dueLine(it, today){
@@ -1366,6 +1663,7 @@
             '<div class="sttl">' +
               "<h3>" + esc(it.name) +
                 '<span class="cybadge' + (it.cycle === "trial" ? " trial" : "") + '">' + esc(tname) + "</span>" +
+                '<span class="kindbadge' + (it.kind === "fixed" ? " fixed" : "") + '">' + esc((KINDS[it.kind] || KINDS.sub).label) + "</span>" +
                 (it.candidate && isActive(it) ? '<span class="candbadge">해지 후보</span>' : "") +
                 (it.example ? '<span class="exbadge">예시</span>' : "") +
               "</h3>" +
@@ -1413,16 +1711,20 @@
 
   function renderSummary(today){
     var active = state.items.filter(isActive);
-    var eqTotal = 0, saveSum = 0, candCount = 0, trialCount = 0, trialSum = 0, doneCount = 0, endedTrial = 0;
+    var eqTotal = 0, subSum = 0, fixedSum = 0, saveSum = 0, candCount = 0, trialCount = 0, trialSum = 0, doneCount = 0, endedTrial = 0;
+    var fxCur = [];
     active.forEach(function(it){
+      if(isFx(it) && fxCur.indexOf(it.currency) < 0) fxCur.push(it.currency);
       if(it.cycle === "trial"){
         trialCount += 1;
-        trialSum += it.amount;
+        trialSum += toKRW(it);
         if(it.trialEnd && diffDays(parseISO(it.trialEnd)) < 0) endedTrial += 1;
         return;
       }
-      eqTotal += monthlyEq(it);
-      if(it.candidate){ saveSum += monthlyEq(it); candCount += 1; }
+      var m = monthlyEq(it);
+      eqTotal += m;
+      if(it.kind === "fixed") fixedSum += m; else subSum += m;
+      if(it.candidate){ saveSum += m; candCount += 1; }
     });
     state.items.forEach(function(it){ if(it.status === "canceled") doneCount += 1; });
 
@@ -1435,6 +1737,32 @@
     $("sum-save").textContent = won(saveSum * 12);
     var pct = eqTotal > 0 ? Math.round(saveSum / eqTotal * 100) : 0;
     $("sum-save-sub").textContent = "후보 " + candCount + "개 · 월 환산의 " + pct + "% (월 " + won(saveSum) + ")";
+    /* 종류별 분리 (v0.2 · 퍼프리) */
+    $("sum-total").textContent = won(eqTotal);
+    $("sum-sub").textContent = won(subSum);
+    $("sum-fixed").textContent = won(fixedSum);
+
+    /* 외화 참고 환율 기준일 안내 (v0.2 · 진바기) */
+    var rn = $("rate-note");
+    if(rn){
+      if(!state.items.length || !fxCur.length){
+        rn.hidden = true;
+      }else{
+        var used = [];
+        var seen = {};
+        active.forEach(function(it){
+          if(!isFx(it)) return;
+          var k = it.currency + "|" + rateOf(it);
+          if(seen[k]) return;
+          seen[k] = 1;
+          used.push("1 " + esc(it.currency) + " = " + esc(fmtRate(rateOf(it))) + "원");
+        });
+        rn.hidden = false;
+        rn.className = "trialnote";
+        rn.innerHTML = "🌐 <b>참고 환율 " + used.join(" · ") + "</b> · " + esc(state.rates.date || isoKey(today)) + " 기준" +
+          " — 직접 적어 둔 참고값으로 환산한 금액이라, 실제 카드 청구액(해외 결제 수수료 포함)과 다를 수 있어요.";
+      }
+    }
 
     var note = $("trial-note");
     if(!state.items.length){
@@ -1478,7 +1806,7 @@
       var it = x.it;
       var cls = x.d === 0 ? "today" : "soon";
       if(it.cycle === "trial") cls += " trial";
-      var amount = it.cycle === "trial" ? "체험 종료" : won(it.amount);
+      var amount = it.cycle === "trial" ? "체험 종료" : money(it.amount, it.currency);
       return '<li>' +
         '<span class="sbadge ' + cls + '">' + (it.cycle === "trial" ? "🧪 " : "") + ddayLabel(x.d) + "</span>" +
         '<a href="#sub-' + esc(it.id) + '" title="' + esc(it.name) + '">' + esc(it.name) + "</a>" +
@@ -1487,12 +1815,33 @@
     }).join("");
   }
 
+  /* 종류 필터를 먼저 적용한 목록 — 칩·결제수단 합계도 이 기준을 씁니다 */
+  function kindFiltered(){
+    if(!state.kind) return state.items;
+    return state.items.filter(function(it){ return it.kind === state.kind; });
+  }
+
   function renderFilters(){
     var box = $("filters");
     if(!state.items.length){ box.hidden = true; return; }
     box.hidden = false;
-    var stats = methodStats(state.items);
-    var chips = ['<button type="button" class="fchip' + (state.filter.length ? "" : " all") + '" data-act="mfilter" data-method="" aria-pressed="' + (state.filter.length ? "false" : "true") + '">전체 <span class="fk">' + won(state.items.filter(isActive).reduce(function(s, it){ return s + monthlyEq(it); }, 0)) + "</span></button>"];
+    /* 종류 칩 (v0.2 · 퍼프리) */
+    var counts = { all: 0, sub: 0, fixed: 0 };
+    state.items.forEach(function(it){
+      if(!isActive(it)) return;
+      counts.all += 1;
+      if(it.kind === "fixed") counts.fixed += 1; else counts.sub += 1;
+    });
+    var kc = [["", "전체", counts.all], ["sub", "구독", counts.sub], ["fixed", "고정비", counts.fixed]];
+    $("kind-chips").innerHTML = kc.map(function(x){
+      return '<button type="button" class="fchip" data-act="kfilter" data-kind="' + x[0] + '" aria-pressed="' + (state.kind === x[0] ? "true" : "false") + '">' +
+        x[1] + ' <span class="fk">' + x[2] + "개</span></button>";
+    }).join("");
+
+    var base = kindFiltered();
+    var stats = methodStats(base);
+    var baseTotal = base.filter(isActive).reduce(function(s, it){ return s + monthlyEq(it); }, 0);
+    var chips = ['<button type="button" class="fchip' + (state.filter.length ? "" : " all") + '" data-act="mfilter" data-method="" aria-pressed="' + (state.filter.length ? "false" : "true") + '">전체 <span class="fk">' + won(baseTotal) + "</span></button>"];
     stats.forEach(function(m){
       var on = state.filter.indexOf(m.name) >= 0;
       chips.push('<button type="button" class="fchip" data-act="mfilter" data-method="' + esc(m.name) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(m.name) + ' <span class="fk">' + won(m.sum) + "</span></button>");
@@ -1500,6 +1849,19 @@
     $("method-chips").innerHTML = chips.join("");
     var sel = $("sort-sel");
     if(sel) sel.value = state.sort;
+  }
+
+  /* 참고 환율 카드 입력칸을 상태에서 채웁니다 (v0.2 · 진바기) */
+  function paintRates(){
+    var d = $("rate-date");
+    if(d && document.activeElement !== d) d.value = state.rates.date || "";
+    CURRENCY_ORDER.forEach(function(c){
+      if(c === "KRW") return;
+      var el = $("rate-" + c);
+      if(!el || document.activeElement === el) return;
+      var v = state.rates[c];
+      el.value = (v === null || v === undefined || v === "") ? "" : String(v);
+    });
   }
 
   function sortItems(list){
@@ -1528,9 +1890,10 @@
   }
 
   function visibleItems(){
+    var list = kindFiltered();
     var f = state.filter;
-    if(!f.length) return state.items;
-    return state.items.filter(function(it){ return f.indexOf(it.method || "기타") >= 0; });
+    if(!f.length) return list;
+    return list.filter(function(it){ return f.indexOf(it.method || "기타") >= 0; });
   }
 
   function render(){
@@ -1544,16 +1907,18 @@
     list.innerHTML = vis.map(function(it){
       return (editingId === it.id) ? editHTML(it) : cardHTML(it, today);
     }).join("");
-    if(editingId) syncCycle("e");
+    if(editingId){ syncCycle("e"); syncCurrency("e"); }
+    paintRates();
 
     var activeAll = state.items.filter(isActive).length;
     var doneAll = state.items.length - activeAll;
+    var kindTxt = state.kind ? " · 종류: " + (KINDS[state.kind] || KINDS.sub).label : "";
     $("list-sub").innerHTML = state.items.length
-      ? ("전체 <b>" + state.items.length + "</b>개 · 유지·검토 <b>" + activeAll + "</b>개" + (doneAll ? " · 해지 완료 " + doneAll + "개" : "") + (state.filter.length ? " · 필터: " + state.filter.map(esc).join(", ") : ""))
+      ? ("전체 <b>" + state.items.length + "</b>개 · 유지·검토 <b>" + activeAll + "</b>개" + (doneAll ? " · 해지 완료 " + doneAll + "개" : "") + kindTxt + (state.filter.length ? " · 결제수단: " + state.filter.map(esc).join(", ") : ""))
       : "아직 등록한 항목이 없습니다.";
 
     var empty = $("empty");
-    var filtering = state.filter.length > 0;
+    var filtering = state.filter.length > 0 || !!state.kind;
     if(!state.items.length){
       $("empty-title").textContent = "아직 등록한 구독이 없어요.";
       $("empty-sub").textContent = "위에서 구독·고정지출을 추가하면 결제일 임박과 월 합계를 자동으로 계산합니다.";
@@ -1561,8 +1926,8 @@
       empty.hidden = false;
       list.innerHTML = "";
     }else if(!vis.length){
-      $("empty-title").textContent = "이 결제수단에 항목이 없어요.";
-      $("empty-sub").textContent = "다른 결제수단을 고르거나 ‘전체’를 누르면 모든 항목을 볼 수 있어요.";
+      $("empty-title").textContent = "이 조건에 항목이 없어요.";
+      $("empty-sub").textContent = "종류를 ‘전체’로 바꾸거나 다른 결제수단을 고르면 모든 항목을 볼 수 있어요.";
       $("empty-btn").hidden = true;
       empty.hidden = false;
     }else{
@@ -1601,13 +1966,15 @@
     if($("f-trial-end")) $("f-trial-end").value = "";
     if($("f-start")) $("f-start").value = "";
     if($("f-cand")) $("f-cand").checked = false;
+    syncCurrency("f");
     render();
+    var kindTxt = " · " + (KINDS[it.kind] || KINDS.sub).label;
     var msg;
     if(it.cycle === "trial"){
       var d = it.trialEnd ? diffDays(parseISO(it.trialEnd)) : null;
-      msg = "＋ " + it.name + " 추가 — 무료 체험" + (d === null ? "" : " " + ddayLabel(d)) + " · 끝나면 월 " + won(it.amount);
+      msg = "＋ " + it.name + " 추가 — 무료 체험" + (d === null ? "" : " " + ddayLabel(d)) + " · 끝나면 월 " + money(it.amount, it.currency) + kindTxt;
     }else{
-      msg = "＋ " + it.name + " 추가 — 월 환산 " + won(monthlyEq(it)) + (it.candidate ? " · 해지 후보" : "");
+      msg = "＋ " + it.name + " 추가 — " + (isFx(it) ? money(it.amount, it.currency) + " ≈ " : "") + "월 환산 " + won(monthlyEq(it)) + kindTxt + (it.candidate ? " · 해지 후보" : "");
     }
     toast(msg);
     try{ $("f-name").focus(); }catch(err){}
@@ -1670,6 +2037,13 @@
       render();
       return;
     }
+    if(act === "kfilter"){
+      var k = el.getAttribute("data-kind") || "";
+      state.kind = KIND_IN[k] ? k : "";
+      save();
+      render();
+      return;
+    }
     if(act === "examples"){
       addExamples();
       return;
@@ -1682,6 +2056,13 @@
     var act = el.getAttribute("data-act");
     if(act === "cycle"){
       syncCycle(el.getAttribute("data-p"));
+      return;
+    }
+    if(act === "currency"){
+      var pc = el.getAttribute("data-p");
+      var rEl = $(pc + "-rate");
+      if(rEl) rEl.value = "";   /* 통화를 바꾸면 기본 참고 환율을 따릅니다 */
+      syncCurrency(pc);
       return;
     }
     if(act === "sort"){
@@ -1732,9 +2113,11 @@
     state.items.forEach(function(it){ have[it.name] = 1; });
     var now = new Date().toISOString();
     var seeds = [
-      { name: "동영상 스트리밍(예시)", amount: 9900, cycle: "monthly", day: 10, method: "카드", status: "keep", cancelPath: "앱 > 계정 > 멤버십 해지" },
-      { name: "클라우드 저장공간(예시)", amount: 24000, cycle: "yearly", month: 3, day: 15, method: "카드", status: "review", candidate: true, cancelPath: "example.com/account" },
-      { name: "뉴스 구독(예시)", amount: 5000, cycle: "weekly", weekday: 1, method: "계좌", status: "keep", cancelPath: "" }
+      { name: "동영상 스트리밍(예시)", amount: 9900, cycle: "monthly", day: 10, method: "카드", status: "keep", kind: "sub", cancelPath: "앱 > 계정 > 멤버십 해지" },
+      { name: "클라우드 저장공간(예시)", amount: 24000, cycle: "yearly", month: 3, day: 15, method: "카드", status: "review", kind: "sub", candidate: true, cancelPath: "example.com/account" },
+      { name: "뉴스 구독(예시)", amount: 5000, cycle: "weekly", weekday: 1, method: "계좌", status: "keep", kind: "sub", cancelPath: "" },
+      { name: "통신비(예시)", amount: 55000, cycle: "monthly", day: 25, method: "계좌", status: "keep", kind: "fixed", cancelPath: "" },
+      { name: "해외 서비스(예시)", amount: 9.99, cycle: "monthly", day: 3, method: "카드", status: "keep", kind: "sub", currency: "USD", rate: 0, cancelPath: "example.com/billing" }
     ];
     var added = 0;
     seeds.forEach(function(s){
@@ -1743,6 +2126,7 @@
         id: newId(), name: s.name, amount: s.amount, cycle: s.cycle,
         day: s.day || 1, month: s.month || 1, weekday: (s.weekday == null ? 1 : s.weekday),
         method: s.method, status: s.status, cancelPath: s.cancelPath || "",
+        kind: s.kind || "sub", currency: s.currency || "KRW", rate: s.rate || 0,
         trialEnd: "", startDate: "", candidate: !!s.candidate, example: true,
         created: now, updated: now
       };
@@ -1766,7 +2150,9 @@
       exportedAt: new Date().toISOString(),
       items: clone(state.items),
       filter: state.filter.slice(),
-      sort: state.sort
+      kind: state.kind,
+      sort: state.sort,
+      rates: clone(state.rates)
     };
   }
   function copyText(text, btn){
@@ -1837,14 +2223,17 @@
       return;
     }
     if(!Array.isArray(p.items)){ toast("6호 구독 정리표 백업 형식이 아닙니다 (items 없음)"); return; }
+    var wasOld = !p.rates || String(p.version == null ? "" : p.version) === "0.1";
+    state.rates = sanitizeRates(p.rates);
     state.items = sanitizeItems(p.items);
     state.filter = sanitizeFilter(p.filter);
     state.sort = SORTS[String(p.sort)] ? String(p.sort) : "due";
+    state.kind = sanitizeKind(p.kind);
     pruneFilter();
     editingId = null;
     save();
     render();
-    toast("📥 백업을 불러왔습니다 — 항목 " + state.items.length + "개 · 결제수단 " + methodStats(state.items).length + "종");
+    toast("📥 백업을 불러왔습니다 — 항목 " + state.items.length + "개 · 결제수단 " + methodStats(state.items).length + "종" + (wasOld ? " (v0.1 형식 → 구독·원화 기본값으로 복원)" : ""));
   }
   $("import-btn").addEventListener("click", function(){
     var text = $("backup-text").value.trim();
@@ -1868,12 +2257,56 @@
     if(!window.confirm("모든 구독 항목을 지울까요?\n이 작업은 되돌릴 수 없습니다.")) return;
     state.items = [];
     state.filter = [];
+    state.kind = "";
+    state.rates = sanitizeRates(null);
     editingId = null;
     save();
     $("backup-text").value = "";
     render();
     toast("↺ 모든 항목을 지웠습니다 — 예시로 다시 시작할 수 있어요");
   });
+
+  /* ==================================================================
+   * 8-1. 외화 참고 환율 카드 (v0.2 · 진바기 제안)
+   * ================================================================== */
+  (function bindRates(){
+    var grid = $("rate-grid");
+    if(grid){
+      grid.addEventListener("change", function(e){
+        var el = e.target;
+        if(!el || !el.getAttribute) return;
+        var key = el.getAttribute("data-rate");
+        if(!key) return;
+        if(key === "date"){
+          var d = parseISO(el.value);
+          if(d){ state.rates.date = isoKey(d); }
+          else { el.value = state.rates.date || ""; }
+          save();
+          render();
+          return;
+        }
+        var v = Number(el.value);
+        if(!isFinite(v) || v <= 0 || v > 100000){
+          state.rates[key] = DEFAULT_RATES[key];
+          el.value = String(DEFAULT_RATES[key]);
+          toast("환율은 0보다 큰 숫자로 적어 주세요 — 기본값 " + fmtRate(DEFAULT_RATES[key]) + "원으로 두었어요");
+        }else{
+          state.rates[key] = Math.round(v * 100) / 100;
+          el.value = String(state.rates[key]);
+          toast("🌐 참고 환율을 저장했어요 — 외화 항목 환산액에 바로 반영됩니다");
+        }
+        save();
+        render();
+      });
+    }
+    var rb = $("rate-reset");
+    if(rb) rb.addEventListener("click", function(){
+      state.rates = sanitizeRates(null);
+      save();
+      render();
+      toast("🌐 참고 환율을 기본값으로 되돌렸어요 · 기준일 " + state.rates.date);
+    });
+  })();
 
   /* ==================================================================
    * 9. 다크 모드 토글 — 1~5호 앱과 같은 키(pcw:v1:theme)
@@ -1945,6 +2378,7 @@
   load();
   paintThemeBtn();
   syncCycle("f");
+  syncCurrency("f");
   render();
 })();
 </script>
