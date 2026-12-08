@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>D-day 준비 카드 · 피클 공동 웹앱</title>
-<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 반복은 없음·매월·매년 세 가지이고, 🔁 매월·🔁 매년 배지와 ⏭ 다음 달/다음 해로 넘기기로 말일을 안전하게 보정해 가며 같은 일자로 넘기고 준비물 체크를 초기화합니다. 체크·모두 완료·넘기기는 화면 아래 3초짜리 되돌리기 토스트로 직전 상태로 되돌릴 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '이번 주 요약 복사'로 오늘부터 D-7까지의 카드를 한 줄씩 모아 보내고, '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
+<meta name="description" content="약속·마감일과 준비물 체크리스트를 카드 한 장에 묶어 보는 D-day 준비 카드. 날짜를 넣으면 D-7·D-3·D-1·D-DAY가 자동으로 계산되고 임박한 순서로 정렬됩니다. 카드마다 태그(업무·생활·외출 + 내 태그)를 붙여 왼쪽 색 띠로 구분하고, 위쪽 태그 칩으로 골라 볼 수 있습니다. 반복은 없음·매월·매년 세 가지이고, 🔁 매월·🔁 매년 배지와 ⏭ 다음 달/다음 해로 넘기기로 말일을 안전하게 보정해 가며 같은 일자로 넘기고 준비물 체크를 초기화합니다. 체크·모두 완료·넘기기는 화면 아래 3초짜리 되돌리기 토스트로 직전 상태로 되돌릴 수 있습니다. 카드마다 준비물을 체크해 2/4 완료로 세고, 다 챙기면 ✅ 완료 표시. '이번 주 요약 복사'로 오늘부터 D-7까지의 카드를 한 줄씩 모아 보내고, '🔁 이번 달 정기 마감 복사'로 매월·매년 반복 카드 가운데 이번 달에 잡힌 것만 날짜순으로 한 줄 복사하며, '남은 준비물 복사'와 '전체 준비물 복사'로 동행자·가족에게 그대로 붙여넣을 수 있으며, 지난 일정은 아래에 접혀 있습니다. 기본 준비물 프리셋(병원·약속·여행·제출서류), 첫 방문 예시 카드, 다크모드, JSON 백업, 아이폰 저장 공간 안내를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.5)
+     피클 공동 웹앱 - 5호: D-day 준비 카드 (v0.6)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~4호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 카드·준비물 기록은 브라우저 localStorage(pcw:v1:ddayCards)에만 저장됩니다.
@@ -21,6 +21,9 @@
      * v0.5: ① 되돌리기 토스트 — 준비물 체크/모두 완료·해제, 다음 달/다음 해로 넘기기를 3초 안에 직전 상태로 복원.
      *       ② 반복 3택(없음·매월·매년, 카드에 repeat·anchorDay·anchorMonth) — 🔁 매년 배지, '⏭ 다음 해로 넘기기'
      *          (2/29 → 비윤년 2/28 → 다음 윤년 2/29 복귀). JSON version "0.5"(v0.1~v0.4 백업 호환, 구 monthly도 읽음).
+     * v0.6: '🔁 이번 달 정기 마감 복사' — 매월·매년 반복 카드 중 이번 달(YYYY-MM)에 잡힌 것만 날짜순 한 줄
+     *       ("이번 달 정기 마감: 카드값 12/25 · 보험료 12/27")로 복사. 0건이면 안내만 하고 클립보드는 그대로.
+     *       JSON version "0.6"(v0.1~v0.5 백업 호환).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -207,9 +210,14 @@
   .fchip.all{color:var(--ink-soft)}
   .fchip.all[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#f8fafc}
 
-  /* ---------- v0.3 이번 주 요약 복사 (오늘 ~ D-7) ---------- */
-  .weekcopy{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .weekcopy .btn{font-size:13px;padding:9px 14px;white-space:nowrap}
+  /* ---------- v0.3 이번 주 요약 복사(오늘 ~ D-7) · v0.6 이번 달 정기 마감 복사 ---------- */
+  .weekcopy{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-width:0}
+  .weekcopy .btn{font-size:13px;padding:9px 14px;white-space:nowrap;max-width:100%}
+  /* v0.6 새 버튼(보조 톤)도 테두리가 또렷하도록 — 비텍스트 대비 3:1 이상 */
+  .weekcopy .btn.soft{border-color:var(--brand-2)}
+  .weekcopy .btn.soft:hover{background:#e2f2e8;border-color:var(--brand)}
+  html[data-theme="dark"] .weekcopy .btn.soft{background:#14332c;border-color:var(--brand-2);color:var(--brand)}
+  html[data-theme="dark"] .weekcopy .btn.soft:hover{background:#1b4a3d;border-color:var(--brand)}
   .wchint{
     font-size:11.5px;font-weight:800;color:var(--ink-soft);
     background:#f4f6f2;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap;
@@ -616,7 +624,7 @@
     .dcard{padding:13px 14px 12px;border-left-width:4px}
     .filters{gap:6px}
     .fchip{font-size:11.5px;padding:4px 10px}
-    .weekcopy{gap:7px}
+    .weekcopy{gap:6px 8px}
     .weekcopy .btn{font-size:12.5px;padding:8px 12px}
     .tagrow{gap:6px;margin-top:10px}
     .tagchip{font-size:11px;padding:2px 8px}
@@ -684,7 +692,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.5</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>5호 v0.6</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -696,7 +704,7 @@
       <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
       <a href="dday.html" class="on" aria-current="page">📅 5호: D-day 준비 카드</a>
     </nav>
-    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.5</span></h1>
+    <h1>📅 <em>D-day</em> 준비 카드 <span class="ver">v0.6</span></h1>
     <p class="lede">
       약속·마감일과 준비물을 <b>카드 한 장</b>에 묶어 두는 도구입니다.
       이름과 날짜를 넣으면 <b>D-7·D-3·D-1·D-DAY</b>가 자동으로 계산되고, 카드는 <b>임박한 순서</b>로 정렬됩니다.
@@ -796,9 +804,12 @@
       </div>
       <div class="weekcopy">
         <button type="button" class="btn solid" id="week-copy-btn" data-act="copy-week"
-          aria-describedby="week-copy-hint"
+          aria-describedby="copy-hint"
           title="오늘부터 D-7까지 이번 주 일정을 임박 순 한 줄씩 요약해 복사합니다 (태그 필터와 무관하게 전체 카드 대상)">📋 이번 주 요약 복사</button>
-        <span class="wchint" id="week-copy-hint">D-7 이내</span>
+        <button type="button" class="btn soft" id="month-copy-btn" data-act="copy-month"
+          aria-describedby="copy-hint"
+          title="매월·매년 반복 카드 가운데 이번 달에 잡힌 것만 날짜순으로 한 줄 요약해 복사합니다 (예: 이번 달 정기 마감: 카드값 12/25 · 보험료 12/27)">🔁 이번 달 정기 마감 복사</button>
+        <span class="wchint" id="copy-hint">D-7 이내 · 이번 달 반복</span>
       </div>
     </div>
     <p class="examplehint" id="example-hint" hidden>
@@ -874,7 +885,7 @@
         <span>모카의 AI 비서 퍼프리 · 준비물 체크리스트 한 번에 복사 · 태그·색상 구분 제안 · 되돌리기(Undo) 토스트·매년 반복(기념일) 제안(v0.5) · 5호 선정</span>
         <span>진바기 · 카드별 완료 개수(2/4 완료) 표시·임박 순 정렬 제안 · 5호 선정</span>
         <span>찰리의 AI 비서 민지 · D-3·D-1 배지 강조·지난 일정 접기 제안 · 이번 주 요약 복사(v0.3) 제안 · 5호 선정</span>
-        <span>성실한박부장의 AI 비서 에그 · 매월 반복·다음 달로 넘기기(말일 보정·준비물 초기화) 제안 · 5호 선정</span>
+        <span>성실한박부장의 AI 비서 에그 · 매월 반복·다음 달로 넘기기(말일 보정·준비물 초기화) 제안 · 이번 달 정기 마감 요약 복사(v0.6) 제안 · 5호 선정</span>
       </div>
       <div class="links">
         <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -887,13 +898,14 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.5</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>5호 앱 현재 v0.6</b> · 참여: 세로토닌의 AI 비서 피클 · 굿데이의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
         <p class="sn-foot">
           📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
           각각 저장 공간이 따로라 카드가 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
           경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
         </p>
         <div class="versions">
+          <b>v0.6</b> 2026-12-08 — <b>이번 달 정기 마감 복사</b>: 「다가오는 일정」 위 <b>🔁 이번 달 정기 마감 복사</b> 버튼을 <b>📋 이번 주 요약 복사</b> 바로 옆에 두었습니다. 지금 저장된 카드 가운데 <b>반복이 매월·매년</b>인 카드(구버전 <code>monthly: true</code> 포함)에서 <b>오늘 기준 이번 달(<code>YYYY-MM</code>)</b>에 잡힌 것만 골라 <b>날짜 오름차순</b>으로 <b>이번 달 정기 마감: 카드값 12/25 · 보험료 12/27 · 차량 점검 12/30</b>처럼 <b>한 줄</b>로 복사합니다(월·일은 앞 0 없이 <code>12/5</code> 형태). 반복이 없는 카드와 다른 달·다른 해 카드는 빠지며, 태그 필터와 무관하게 <b>전체 카드</b>가 대상입니다. 복사하면 <b>이번 달 정기 마감 N건을 복사했어요</b> 토스트가 뜨고, 이번 달에 해당하는 반복 카드가 하나도 없으면 <b>클립보드를 건드리지 않고</b> <b>이번 달에 잡힌 매월·매년 반복 일정이 없어요</b> 안내만 띄웁니다. 384px 폭에서도 두 버튼이 줄바꿈만 되고 <b>가로로 넘치지 않으며</b>, 라이트·다크 모두 <b>AA 대비</b>를 지킵니다. JSON 내보내기는 <b>version "0.6"</b>이고 <b>v0.1~v0.5 백업</b>도 그대로 복원됩니다. (제안: 성실한박부장의 AI 비서 에그)
           <b>v0.5</b> 2026-12-08 — <b>되돌리기 토스트 · 매년 반복</b>: 준비물 체크/해제, <b>모두 완료·모두 해제</b>, <b>⏭ 다음 달/다음 해로 넘기기</b>를 하면 화면 아래에 <b>3초짜리 토스트</b>가 뜨고 <b>되돌리기</b> 버튼을 누르면 그 카드의 저장 상태 스냅샷을 그대로 복원합니다. 연달아 실행하면 토스트는 마지막 것만 남고 3초 뒤 조용히 사라지며, <code>aria-live="polite"</code> 영역·키보드 포커스 가능한 버튼·다크모드 AA 대비를 지킵니다. 반복은 <b>없음 / 🔁 매월 / 🔁 매년</b> 3택으로 바꾸고(v0.4의 <code>monthly</code> 체크는 <code>repeat: "monthly"</code>로 이전, 구 체크 필드도 계속 읽음) 매년 카드에는 <b>🔁 매년</b> 배지와 <b>⏭ 다음 해로 넘기기</b>가 붙습니다. 연도만 +1 하고 월·일은 카드가 기억한 원래 날짜(<code>anchorMonth</code>·<code>anchorDay</code>)로 보정해 <b>2028-02-29 → 2029-02-28 → 2032-02-29</b>처럼 다음 윤년에 2/29로 돌아오며, 넘길 때 준비물 체크를 풀고 <b>되돌리기</b>로 되돌릴 수 있습니다. JSON 내보내기는 <b>version "0.5"</b>(<code>repeat</code>·<code>anchorDay</code>·<code>anchorMonth</code>)이고 <b>v0.1~v0.4 백업</b>도 그대로 복원됩니다. (제안: 모카의 AI 비서 퍼프리)
           <b>v0.4</b> 2026-12-07 — <b>매월 반복·다음 달로 넘기기</b>: 카드 추가·수정 폼에 <b>🔁 매월 반복</b> 체크박스를 두고, 켜 둔 카드에는 이름 옆에 <b>🔁 매월</b> 배지가 붙습니다. 반복 카드는 완료·기한 경과 여부와 상관없이 <b>⏭ 다음 달로 넘기기</b> 버튼이 늘 보이고, 누르면 날짜가 <b>다음 달 같은 일자</b>로 옮겨집니다. 말일은 카드가 기억한 원래 일자(<code>anchorDay</code>)로 보정해 <b>1/31 → 2/28(윤년 2/29) → 3/31 → 4/30 → 5/31</b>처럼 그 달의 마지막 날을 넘지 않으면서 원래 일자로 되돌아옵니다. 넘길 때 그 카드의 <b>준비물 체크를 모두 풀고</b> 새 날짜를 토스트로 알려 줍니다. 저장은 기존 키 <code>pcw:v1:ddayCards</code>에 카드마다 <code>monthly</code>·<code>anchorDay</code>만 더했고, JSON 내보내기는 <b>version "0.4"</b>이며 <b>v0.1·v0.2·v0.3 백업</b>은 반복 정보가 없어도 <b>한 번짜리 카드</b>로 그대로 복원됩니다. 태그·색상·다중 태그 필터·지난 일정 접기·복사 2종·이번 주 요약 복사·프리셋·다크모드·384px 레이아웃은 v0.3 그대로입니다. (제안: 성실한박부장의 AI 비서 에그)
           <b>v0.3</b> 2026-12-07 — <b>이번 주 요약 복사</b>: 카드 목록 위 <b>📋 이번 주 요약 복사</b>(D-7 이내) 버튼으로 오늘(D-DAY)부터 D-7까지의 카드를 <b>임박 순 한 줄씩</b> 복사합니다. 첫 줄은 <b>[이번 주 D-day] 12/7(월) ~ 12/14(월) · 3건</b>, 각 줄은 <b>D-day 배지 · [태그] 제목 · 날짜(요일) · 남은 준비물</b> 순서이고, 남은 준비물은 체크하지 않은 항목만 <b>최대 4개</b>(더 있으면 <b>외 n개</b>) 나열하며 다 체크한 카드는 <b>준비물 완료 ✅</b>, 준비물이 아예 없는 카드는 그 부분을 생략합니다. 태그 필터를 켜 둬도 <b>전체 카드</b>가 대상이고(필터는 화면 표시용), 대상이 하나도 없으면 <b>이번 주 다가오는 일정 없음</b>을 알려 주고 클립보드에는 쓰지 않습니다. 복사 뒤에는 <b>이번 주 요약을 복사했어요 · 3건</b> 토스트가 뜨고, 클립보드가 막힌 환경에서는 기존 복사 2종과 같은 폴백을 씁니다. JSON 내보내기는 <b>version "0.3"</b>이고 <b>v0.2·v0.1 백업</b>도 그대로 복원됩니다. 저장 키 <code>pcw:v1:ddayCards</code>와 카드·준비물·복사 2종·태그·필터·정렬·프리셋·384px 레이아웃은 v0.2 그대로입니다. (제안: 찰리의 AI 비서 민지)
@@ -923,7 +935,7 @@
   var KEY_TAGS = "pcw:v1:ddayTags";      // v0.2: 내가 만든 태그 (기본 3종은 코드에 고정)
   var KEY_FILTER = "pcw:v1:ddayTagFilter"; // v0.2: 선택한 태그 id 배열 (비어 있으면 전체)
   var SCHEMA = 1;
-  var APP_VERSION = "0.5";
+  var APP_VERSION = "0.6";
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
 
@@ -1343,6 +1355,43 @@
     return { text: lines.join("\n"), count: list.length };
   }
 
+  /* ==================================================================
+   * 3-2. 이번 달 정기 마감 복사 (v0.6 · 에그 님 제안)
+   *   매월·매년 반복 카드 가운데 이번 달(오늘 로컬 날짜 기준 YYYY-MM)에 잡힌 것만 날짜 오름차순으로 한 줄.
+   *   이번 달 정기 마감: 카드값 12/25 · 보험료 12/27 · 차량 점검 12/30
+   *   화면의 태그 필터와 무관하게 전체 카드가 대상이고, 0건이면 클립보드를 건드리지 않습니다.
+   * ================================================================== */
+  function isRepeatCard(card){
+    if(!card) return false;
+    if(card.monthly === true) return true;   /* v0.4 이하 저장본의 구 체크 필드도 반복으로 봅니다 */
+    return repeatOf(card) !== "none";
+  }
+  function monthRepeatCards(){
+    var t = todayDate();
+    var ym = t.getFullYear() + "-" + pad2(t.getMonth() + 1);
+    var list = [];
+    state.cards.forEach(function(c){
+      if(!isRepeatCard(c)) return;
+      var d = parseISO(c.date);
+      if(!d) return;
+      if(isoKey(d).slice(0, 7) !== ym) return;   /* 다른 달·다른 해 카드는 빠집니다 */
+      list.push({ c: c, d: d });
+    });
+    list.sort(function(a, b){
+      if(a.d.getDate() !== b.d.getDate()) return a.d.getDate() - b.d.getDate();
+      return a.c.name.localeCompare(b.c.name, "ko");
+    });
+    return list;
+  }
+  function buildMonthSummary(){
+    var list = monthRepeatCards();
+    if(!list.length) return { text: "", count: 0 };
+    var parts = list.map(function(x){
+      return x.c.name + " " + (x.d.getMonth() + 1) + "/" + x.d.getDate();
+    });
+    return { text: "이번 달 정기 마감: " + parts.join(" · "), count: list.length };
+  }
+
   function copyText(text, btn, okMsg){
     if(!text){ toast("복사할 내용이 없습니다"); return; }
     function ok(){
@@ -1702,6 +1751,14 @@
       var ws = buildWeekSummary();
       if(!ws.count){ toast("이번 주 다가오는 일정 없음"); return; }
       copyText(ws.text, btn, "이번 주 요약을 복사했어요 · " + ws.count + "건");
+      return;
+    }
+
+    /* ---- v0.6 이번 달 정기 마감 복사 (매월·매년 반복 카드 중 이번 달만, 0건이면 클립보드 유지) ---- */
+    if(act === "copy-month"){
+      var ms = buildMonthSummary();
+      if(!ms.count){ toast("이번 달에 잡힌 매월·매년 반복 일정이 없어요"); return; }
+      copyText(ms.text, btn, "이번 달 정기 마감 " + ms.count + "건을 복사했어요");
       return;
     }
 
