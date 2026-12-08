@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>QA · 좁은 화면 확인</title>
+<style>
+  body{margin:0;background:#dfe3e8;font:12px/1.4 ui-monospace,Menlo,consolas,monospace}
+  iframe{border:0;display:block;background:#fff}
+  #out{margin:8px;padding:8px;background:#fff;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<pre id="out">measuring…</pre>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var w = Math.max(280, Math.min(1200, Number(q.get("w")) || 384));
+  var h = Math.max(400, Math.min(4000, Number(q.get("h")) || 900));
+  var hash = q.get("hash") || "";
+  var f = document.getElementById("f");
+  f.width = w; f.height = h;
+  function measure(){
+    var d = f.contentDocument, win = f.contentWindow;
+    if(!d){ document.getElementById("out").textContent = "no contentDocument"; return; }
+    var wide = [];
+    d.querySelectorAll("body *").forEach(function(el){
+      var r = el.getBoundingClientRect();
+      if(r.width > 0 && (r.right > win.innerWidth + 0.6 || r.left < -0.6)){
+        wide.push(el.tagName + "." + (el.className || "") + " " + Math.round(r.left) + "~" + Math.round(r.right));
+      }
+    });
+    document.getElementById("out").textContent = [
+      "w=" + w + " innerWidth=" + win.innerWidth + " clientWidth=" + d.documentElement.clientWidth,
+      "scrollWidth=" + d.documentElement.scrollWidth + " bodyScrollWidth=" + d.body.scrollWidth,
+      "overflowElements=" + wide.length + (wide.length ? "\n  " + wide.slice(0, 8).join("\n  ") : ""),
+      "cards=" + d.querySelectorAll("#sub-list > article").length
+    ].join("\n");
+  }
+  f.addEventListener("load", function(){ setTimeout(measure, 700); });
+  f.src = "subscriptions.html" + hash;
+})();
+</script>
+</body>
+</html>

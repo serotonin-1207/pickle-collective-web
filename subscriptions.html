@@ -1370,7 +1370,9 @@
                 (it.example ? '<span class="exbadge">예시</span>' : "") +
               "</h3>" +
               '<p class="smeta">' + amountLine(it) + "</p>" +
-              (dueLine(it, today) ? '<p class="smeta">' + dueLine(it, today) + "</p>" : "") +
+              (it.status === "canceled"
+                ? '<p class="smeta">해지 완료 — 이 항목은 합계와 결제일 알림에서 빠져 있어요</p>'
+                : (dueLine(it, today) ? '<p class="smeta">' + dueLine(it, today) + "</p>" : "")) +
               trialLine(it, today) +
               (it.startDate && it.cycle === "trial" && !it.trialEnd ? '<p class="smeta">결제 시작 ' + esc(it.startDate) + "</p>" : "") +
               '<p class="smeta">결제수단 <b>' + esc(it.method) + "</b></p>" +
