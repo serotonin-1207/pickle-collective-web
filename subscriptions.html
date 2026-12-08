@@ -2040,6 +2040,10 @@
     if(act === "kfilter"){
       var k = el.getAttribute("data-kind") || "";
       state.kind = KIND_IN[k] ? k : "";
+      /* 바뀐 종류에 없는 결제수단 선택은 풀어 둡니다 — 칩에 없는 필터로 빈 화면이 되지 않게 */
+      var used = {};
+      kindFiltered().forEach(function(it){ used[it.method || "기타"] = 1; });
+      state.filter = state.filter.filter(function(m){ return used[m]; });
       save();
       render();
       return;
