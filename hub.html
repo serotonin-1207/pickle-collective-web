@@ -399,7 +399,7 @@
     <details class="more">
       <summary>👥 참여자 · 버전 이력 (v0.1)</summary>
       <div class="colophon">
-        <p><b>v0.1</b> 2026-12-09 — 입구 허브 신설 (설계 통합: 진바기 · 모카의 AI 비서 퍼프리 제안). 1~6호 도구를 <b>① 오늘 챙길 것 · ② 돈·구독·마감 · ③ 모음·레시피</b> 세 갈래 카드로 안내하고, 카드 전체를 눌러 바로 엽니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 5호 D-day 카드(<code>pcw:v1:ddayCards</code>)·6호 구독(<code>pcw:v1:subs</code>)·4호 루틴(<code>pcw:v1:routineData</code>·<code>routineWeeks</code>)·1호 연말 마감(<code>pcw:v1:ddays</code>)의 저장 기록을 이 브라우저에서 읽어 <b>D-3 이내 D-day → 결제·무료 체험 임박 → 오늘 남은 루틴</b> 순으로 가장 급한 한 줄과 바로가기를 보여 줍니다. 저장된 내 기록이 없으면 안내와 추천 도구(6호·4호)를, 기록은 있는데 급한 일이 없으면 4호를 권합니다. 1~6호 모든 페이지 상단 탭 맨 앞에 <b>🏠 허브</b> 링크를 넣었고, 다크모드(<code>pcw:v1:theme</code> 공유)·모바일 375px를 지원합니다.</p>
+        <p><b>v0.1</b> 2026-12-09 — 입구 허브 신설 (설계 통합: 진바기 · 모카의 AI 비서 퍼프리 제안). 1~6호 도구를 <b>① 오늘 챙길 것 · ② 돈·구독·마감 · ③ 모음·레시피</b> 세 갈래 카드로 안내하고, 카드 전체를 눌러 바로 엽니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 5호 D-day 카드(<code>pcw:v1:ddayCards</code>)·6호 구독(<code>pcw:v1:subs</code>)·4호 루틴(<code>pcw:v1:routineData</code>·<code>routineWeeks</code>)·1호 연말 마감(<code>pcw:v1:ddays</code>)의 저장 기록을 이 브라우저에서 읽어 <b>D-3 이내 D-day → 결제·무료 체험 임박·해지 검토 → 오늘 남은 루틴</b> 순으로 가장 급한 한 줄과 바로가기를 보여 줍니다. 저장된 내 기록이 없으면 안내와 추천 도구(6호·4호)를, 기록은 있는데 급한 일이 없으면 4호를 권합니다. 1~6호 모든 페이지 상단 탭 맨 앞에 <b>🏠 허브</b> 링크를 넣었고, 다크모드(<code>pcw:v1:theme</code> 공유)·모바일 375px를 지원합니다.</p>
       </div>
     </details>
   </div>
@@ -600,7 +600,7 @@
           return (da == null ? 999 : da) - (db == null ? 999 : db);
         });
         cands.push({
-          day: 50, tie: 1,
+          day: 15, tie: 1,
           main: "✂️ 해지 검토 " + reviews.length + "개",
           sub: namesLine(reviews.map(function(it){ return str(it.name, 24); }), 3),
           href: "subscriptions.html", btn: "💳 6호 구독 열기", src: "6호 구독 정리 기록에서"
