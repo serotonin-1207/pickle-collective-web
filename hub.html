@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>도구 허브 · 피클 공동 웹앱</title>
-<meta name="description" content="WAAT 피클 공동 웹앱 1~6호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 도구 카드마다 내 기록 개수 배지(내 D-day·내 항목·루틴·D-day·구독 등)를 붙입니다. 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
+<meta name="description" content="WAAT 피클 공동 웹앱 1~6호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 도구 카드마다 내 기록 개수 배지(내 D-day·내 항목·루틴·D-day·구독 등)를 붙입니다. '🔐 내 기록 백업·복원'에서 1~6호 기록을 한 파일로 내보내고, 덮어쓰기/빈 칸만 합치기로 되살리며 마지막 백업 시각을 남깁니다. 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 입구 허브 (v0.2)
+     피클 공동 웹앱 - 입구 허브 (v0.3)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~6호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * '오늘 놓칠 것 1줄'은 5호(pcw:v1:ddayCards)·6호(pcw:v1:subs)·
@@ -17,6 +17,10 @@
      * 이 브라우저에서 읽어서만 계산합니다. 서버로 보내지 않습니다.
      * v0.2: 도구 카드마다 내 기록 배지 — 1~6호의 실제 저장 키를 읽어
      * 내가 만든 기록 수만 세고(예시 데이터 제외), 0건이면 배지를 숨깁니다.
+     * v0.3: 내 기록 백업·복원 — 1~6호의 pcw:v1:* 기록을 한 JSON 파일로
+     * 내보내고(파일 저장 + 복사), 불러올 때 덮어쓰기/빈 칸만 합치기를 골라
+     * 무엇이 바뀌고 무엇이 그대로인지 확인한 뒤 복원합니다.
+     * 마지막 백업 시각은 pcw:v1:lastBackupAt에 남깁니다. 서버로 보내지 않습니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -178,6 +182,89 @@
   .colophon p{margin:0 0 6px}
   .colophon b{color:var(--brand)}
 
+  /* ---------- 내 기록 백업·복원 (v0.3) ---------- */
+  details.backup{padding:0;overflow:hidden}
+  details.backup > summary{
+    display:flex;align-items:center;gap:9px;flex-wrap:wrap;cursor:pointer;list-style:none;
+    padding:15px 18px;font-size:14px;font-weight:800;color:var(--ink);
+    transition:color .15s ease;
+  }
+  details.backup > summary::-webkit-details-marker{display:none}
+  details.backup > summary::before{content:"▸";font-size:11px;color:var(--ink-soft)}
+  details.backup[open] > summary::before{content:"▾"}
+  details.backup > summary:hover{color:var(--brand)}
+  details.backup > summary:focus-visible{outline:3px solid #b9dccb;outline-offset:-3px;border-radius:var(--radius)}
+  .bk-hint{
+    margin-left:auto;min-width:0;text-align:right;overflow-wrap:anywhere;
+    font-size:11.5px;font-weight:700;color:var(--ink-soft);font-variant-numeric:tabular-nums;
+  }
+  .bk-body{padding:14px 18px 18px;border-top:1px dashed var(--line)}
+  .bk-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .bk-row.gap{margin-top:9px}
+  .bk-last{font-size:12px;font-weight:700;color:var(--ink-soft);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .bk-note{margin:10px 0 0;font-size:11.8px;line-height:1.65;color:var(--ink-soft);overflow-wrap:anywhere}
+  .bk-note b{color:var(--ink)}
+  .bk-restore{margin-top:15px;border-top:1px dashed var(--line);padding-top:13px}
+  .bk-label{margin:0 0 7px;font-size:12px;font-weight:800;color:var(--ink)}
+  .bk-file{font:inherit;font-size:12px;color:var(--ink-soft);max-width:100%;min-width:0}
+  .bk-paste,.bk-json{
+    display:block;width:100%;margin-top:9px;resize:vertical;
+    font:inherit;font-size:12.5px;line-height:1.6;color:var(--ink);
+    background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    overflow-wrap:anywhere;
+  }
+  .bk-paste{min-height:66px}
+  .bk-json{
+    min-height:88px;margin-top:10px;font-size:11.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .bk-paste:focus-visible,.bk-json:focus-visible{border-color:var(--brand-2);outline:3px solid #b9dccb;outline-offset:1px}
+
+  /* 확인 대화상자 */
+  dialog.bk-dlg{
+    border:0;padding:0;border-radius:var(--radius);
+    width:min(560px,calc(100vw - 28px));max-width:min(560px,calc(100vw - 28px));
+    max-height:calc(100vh - 40px);background:var(--card);color:var(--ink);
+    box-shadow:0 30px 70px -24px rgba(15,23,42,.55);
+  }
+  dialog.bk-dlg::backdrop{background:rgba(15,23,42,.5)}
+  .bk-dlg-in{display:flex;flex-direction:column;gap:12px;padding:20px 20px 18px;max-height:calc(100vh - 40px);overflow:auto;min-width:0}
+  .bk-dlg-in h2{margin:0;font-size:18.5px;line-height:1.3;letter-spacing:-.01em;word-break:keep-all}
+  .bk-dlg-sub{margin:0;font-size:12.5px;color:var(--ink-soft);overflow-wrap:anywhere}
+  .bk-modes{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .bk-modes legend{padding:0;margin:0 0 7px;font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .bk-mode{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;cursor:pointer;min-width:0}
+  .bk-mode input{margin:3px 0 0;flex:none;accent-color:var(--brand-2)}
+  .bk-mode b{font-weight:800}
+  .bk-mode .mdesc{display:block;margin-top:2px;font-size:11.8px;line-height:1.55;color:var(--ink-soft)}
+  .bk-mode.sel{border-color:var(--brand-2);background:#f2f8f4}
+  .bk-rec{display:inline-block;margin-left:5px;font-size:10.5px;font-weight:800;color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;border-radius:999px;padding:0 7px}
+  .bk-plan{max-height:44vh;overflow:auto;padding:11px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);min-width:0}
+  .bk-plan h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink)}
+  .bk-plan h3.bk-h3-keep{margin-top:14px}
+  .bk-cnt{font-size:11px;font-weight:800;color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;border-radius:999px;padding:0 7px}
+  .bk-none{margin:0;font-size:12px;color:var(--ink-soft)}
+  .bk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .bk-item{border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:12.3px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+  .bk-it-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .bk-it-top b{font-size:12.6px}
+  .bk-tool{font-size:10.5px;font-weight:800;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+  .bk-key{display:block;margin-top:1px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.8px;color:var(--ink-soft);word-break:break-all}
+  .bk-diff{margin-top:3px;color:var(--ink-soft)}
+  .bk-diff b{color:var(--brand)}
+  .bk-dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+  /* 알림 토스트 */
+  .toast{
+    position:fixed;left:50%;bottom:22px;z-index:60;max-width:calc(100vw - 32px);
+    transform:translateX(-50%) translateY(12px);opacity:0;pointer-events:none;
+    background:#1c2430;color:#f8fafc;font-size:12.8px;font-weight:700;line-height:1.5;
+    padding:10px 16px;border-radius:12px;text-align:center;
+    box-shadow:0 12px 30px -14px rgba(15,23,42,.7);
+    transition:opacity .2s ease,transform .2s ease;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
   /* ---------- 다크 모드 (1~6호 앱과 같은 키 pcw:v1:theme) ---------- */
   html[data-theme="dark"]{
     color-scheme:dark;
@@ -230,6 +317,15 @@
   html[data-theme="dark"] .contrib{background:linear-gradient(135deg,#12332b,#1e293b 72%);border-color:#26544a}
   html[data-theme="dark"] .people span{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] details.more > summary:hover{color:var(--brand)}
+  html[data-theme="dark"] .bk-mode.sel{background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .bk-rec,
+  html[data-theme="dark"] .bk-cnt{color:#a7f3d0;background:#14332c;border-color:#26544a}
+  html[data-theme="dark"] .bk-paste,
+  html[data-theme="dark"] .bk-json{background:#0f1a2c}
+  html[data-theme="dark"] .bk-tool{background:#0f1a2c}
+  html[data-theme="dark"] dialog.bk-dlg::backdrop{background:rgba(2,6,23,.62)}
+  html[data-theme="dark"] .toast{background:#e2e8f0;color:#0f172a}
+  html[data-theme="dark"] .bk-file{color:var(--ink-soft)}
   .theme-fade, .theme-fade *{transition:background-color .28s ease,color .28s ease,border-color .28s ease}
 
   /* ---------- 좁은 화면 ---------- */
@@ -256,6 +352,10 @@
     .tc-desc{font-size:12.3px}
     .tc-go{font-size:11.5px}
     .contrib{padding:17px 16px}
+    details.backup > summary{padding:14px;font-size:13.5px}
+    .bk-hint{margin-left:0;flex:1 1 100%;text-align:left}
+    .bk-body{padding:13px 14px 15px}
+    .bk-dlg-in{padding:17px 15px 15px}
   }
 </style>
 <script>
@@ -281,7 +381,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.2</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.3</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -295,7 +395,7 @@
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html">💳 6호: 구독 정리</a>
     </nav>
-    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.2</span></h1>
+    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.3</span></h1>
     <p class="lede">지금 필요한 도구를 상황별로 바로 열어 보세요.</p>
   </div>
 </header>
@@ -395,12 +495,44 @@
     </div>
   </section>
 
+  <!-- ───────── 🔐 내 기록 백업·복원 (v0.3) ───────── -->
+  <section id="backup" aria-labelledby="backup-h">
+    <h2 class="sr" id="backup-h">내 기록 백업·복원</h2>
+    <details class="card backup" id="backup-details">
+      <summary>
+        <span>🔐 내 기록 백업·복원</span>
+        <span class="bk-hint" id="bk-hint">아직 백업한 적 없음</span>
+      </summary>
+      <div class="bk-body">
+        <div class="bk-row">
+          <button type="button" class="btn solid" id="bk-export">💾 내 기록 한 번에 내보내기</button>
+          <button type="button" class="btn" id="bk-copy">📋 복사</button>
+          <span class="bk-last" id="bk-last">아직 백업한 적 없음</span>
+        </div>
+        <textarea class="bk-json" id="bk-json" readonly hidden aria-label="내보낸 백업 JSON"></textarea>
+        <p class="bk-note" id="bk-count">이 브라우저에 저장된 기록을 모으는 중…</p>
+        <div class="bk-restore">
+          <p class="bk-label">가져오기</p>
+          <div class="bk-row">
+            <input type="file" class="bk-file" id="bk-file" accept=".json,application/json,text/plain" aria-label="백업 파일 고르기" />
+          </div>
+          <label class="sr" for="bk-paste">백업 JSON 붙여넣기</label>
+          <textarea class="bk-paste" id="bk-paste" rows="3" placeholder="복사해 둔 백업 JSON을 여기에 붙여넣으세요"></textarea>
+          <div class="bk-row gap">
+            <button type="button" class="btn" id="bk-paste-go">📥 붙여넣은 내용 불러오기</button>
+          </div>
+        </div>
+        <p class="bk-note">1~6호 기록을 <b>키 값 그대로</b> 한 파일에 담습니다. 불러올 때는 <b>덮어쓰기</b>와 <b>빈 칸만 합치기</b>(권장) 중에서 고르고, 무엇이 바뀌고 무엇이 그대로인지 먼저 확인합니다. 화면 테마처럼 기기마다 다른 설정은 담지 않아요.</p>
+      </div>
+    </details>
+  </section>
+
 </main>
 
 <footer class="wrap">
   <div class="contrib">
     <h3>입구는 하나로 — 1~6호 도구를 여기서 골라 엽니다</h3>
-    <p>상단 탭의 <b>🏠 허브</b>로 어느 도구에서든 돌아올 수 있어요. 기록은 각 도구의 브라우저 저장소에 그대로 남습니다.</p>
+    <p>상단 탭의 <b>🏠 허브</b>로 어느 도구에서든 돌아올 수 있어요. 기록은 각 도구의 브라우저 저장소에 그대로 남고, 위 <b>🔐 내 기록 백업·복원</b>에서 한 파일로 모아 둘 수 있습니다.</p>
     <div class="people" aria-label="참여자">
       <span>진바기</span>
       <span>모카의 AI 비서 퍼프리</span>
@@ -408,14 +540,39 @@
       <span>성실한박부장의 AI 비서 에그</span>
     </div>
     <details class="more">
-      <summary>👥 참여자 · 버전 이력 (v0.2)</summary>
+      <summary>👥 참여자 · 버전 이력 (v0.3)</summary>
       <div class="colophon">
+        <p><b>v0.3</b> 2026-12-09 — <b>내 기록 백업·복원</b> (제안: 진바기 — 마지막 백업 날짜 · 모카의 AI 비서 퍼프리 — 덮어쓰기/빈 칸만 합치기). 아래 <b>🔐 내 기록 백업·복원</b> 한 칸에서 <b>💾 내 기록 한 번에 내보내기</b>를 누르면 1~6호가 쓰는 <code>pcw:v1:*</code> 기록을 <b>키 값 그대로</b> 한 JSON 파일로 내려받고(파일 저장이 막히는 곳을 위해 <b>📋 복사</b>도 함께), 버튼 옆에 <b>마지막 백업 시각</b>(<code>pcw:v1:lastBackupAt</code>)을 남겨 새로고침해도 유지합니다. 불러오기는 <b>덮어쓰기</b>(백업 값으로 교체)와 <b>빈 칸만 합치기</b>(권장 — 지금 값이 있는 키는 그대로, 비어 있는 키만 채움) 중에서 고르고, 적용 전 확인 창에서 <b>어떤 키가 바뀌고 어떤 키가 그대로인지</b>를 값 요약과 함께 보여 줍니다. 6호 구독·5호 D-day·4호 루틴을 목록 맨 위에 둡니다. 화면 테마처럼 기기마다 다른 설정은 백업에 담지 않고, 지난 v0.2의 내 기록 배지·오늘 놓칠 것 1줄 구조는 그대로입니다.<br><span style="font-size:11.5px">※ 허브가 저장소에 쓰는 것은 백업 시각과, 내가 확인한 복원 값뿐입니다.</span></p>
         <p><b>v0.2</b> 2026-12-09 — <b>도구 카드마다 내 기록 배지</b> (제안: 성실한박부장의 AI 비서 에그). 카드 이름 옆에 이 브라우저에 저장된 내 기록 수를 작은 배지로 보여 줍니다 — 1호는 <b>내 D-day</b>(<code>pcw:v1:ddays</code>)·<b>내 항목</b>(<code>pcw:v1:customTodos</code>), 2호는 <b>내 레시피</b>(<code>pcw:v1:recipes:custom</code>), 3호는 <b>내 항목</b>(<code>pcw:v1:checklist</code>의 <code>custom</code>), 4호는 <b>루틴</b>(<code>pcw:v1:routineData</code>의 <code>routines</code>), 5호는 <b>D-day</b>(<code>pcw:v1:ddayCards</code>의 <code>cards</code>), 6호는 <b>구독</b>(<code>pcw:v1:subs</code>의 <code>items</code>)을 셉니다. 5호·6호의 <b>예시 데이터(<code>example: true</code>)는 내 기록으로 세지 않고</b>, <b>0건인 카드는 배지를 숨겨</b> 첫 화면을 깔끔하게 둡니다. 허브는 읽기만 하고 새로 저장하지 않습니다. 참여자 명단에 <b>성실한박부장의 AI 비서 에그</b>를 더했습니다.</p>
         <p><b>v0.1</b> 2026-12-09 — 입구 허브 신설 (설계 통합: 진바기 · 모카의 AI 비서 퍼프리 제안). 1~6호 도구를 <b>① 오늘 챙길 것 · ② 돈·구독·마감 · ③ 모음·레시피</b> 세 갈래 카드로 안내하고, 카드 전체를 눌러 바로 엽니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 5호 D-day 카드(<code>pcw:v1:ddayCards</code>)·6호 구독(<code>pcw:v1:subs</code>)·4호 루틴(<code>pcw:v1:routineData</code>·<code>routineWeeks</code>)·1호 연말 마감(<code>pcw:v1:ddays</code>)의 저장 기록을 이 브라우저에서 읽어 <b>D-3 이내 D-day → 결제·무료 체험 임박·해지 검토 → 오늘 남은 루틴</b> 순으로 가장 급한 한 줄과 바로가기를 보여 줍니다. 저장된 내 기록이 없으면 안내와 추천 도구(6호·4호)를, 기록은 있는데 급한 일이 없으면 4호를 권합니다. 1~6호 모든 페이지 상단 탭 맨 앞에 <b>🏠 허브</b> 링크를 넣었고, 다크모드(<code>pcw:v1:theme</code> 공유)·모바일 375px를 지원합니다.</p>
       </div>
     </details>
   </div>
 </footer>
+
+<dialog class="bk-dlg" id="bk-dialog" aria-labelledby="bk-dlg-h">
+  <div class="bk-dlg-in">
+    <h2 id="bk-dlg-h">백업을 불러올까요?</h2>
+    <p class="bk-dlg-sub" id="bk-dlg-sub"></p>
+    <fieldset class="bk-modes">
+      <legend>복원 방식</legend>
+      <label class="bk-mode sel" data-mode="merge">
+        <input type="radio" name="bk-mode" value="merge" checked />
+        <span><b>빈 칸만 합치기</b><span class="bk-rec">권장</span><span class="mdesc">지금 값이 있는 키는 그대로 두고, 비어 있는 키만 백업 값으로 채웁니다. 새 기기에서 기록이 사라지지 않게 하는 방식이에요.</span></span>
+      </label>
+      <label class="bk-mode" data-mode="overwrite">
+        <input type="radio" name="bk-mode" value="overwrite" />
+        <span><b>덮어쓰기</b><span class="mdesc">백업 파일의 값으로 지금 기기 기록을 교체합니다. 백업에 없는 키는 지우지 않습니다.</span></span>
+      </label>
+    </fieldset>
+    <div class="bk-plan" id="bk-plan" aria-live="polite"></div>
+    <div class="bk-dlg-actions">
+      <button type="button" class="btn" id="bk-cancel">취소</button>
+      <button type="button" class="btn solid" id="bk-apply">이대로 복원</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -879,11 +1036,510 @@
   }
 
   /* ==================================================================
-   * 4. 시작
+   * 5. 내 기록 백업·복원 (v0.3 · 진바기·모카의 AI 비서 퍼프리 제안)
+   *  · 1~6호가 localStorage에 쓰는 pcw:v1:* 키를 '키 값 그대로' 한 파일에 담습니다.
+   *  · 화면 테마·마지막 백업 시각은 기기마다 다른 설정이라 백업에 담지 않습니다.
+   *  · 파일 저장이 막힌 곳을 위해 같은 JSON을 클립보드로 복사합니다.
+   * ================================================================== */
+  var BK_LAST = "pcw:v1:lastBackupAt";
+  var BK_SKIP = { "pcw:v1:theme": 1, "pcw:v1:lastBackupAt": 1 };
+  var BK_PRIORITY = ["pcw:v1:subs", "pcw:v1:ddayCards", "pcw:v1:routineData", "pcw:v1:routineWeeks", "pcw:v1:routinePins", "pcw:v1:routineMemos"];
+  var BK_META = {
+    "pcw:v1:subs":          { t: 6, name: "구독·고정지출" },
+    "pcw:v1:ddayCards":     { t: 5, name: "D-day" },
+    "pcw:v1:routineData":   { t: 4, name: "주간 루틴" },
+    "pcw:v1:routineWeeks":  { t: 4, name: "주차 기록" },
+    "pcw:v1:routinePins":   { t: 4, name: "루틴 고정" },
+    "pcw:v1:routineMemos":  { t: 4, name: "루틴 한 줄 메모" },
+    "pcw:v1:ddays":         { t: 1, name: "연말 마감" },
+    "pcw:v1:customTodos":   { t: 1, name: "내 항목" },
+    "pcw:v1:checks":        { t: 1, name: "체크 상태" },
+    "pcw:v1:cat":           { t: 1, name: "분류 필터" },
+    "pcw:v1:leftOnly":      { t: 1, name: "보기 설정" },
+    "pcw:v1:collapseDone":  { t: 1, name: "보기 설정" },
+    "pcw:v1:calc":          { t: 1, name: "계산기 입력" },
+    "pcw:v1:recipes:custom":{ t: 2, name: "내 레시피" },
+    "pcw:v1:recipes:cat":   { t: 2, name: "카테고리 필터" },
+    "pcw:v1:recipes:by":    { t: 2, name: "기여자 필터" },
+    "pcw:v1:checklist":     { t: 3, name: "체크리스트 상태" },
+    "pcw:v1:recentCustom":  { t: 3, name: "최근 담은 내 항목" },
+    "pcw:v1:gateStamp":     { t: 3, name: "출발 준비 스탬프" },
+    "pcw:v1:ddayTags":      { t: 5, name: "내 태그" },
+    "pcw:v1:ddayTagFilter": { t: 5, name: "태그 필터" }
+  };
+  var bkParsed = null;
+  var bkReadBlocked = false;
+  /* '담긴 기록' 줄에 세는 키 — 보기 설정(필터 등)은 빼고 기록만 셉니다. */
+  var BK_SHOW = {
+    "pcw:v1:subs": 1, "pcw:v1:ddayCards": 1, "pcw:v1:routineData": 1, "pcw:v1:routineWeeks": 1,
+    "pcw:v1:routinePins": 1, "pcw:v1:routineMemos": 1, "pcw:v1:ddays": 1, "pcw:v1:customTodos": 1,
+    "pcw:v1:checks": 1, "pcw:v1:recipes:custom": 1, "pcw:v1:checklist": 1, "pcw:v1:recentCustom": 1,
+    "pcw:v1:gateStamp": 1, "pcw:v1:ddayTags": 1
+  };
+  var toastEl = $("toast"), toastTimer;
+
+  function toast(msg){
+    if(!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 4500);
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function bkMeta(key){
+    var m = BK_META[key];
+    return m ? { tool: m.t + "호", name: m.name } : { tool: "기타", name: String(key).replace(/^pcw:v1:/, "") };
+  }
+  function bkOrder(key){
+    var i = BK_PRIORITY.indexOf(key);
+    if(i >= 0) return i;
+    var m = BK_META[key];
+    return 100 + (m ? m.t : 9);
+  }
+  function bkKeySort(a, b){
+    var pa = bkOrder(a), pb = bkOrder(b);
+    if(pa !== pb) return pa - pb;
+    return a < b ? -1 : (a > b ? 1 : 0);
+  }
+  function bkStamp(d){
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+           " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  /* 값이 무엇인지 한 줄로 — 백업 요약과 복원 확인 창이 함께 씁니다. */
+  function bkInfo(key, val){
+    if(val === null || val === undefined) return { desc: "값 없음", has: false };
+    if(key === "pcw:v1:subs" && typeof val === "object" && !Array.isArray(val)){
+      var n1 = asArray(val.items).length;
+      return { desc: "항목 " + n1 + "개", has: n1 > 0 };
+    }
+    if(key === "pcw:v1:ddayCards" && typeof val === "object" && !Array.isArray(val)){
+      var n2 = asArray(val.cards).length;
+      return { desc: "카드 " + n2 + "개", has: n2 > 0 };
+    }
+    if(key === "pcw:v1:routineData" && typeof val === "object" && !Array.isArray(val)){
+      var n3 = asArray(val.routines).length;
+      return { desc: n3 + "개", has: n3 > 0 };
+    }
+    if(key === "pcw:v1:routineWeeks" && typeof val === "object" && !Array.isArray(val)){
+      var n4 = (val.weeks && typeof val.weeks === "object") ? Object.keys(val.weeks).length : 0;
+      return { desc: n4 + "주", has: n4 > 0 };
+    }
+    if(key === "pcw:v1:routinePins"){
+      var n5 = asArray(val).length;
+      return { desc: n5 + "개", has: n5 > 0 };
+    }
+    if(key === "pcw:v1:routineMemos" && typeof val === "object" && !Array.isArray(val)){
+      var n6 = 0;
+      Object.keys(val).forEach(function(k){
+        if(val[k] && typeof val[k] === "object") n6 += Object.keys(val[k]).length;
+      });
+      return { desc: n6 + "개", has: n6 > 0 };
+    }
+    if(key === "pcw:v1:ddays"){
+      var n7 = asArray(val).length;
+      return { desc: n7 + "개", has: n7 > 0 };
+    }
+    if(key === "pcw:v1:customTodos" || key === "pcw:v1:recipes:custom" || key === "pcw:v1:recentCustom" || key === "pcw:v1:ddayTags" || key === "pcw:v1:ddayTagFilter"){
+      var n8 = asArray(val).length;
+      return { desc: n8 + "개", has: n8 > 0 };
+    }
+    if(key === "pcw:v1:checks" && typeof val === "object" && !Array.isArray(val)){
+      var n9 = 0;
+      Object.keys(val).forEach(function(k){ if(val[k]) n9++; });
+      return { desc: n9 + "개", has: n9 > 0 };
+    }
+    if(key === "pcw:v1:checklist" && typeof val === "object" && !Array.isArray(val)){
+      var n10 = 0, n11 = asArray(val.custom).length;
+      if(val.checked && typeof val.checked === "object"){
+        Object.keys(val.checked).forEach(function(k){ if(val.checked[k]) n10++; });
+      }
+      return { desc: "체크 " + n10 + "개 · 내 항목 " + n11 + "개", has: (n10 + n11) > 0 };
+    }
+    if(key === "pcw:v1:gateStamp"){
+      var hasG = typeof val === "string" && val.trim() !== "";
+      return { desc: hasG ? "기록 있음" : "빈 값", has: hasG };
+    }
+    /* 그 밖의 키 — 값이 비어 있지 않으면 있는 것으로 봅니다 */
+    var has = true;
+    if(typeof val === "string") has = val.trim() !== "";
+    else if(Array.isArray(val)) has = val.length > 0;
+    else if(typeof val === "object") has = Object.keys(val).length > 0;
+    return { desc: has ? "값 있음" : "빈 값", has: has };
+  }
+
+  /* 이 브라우저의 pcw:v1:* 키 (백업에서 빼는 키는 제외) */
+  function bkLocalKeys(){
+    var out = [];
+    try{
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf("pcw:v1:") === 0 && !BK_SKIP[k]) out.push(k);
+      }
+    }catch(e){ bkReadBlocked = true; return []; }
+    return out.sort(bkKeySort);
+  }
+  function bkLocalValue(key){
+    var raw = null;
+    try{ raw = localStorage.getItem(key); }
+    catch(e){ return { exists: false, blocked: true, value: null }; }
+    if(raw === null) return { exists: false, value: null };
+    try{ return { exists: true, value: JSON.parse(raw), raw: false }; }
+    catch(e){ return { exists: true, value: raw, raw: true }; }
+  }
+  function bkInfoOf(key, cur){
+    if(!cur || !cur.exists) return null;
+    return cur.raw ? { desc: "값 있음", has: true } : bkInfo(key, cur.value);
+  }
+
+  /* ---------- 내보내기 ---------- */
+  function bkBuild(){
+    var records = {}, rawRecords = {}, summary = {};
+    bkReadBlocked = false;
+    bkLocalKeys().forEach(function(k){
+      var r = bkLocalValue(k);
+      if(r.blocked){ bkReadBlocked = true; return; }
+      if(!r.exists) return;
+      if(r.raw){ rawRecords[k] = String(r.value); summary[k] = "값 있음"; }
+      else{ records[k] = r.value; summary[k] = bkInfo(k, r.value).desc; }
+    });
+    var now = new Date();
+    var payload = {
+      app: "waat-pickle-collective-web",
+      type: "pcw-backup",
+      format: 1,
+      hub: "v0.3",
+      exportedAt: bkStamp(now),
+      exportedAtISO: now.toISOString(),
+      count: Object.keys(records).length + Object.keys(rawRecords).length,
+      summary: summary,
+      records: records
+    };
+    if(Object.keys(rawRecords).length) payload.rawRecords = rawRecords;
+    return { payload: payload, blocked: bkReadBlocked, empty: payload.count === 0 };
+  }
+  function bkDownload(name, text){
+    try{
+      var blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name; a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try{ document.body.removeChild(a); URL.revokeObjectURL(url); }catch(e){}
+      }, 1500);
+      return true;
+    }catch(e){ return false; }
+  }
+  function bkMarkBackup(d){
+    try{ localStorage.setItem(BK_LAST, JSON.stringify(bkStamp(d))); }catch(e){}
+    bkPaintInfo();
+  }
+  function bkFileName(d){
+    return "pcw-backup-" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+           "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".json";
+  }
+  function bkShowJson(json){
+    var ta = $("bk-json");
+    if(!ta) return;
+    ta.value = json;
+    ta.hidden = false;
+  }
+  function bkExport(){
+    var b = bkBuild();
+    if(b.blocked){ toast("이 브라우저에서는 저장 기록을 읽지 못해 백업할 수 없어요"); return; }
+    var json = JSON.stringify(b.payload, null, 2);
+    var now = new Date();
+    var ok = bkDownload(bkFileName(now), json);
+    if(!b.empty) bkMarkBackup(now);
+    if(!ok){
+      bkShowJson(json);
+      toast("파일 저장이 막혀 있어요 — 아래 칸의 JSON을 복사해 주세요");
+      return;
+    }
+    toast(b.empty
+      ? "아직 기록이 없어 빈 백업 파일을 내보냈어요"
+      : "기록 " + b.payload.count + "개를 백업 파일로 내보냈어요");
+  }
+  function bkCopyFallback(json){
+    bkShowJson(json);
+    var ta = $("bk-json");
+    if(ta){ try{ ta.focus(); ta.select(); }catch(e){} }
+    toast("복사가 막혀 있어요 — 아래 칸의 글을 길게 눌러 전체 선택해 복사해 주세요");
+  }
+  function bkCopy(){
+    var b = bkBuild();
+    if(b.blocked){ toast("이 브라우저에서는 저장 기록을 읽지 못해 복사할 수 없어요"); return; }
+    var json = JSON.stringify(b.payload, null, 2);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(json).then(function(){
+        if(!b.empty) bkMarkBackup(new Date());
+        toast(b.empty ? "빈 백업 JSON을 복사했어요" : "백업 JSON " + json.length.toLocaleString("ko-KR") + "자를 복사했어요");
+      }, function(){ bkCopyFallback(json); });
+    }else{
+      bkCopyFallback(json);
+    }
+  }
+
+  /* ---------- 가져오기 ---------- */
+  function bkParse(text){
+    var obj;
+    try{ obj = JSON.parse(text); }
+    catch(e){ return { error: "JSON을 읽지 못했어요. 백업 파일 전체가 복사됐는지 확인해 주세요." }; }
+    if(!obj || typeof obj !== "object" || Array.isArray(obj)) return { error: "허브 백업 JSON 형식이 아니에요." };
+    var src = obj.records;
+    if(!src || typeof src !== "object" || Array.isArray(src)){
+      if(obj.keys && typeof obj.keys === "object" && !Array.isArray(obj.keys)) src = obj.keys;
+      else{
+        var flat = {}, any = false;
+        Object.keys(obj).forEach(function(k){
+          if(k.indexOf("pcw:v1:") === 0){ flat[k] = obj[k]; any = true; }
+        });
+        src = any ? flat : null;
+      }
+    }
+    if(!src) return { error: "이 파일에는 1~6호 기록(pcw:v1:*)이 없어요." };
+    var records = {}, raws = {};
+    Object.keys(src).forEach(function(k){
+      if(k.indexOf("pcw:v1:") !== 0 || BK_SKIP[k]) return;
+      records[k] = src[k];
+    });
+    if(obj.rawRecords && typeof obj.rawRecords === "object"){
+      Object.keys(obj.rawRecords).forEach(function(k){
+        if(k.indexOf("pcw:v1:") !== 0 || BK_SKIP[k]) return;
+        if(typeof obj.rawRecords[k] === "string") raws[k] = obj.rawRecords[k];
+      });
+    }
+    if(!Object.keys(records).length && !Object.keys(raws).length) return { error: "이 백업에는 담긴 기록이 없어요." };
+    return {
+      records: records,
+      raws: raws,
+      meta: {
+        label: typeof obj.exportedAt === "string" ? obj.exportedAt : "",
+        hub: typeof obj.hub === "string" ? obj.hub : "",
+        count: Object.keys(records).length + Object.keys(raws).length
+      }
+    };
+  }
+
+  /* 복원 계획 — 무엇이 바뀌고 무엇이 그대로인지 */
+  function bkPlan(mode){
+    var rec = (bkParsed && bkParsed.records) || {};
+    var raws = (bkParsed && bkParsed.raws) || {};
+    var change = [], keep = [];
+    function inRec(k){ return Object.prototype.hasOwnProperty.call(rec, k); }
+    function inRaw(k){ return Object.prototype.hasOwnProperty.call(raws, k); }
+    function sameAsBackup(k, cur){
+      if(!cur || !cur.exists) return false;
+      if(inRaw(k)) return !!cur.raw && String(cur.value) === raws[k];
+      if(cur.raw) return false;
+      try{ return JSON.stringify(cur.value) === JSON.stringify(rec[k]); }catch(e){ return false; }
+    }
+    Object.keys(rec).concat(Object.keys(raws)).sort(bkKeySort).forEach(function(k){
+      var bInfo = inRaw(k) ? { desc: "값 있음", has: true } : bkInfo(k, rec[k]);
+      var cur = bkLocalValue(k);
+      var cInfo = bkInfoOf(k, cur);
+      if(sameAsBackup(k, cur)){
+        keep.push({ key: k, why: "이미 백업과 같아서", desc: cInfo ? cInfo.desc : "값 있음" });
+      }else if(mode === "overwrite"){
+        change.push({ key: k, from: cInfo ? cInfo.desc : "값 없음", to: bInfo.desc });
+      }else if(!bInfo.has){
+        if(cur.exists) keep.push({ key: k, why: "백업도 비어 있어서", desc: cInfo ? cInfo.desc : "빈 값" });
+      }else if(cInfo && cInfo.has){
+        keep.push({ key: k, why: "지금 값이 있어서", desc: cInfo.desc });
+      }else{
+        change.push({ key: k, from: cur.exists ? (cInfo ? cInfo.desc : "값 있음") : "값 없음", to: bInfo.desc });
+      }
+    });
+    bkLocalKeys().forEach(function(k){
+      if(inRec(k) || inRaw(k)) return;
+      var cInfo = bkInfoOf(k, bkLocalValue(k));
+      keep.push({ key: k, why: "백업에 없어서", desc: cInfo ? cInfo.desc : "값 있음" });
+    });
+    return { change: change, keep: keep };
+  }
+  function bkItemHTML(it, isChange){
+    var m = bkMeta(it.key);
+    var h = '<li class="bk-item"><div class="bk-it-top"><b>' + esc(m.name) + '</b>' +
+            '<span class="bk-tool">' + esc(m.tool) + '</span></div>' +
+            '<code class="bk-key">' + esc(it.key) + '</code>';
+    if(isChange) h += '<div class="bk-diff">' + esc(it.from) + ' → <b>' + esc(it.to) + '</b></div>';
+    else h += '<div class="bk-diff keep">' + esc(it.desc) + ' · ' + esc(it.why) + ' 그대로</div>';
+    return h + '</li>';
+  }
+  function bkMode(){
+    var dlg = $("bk-dialog");
+    var on = dlg ? dlg.querySelector('input[name="bk-mode"]:checked') : null;
+    return (on && on.value === "overwrite") ? "overwrite" : "merge";
+  }
+  function bkPaintModes(){
+    var dlg = $("bk-dialog");
+    if(!dlg) return;
+    var mode = bkMode();
+    var labels = dlg.querySelectorAll(".bk-mode");
+    for(var i = 0; i < labels.length; i++){
+      if(labels[i].getAttribute("data-mode") === mode) labels[i].classList.add("sel");
+      else labels[i].classList.remove("sel");
+    }
+  }
+  function bkPaintPlan(){
+    var mode = bkMode();
+    var plan = bkPlan(mode);
+    var box = $("bk-plan");
+    if(!box) return;
+    var html = '<h3>' + (mode === "overwrite" ? "교체할 키" : "채울 키") +
+               ' <span class="bk-cnt">' + plan.change.length + '</span></h3>';
+    html += plan.change.length
+      ? '<ul class="bk-list">' + plan.change.map(function(it){ return bkItemHTML(it, true); }).join("") + '</ul>'
+      : '<p class="bk-none">바뀌는 키가 없어요.</p>';
+    if(plan.keep.length){
+      html += '<h3 class="bk-h3-keep">그대로 둘 키 <span class="bk-cnt">' + plan.keep.length + '</span></h3>' +
+              '<ul class="bk-list">' + plan.keep.map(function(it){ return bkItemHTML(it, false); }).join("") + '</ul>';
+    }
+    box.innerHTML = html;
+    var btn = $("bk-apply");
+    if(btn){
+      btn.disabled = plan.change.length === 0;
+      btn.textContent = plan.change.length
+        ? "이대로 복원 (" + plan.change.length + "개 키)"
+        : "바뀌는 키가 없어요";
+    }
+  }
+  function bkCloseDialog(){
+    var dlg = $("bk-dialog");
+    if(dlg && dlg.open) dlg.close();
+  }
+  function bkApply(){
+    if(!bkParsed) return;
+    var mode = bkMode();
+    var plan = bkPlan(mode);
+    if(!plan.change.length){ toast("바뀌는 키가 없어요"); return; }
+    var done = 0, fail = 0;
+    plan.change.forEach(function(it){
+      var k = it.key;
+      try{
+        if(Object.prototype.hasOwnProperty.call(bkParsed.raws, k)) localStorage.setItem(k, bkParsed.raws[k]);
+        else localStorage.setItem(k, JSON.stringify(bkParsed.records[k]));
+        done++;
+      }catch(e){ fail++; }
+    });
+    bkCloseDialog();
+    if(fail) toast("저장 공간이 가득 찼거나 저장이 막혀 " + fail + "개 키를 복원하지 못했어요");
+    else toast("복원 완료 — " + done + "개 키를 " + (mode === "overwrite" ? "백업 값으로 바꿨어요" : "채웠어요") + " · " + plan.keep.length + "개는 그대로");
+    paintBadges();
+    renderToday();
+    bkPaintInfo();
+    var out = $("bk-json");
+    if(out){ out.value = ""; out.hidden = true; }
+  }
+  function bkOpenDialog(parsed){
+    bkParsed = parsed;
+    var dlg = $("bk-dialog");
+    var sub = $("bk-dlg-sub");
+    if(sub){
+      var bits = [];
+      if(parsed.meta.label) bits.push("백업 시각 " + parsed.meta.label);
+      if(parsed.meta.hub) bits.push("허브 " + parsed.meta.hub);
+      bits.push("키 " + parsed.meta.count + "개");
+      sub.textContent = bits.join(" · ");
+    }
+    if(dlg){
+      var radios = dlg.querySelectorAll('input[name="bk-mode"]');
+      for(var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === "merge";
+    }
+    bkPaintModes();
+    bkPaintPlan();
+    if(!dlg || typeof dlg.showModal !== "function"){
+      /* 아주 오래된 브라우저 — 확인 창으로 대신합니다 */
+      var plan = bkPlan("merge");
+      var lines = plan.change.map(function(it){
+        return "· " + bkMeta(it.key).name + " (" + it.key + "): " + it.from + " → " + it.to;
+      });
+      var msg = "복원 방식: 빈 칸만 합치기\n바꿀 키 " + plan.change.length + "개, 그대로 둘 키 " + plan.keep.length + "개\n" + lines.join("\n");
+      if(window.confirm(msg + "\n\n이대로 복원할까요?")) bkApply();
+      return;
+    }
+    if(dlg.open) dlg.close();
+    dlg.showModal();
+    var apply = $("bk-apply");
+    if(apply && !apply.disabled) apply.focus();
+    else { var cancel = $("bk-cancel"); if(cancel) cancel.focus(); }
+  }
+  function bkHandleText(text){
+    if(!text || !text.trim()){ toast("붙여넣은 내용이 없어요"); return; }
+    var parsed = bkParse(text);
+    if(parsed.error){ toast(parsed.error); return; }
+    bkOpenDialog(parsed);
+  }
+  function bkReadFile(file){
+    if(!file) return;
+    if(typeof FileReader !== "function"){ toast("이 브라우저에서는 파일을 읽지 못해요 — 붙여넣기를 이용해 주세요"); return; }
+    var r = new FileReader();
+    r.onload = function(){ bkHandleText(String(r.result || "")); };
+    r.onerror = function(){ toast("파일을 읽지 못했어요"); };
+    r.readAsText(file, "utf-8");
+  }
+
+  /* ---------- 이 칸의 상태 그리기 · 연결 ---------- */
+  function bkPaintInfo(){
+    var last = null;
+    try{
+      var raw = localStorage.getItem(BK_LAST);
+      if(raw){ var p = JSON.parse(raw); if(typeof p === "string" && p) last = p; }
+    }catch(e){ last = null; }
+    var lastEl = $("bk-last"), hint = $("bk-hint"), cntEl = $("bk-count");
+    if(lastEl) lastEl.textContent = last ? "마지막 백업: " + last : "아직 백업한 적 없음";
+    if(hint) hint.textContent = last ? "마지막 백업 " + last : "아직 백업한 적 없음";
+    if(!cntEl) return;
+    var parts = [];
+    bkLocalKeys().forEach(function(k){
+      if(!BK_SHOW[k]) return;
+      var info = bkInfoOf(k, bkLocalValue(k));
+      if(!info || !info.has) return;
+      parts.push(bkMeta(k).name + " " + info.desc);
+    });
+    if(!parts.length){ cntEl.textContent = "아직 백업할 기록이 없어요 — 도구를 열어 기록을 만들면 여기에 모입니다."; return; }
+    var head = parts.slice(0, 4).join(" · ");
+    cntEl.textContent = "지금 이 브라우저에 담긴 기록 " + parts.length + "가지 — " + head + (parts.length > 4 ? " 외 " + (parts.length - 4) + "가지" : "");
+  }
+  function bkInit(){
+    var exp = $("bk-export"), cp = $("bk-copy"), file = $("bk-file"), pasteGo = $("bk-paste-go");
+    if(exp) exp.addEventListener("click", bkExport);
+    if(cp) cp.addEventListener("click", bkCopy);
+    if(file) file.addEventListener("change", function(){
+      bkReadFile(this.files && this.files[0]);
+      this.value = "";
+    });
+    if(pasteGo) pasteGo.addEventListener("click", function(){
+      var ta = $("bk-paste");
+      bkHandleText(ta ? ta.value : "");
+    });
+    var dlg = $("bk-dialog");
+    if(dlg){
+      var radios = dlg.querySelectorAll('input[name="bk-mode"]');
+      for(var i = 0; i < radios.length; i++){
+        radios[i].addEventListener("change", function(){ bkPaintModes(); bkPaintPlan(); });
+      }
+      dlg.addEventListener("click", function(e){ if(e.target === dlg) bkCloseDialog(); });
+      var cancel = $("bk-cancel"), apply = $("bk-apply");
+      if(cancel) cancel.addEventListener("click", bkCloseDialog);
+      if(apply) apply.addEventListener("click", bkApply);
+    }
+    bkPaintInfo();
+  }
+
+  /* ==================================================================
+   * 6. 시작
    * ================================================================== */
   paintThemeBtn();
   renderToday();
   paintBadges();
+  bkInit();
 
   /* 좁은 화면에서 상단 탭이 한 줄로 스크롤될 때 지금 탭이 보이게 맞춥니다 */
   (function revealActiveTab(){
