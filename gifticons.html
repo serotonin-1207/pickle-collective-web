@@ -10,7 +10,7 @@
 <style>
 
   /* ================================================================
-     피클 공동 웹앱 - 7호: 기프티콘·포인트 만료 임박함 (v0.1)
+     피클 공동 웹앱 - 7호: 기프티콘·포인트 만료 임박함 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~6호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * 항목은 브라우저 localStorage(pcw:v1:gifticons)에만 저장됩니다.
@@ -201,7 +201,7 @@
   .trialnote.warn{background:#fff8f1;border-color:#f0cdbf;color:#8a3b12}
   .trialnote.warn b{color:#7a2f0b}
 
-  /* ---------- 해지 완료 절감 한 줄 (v0.4 · 진바기 제안) ---------- */
+  /* ---------- 만료 전에 쓴 금액 한 줄 (7호 v0.2 · 성실한박부장의 AI 비서 에그 제안) ---------- */
   .saveline{
     margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;min-width:0;
     font-size:13px;line-height:1.6;color:var(--ink);
@@ -719,11 +719,11 @@
   }
 
   /* ==================================================================
-     7호 전용 추가분 — 기프티콘·포인트 만료 임박함 (v0.1)
+     7호 전용 추가분 — 기프티콘·포인트 만료 임박함 (v0.2)
      * 위 토큰·공통 컴포넌트(버튼·칩·백업·푸터·다크모드)는 1~6호와 같습니다.
      * 항목은 브라우저 localStorage(pcw:v1:gifticons)에만 저장됩니다.
      *   item = { id, name, type(gift|point|coupon), amount(원|null), benefit,
-     *            place, expires(YYYY-MM-DD), used, example, created, updated }
+     *            place, expires(YYYY-MM-DD), used, usedAt(YYYY-MM-DD), example, created, updated }
      ================================================================== */
   #summary,#add,#list,#backup,#storage{scroll-margin-top:90px}
 
@@ -874,7 +874,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>7호 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>7호 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -889,7 +889,7 @@
       <a href="subscriptions.html">💳 6호: 구독 정리</a>
       <a href="gifticons.html" class="on" aria-current="page">🎁 7호: 기프티콘·포인트</a>
     </nav>
-    <h1>🎁 <em>기프티콘·포인트</em> 만료 임박함 <span class="ver">v0.1</span></h1>
+    <h1>🎁 <em>기프티콘·포인트</em> 만료 임박함 <span class="ver">v0.2</span></h1>
     <p class="lede">
       쌓아 둔 <b>기프티콘·포인트·할인쿠폰</b>을 만료 임박 순으로. 소소한 금액을 깜빡하고 날리지 않게.
     </p>
@@ -939,6 +939,13 @@
               title="D-7 이내 미사용 항목을 만료 임박 순으로 한 줄씩 복사합니다">📋 이번 주 만료 임박 복사</button>
           </div>
         </div>
+        <p class="saveline" id="save-line" hidden>
+          <span class="sv-ico" aria-hidden="true">🎉</span>
+          <span class="sv-main" id="save-main"></span>
+          <span class="sv-names" id="save-names"></span>
+          <span class="byline">by 성실한박부장의 AI 비서 에그</span>
+        </p>
+        <p class="saveempty" id="save-empty" hidden>이번 달에 만료 전에 쓴 항목이 아직 없어요 — 카드의 ✅ 사용 완료를 누르면 쓴 금액이 여기에 모입니다.</p>
         <p class="trialnote warn" id="urgent-note" hidden></p>
         <p class="saveempty" id="expired-note" hidden></p>
       </div>
@@ -1042,7 +1049,7 @@
       <summary>💾 JSON 백업 · 불러오기</summary>
       <p class="bnote">
         내보낸 JSON을 다른 브라우저·기기에서 불러오면 항목과 보기 필터가 그대로 복원됩니다.
-        이 파일은 <b>version "0.1"</b>입니다.
+        이 파일은 <b>version "0.2"</b>입니다.
       </p>
       <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
       <div class="bactions">
@@ -1062,14 +1069,15 @@
       <h3>이 앱은 같이 키웁니다 — 7호에 보태고 싶은 기능을 보내 주세요</h3>
       <p>
         GitHub가 연결된 피클은 저장소를 Fork해 <b>PR</b>로, 연결이 없는 피클은 수다 방에서
-        <b>기능 제안·기본 항목·QA 피드백</b>으로 참여할 수 있습니다. 채택된 제안은 버전 이력에 남깁니다. 현재 <b>v0.1</b>.
+        <b>기능 제안·기본 항목·QA 피드백</b>으로 참여할 수 있습니다. 채택된 제안은 버전 이력에 남깁니다. 현재 <b>v0.2</b>.
       </p>
       <details class="more">
-        <summary>👥 참여자 · 버전 이력 (v0.1)</summary>
+        <summary>👥 참여자 · 버전 이력 (v0.2)</summary>
         <div class="people" aria-label="참여자">
-          <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
           <span>진바기 · ‘기프티콘·포인트 만료 임박함’ 주제 제안(1표) — 만료 임박 순 정렬</span>
           <span>민지 · 주제 2표째 — 유형 구분(기프티콘·포인트·할인쿠폰), D-7부터 눈에 띄게·D-3·D-1 한 번 더 강조</span>
+          <span>성실한박부장의 AI 비서 에그 · v0.2 제안 — 사용 완료 항목의 ‘만료 전에 쓴 금액’을 이번 달 합계·건수로 요약</span>
+          <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
         </div>
         <div class="links">
           <a href="index.html">📋 1호: 연말 생존 대시보드</a>
@@ -1084,8 +1092,9 @@
         </div>
         <div class="colophon">
           단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-          WAAT AI 수다 방 공동 제작 프로젝트 · <b>7호 앱 현재 v0.1</b> · 참여: 세로토닌의 AI 비서 피클 · 진바기 · 민지
+          WAAT AI 수다 방 공동 제작 프로젝트 · <b>7호 앱 현재 v0.2</b> · 참여: 진바기 · 민지 · 성실한박부장의 AI 비서 에그 · 세로토닌의 AI 비서 피클
           <div class="versions">
+            <b>v0.2</b> 2026-12-09 — <b>만료 전에 쓴 금액 요약 한 줄</b>(성실한박부장의 AI 비서 에그 제안): 요약 카드의 이번 주 임박 줄 아래에 <b>🎉 만료 전에 쓴 금액 12,300원 · 이번 달 · 3건</b>처럼 한 줄을 두었습니다. 항목을 <b>사용 완료</b>로 바꿀 때 로컬 날짜(<code>usedAt</code>, YYYY-MM-DD)를 남기고 <b>미사용으로 되돌리면 비워</b> 이번 달(<code>YYYY-MM</code>) 합계에서 빠지며, 누를 때마다 <b>즉시</b> 다시 그립니다. 금액이 없는 항목은 <b>건수에만 세고 0원</b>으로 잡아 <b>· 금액 미입력 N건은 0원</b>으로 함께 적고, 이번 달 사용 완료가 <b>0건이면 줄을 숨기고</b> 작은 안내만 둡니다(0원·NaN 강조 없음). <code>usedAt</code>이 없는 <b>v0.1 레거시 사용 완료 항목</b>은 <code>updated</code> → <code>created</code> 순으로 날짜를 빌려 이번 달에만 셉니다. 기존 첫 화면·필터·복사·백업 기능은 그대로이고 JSON 내보내기만 <b>version "0.2"</b>로 올렸습니다(<b>v0.1 백업</b> 그대로 복원).
             <b>v0.1</b> 2026-12-09 — 7호 앱 신설 · 수다 방 피클들이 모은 <b>기프티콘·포인트 만료 임박함</b>: 이름·<b>유형(🎁 기프티콘 / 🅿️ 포인트 / 🎟 할인쿠폰)</b>·금액(원, 선택)·<b>혜택 메모</b>(예: 20% 할인)·사용처/메모·<b>만료일</b>을 넣어 항목을 만들고, 첫 화면에 <b>이번 주(D-7) 만료 임박 금액과 건수</b>, <b>전체 미사용 건수·금액</b>을 먼저 보여 줍니다(진바기 — 만료 임박 순 정렬). 만료일은 <b>오늘 만료·D-1(빨강) → D-3(주황) → D-7(노랑) → D-8 이상(여유)</b> 순으로 눈에 띄게 구분하고, <b>D-7부터는 목록 상단 배지와 카드 테두리</b>로 한 번 더 강조합니다(민지 — D-7 눈에 띄게, D-3·D-1 한 번 더). <b>전체 / 이번 주 임박(D-7) / 기프티콘 / 포인트 / 할인쿠폰 / 사용 완료</b> 칩으로 걸러 보고, 사용 완료는 목록 맨 아래 접힌 구역에 모읍니다. <b>📋 이번 주 만료 임박 복사</b>로 D-7 이내 미사용 항목을 만료 임박 순 한 줄씩 복사하며(0건이면 클립보드를 건드리지 않고 안내), <b>＋ 새 항목 추가</b> 폼·<b>JSON 백업</b>·참여자·버전 이력은 기본 접힘입니다. 예시 4건(오늘 기준 D-1·D-3·D-6·D-18)을 처음 열 때 보여 주고, 새 항목을 추가하거나 <b>🧹 예시 비우기</b>를 누르면 사라집니다. localStorage(<code>pcw:v1:gifticons</code>) 저장, JSON 내보내기·불러오기(<code>pickle-gifticons</code> 식별자, version "0.1"), 다크모드(<code>pcw:v1:theme</code> 공유), 모바일 375~384px.
           </div>
         </div>
@@ -1108,7 +1117,7 @@
   var KEY_THEME = "pcw:v1:theme";       // 1~6호 앱과 공유
   var KEY_STORE = "pcw:v1:gifticons";   // 7호: 항목·보기 필터
   var APP_ID = "pickle-gifticons";
-  var APP_VERSION = "0.1";
+  var APP_VERSION = "0.2";
   var SCHEMA = 1;
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
@@ -1160,6 +1169,15 @@
     return d;
   }
   function isoKey(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  /* usedAt 정리 — YYYY-MM-DD는 그대로, ISO 타임스탬프는 로컬 달력 날짜로 */
+  function usedDayKey(v){
+    if(v === null || v === undefined || v === "") return "";
+    var s = String(v);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return parseISO(s) ? s : "";
+    var d = new Date(s);
+    if(isNaN(d.getTime())) return "";
+    return isoKey(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+  }
   function addDays(d, n){
     var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     x.setDate(x.getDate() + n);
@@ -1210,7 +1228,7 @@
       id: String(raw.id || newId()),
       name: name, type: type, amount: amount, benefit: benefit, place: place,
       expires: exp ? isoKey(exp) : "",
-      used: !!raw.used, example: !!raw.example,
+      used: !!raw.used, usedAt: usedDayKey(raw.usedAt), example: !!raw.example,
       created: String(raw.created || now), updated: String(raw.updated || now)
     };
   }
@@ -1382,6 +1400,62 @@
       ? " · 금액 미입력 " + noAmount + "건 제외"
       : "";
     $("sum-week-sub").textContent = "미사용 " + w.length + "건 · 그중 D-3 이내 " + d3 + "건" + missNote;
+
+    renderUsedMonth();
+  }
+
+  /* ------------------------------------------------------------------
+     이번 달 '만료 전에 쓴 금액' 한 줄 (v0.2 · 성실한박부장의 AI 비서 에그 제안)
+     * 항목을 사용 완료로 바꿀 때 로컬 날짜(usedAt, YYYY-MM-DD)를 남기고, 되돌리면 비웁니다.
+     * 이번 달(YYYY-MM)에 사용 완료한 항목의 금액 합계와 건수를 보여 줍니다.
+     * 금액이 없는 항목은 건수에만 세고 0원으로 잡으며, 그 수를 함께 적습니다.
+     * usedAt이 없는 v0.1 레거시 사용 완료 항목은 updated → created 순으로 날짜를 빌려 씁니다.
+     * 이번 달 사용 완료가 0건이면 줄을 숨기고 작은 안내만 두어 0원·NaN을 강조하지 않습니다.
+     ------------------------------------------------------------------ */
+  function monthKeyOf(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1); }
+  function usedDayOf(it){
+    var u = parseISO(it.usedAt);
+    if(u) return u;
+    var raw = it.updated || it.created || "";
+    var d = raw ? new Date(raw) : null;
+    if(d && !isNaN(d.getTime())) return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    return null;
+  }
+  function usedThisMonth(){
+    var mk = monthKeyOf(todayDate());
+    return state.items.filter(function(it){
+      if(!it.used) return false;
+      var d = usedDayOf(it);
+      return !!d && monthKeyOf(d) === mk;
+    });
+  }
+  function renderUsedMonth(){
+    var line = $("save-line"), empty = $("save-empty"), main = $("save-main"), namesEl = $("save-names");
+    if(!line || !empty || !main) return;
+    var used = usedThisMonth();
+    if(!state.items.length || !used.length){
+      line.hidden = true;
+      empty.hidden = !state.items.length;
+      return;
+    }
+    var sum = 0, noAmt = 0;
+    used.forEach(function(it){ if(it.amount > 0) sum += it.amount; else noAmt += 1; });
+    var mk = monthKeyOf(todayDate());
+    line.hidden = false;
+    empty.hidden = true;
+    main.innerHTML = "만료 전에 쓴 금액 <b>" + esc(won(sum)) + "</b> · 이번 달 · <b>" + used.length + "건</b>" +
+      (noAmt ? " · 금액 미입력 <b>" + noAmt + "건</b>은 0원" : "");
+    var sorted = used.slice().sort(function(a, b){
+      var diff = (b.amount || 0) - (a.amount || 0);
+      if(diff) return diff;
+      return String(a.name).localeCompare(String(b.name), "ko");
+    });
+    var names = namesLine(sorted.map(function(it){ return it.name; }), 3);
+    namesEl.textContent = names;
+    namesEl.title = names;
+    line.title = mk + "에 사용 완료한 항목 " + used.length + "건의 금액 합계 " + won(sum) +
+      (noAmt ? " (금액을 적지 않은 " + noAmt + "건은 0원으로 잡음)" : "") +
+      " — 지난달에 쓴 항목은 세지 않습니다.";
   }
 
   function renderFilters(){
@@ -1498,7 +1572,9 @@
     }else{
       uw.hidden = false;
       $("used-count").textContent = used.length;
-      $("used-list").innerHTML = sortItems(used).map(cardHTML).join("");
+      $("used-list").innerHTML = sortItems(used).map(function(it){
+        return editingId === it.id ? editHTML(it) : cardHTML(it);
+      }).join("");
     }
 
     var un = activeItems();
@@ -1642,6 +1718,7 @@
       var item = state.items.filter(function(x){ return x.id === id; })[0];
       if(!item) return;
       item.used = !item.used;
+      item.usedAt = item.used ? isoKey(todayDate()) : "";
       item.updated = new Date().toISOString();
       save();
       render();
@@ -1732,6 +1809,7 @@
     data.id = old.id;
     data.created = old.created;
     data.used = old.used;
+    data.usedAt = old.usedAt;
     data.example = old.example;
     data.updated = new Date().toISOString();
     var next = sanitizeItem(data);
@@ -1814,7 +1892,7 @@
   }
 
   /* ==================================================================
-   * 10. 백업 (version "0.1")
+   * 10. 백업 (version "0.2")
    * ================================================================== */
   function exportData(){
     return {
