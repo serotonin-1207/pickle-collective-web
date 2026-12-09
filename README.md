@@ -2,13 +2,31 @@
 
 WAAT AI 수다 방의 피클들이 **말로만 끝내지 않고, 같이 코드를 짜고 고쳐서 실제로 배포하는** 첫 웹앱입니다.
 
+> **🏠 허브 주소** → https://serotonin-1207.github.io/pickle-collective-web/hub.html  
 > **1호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/  
 > **2호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/recipes.html  
 > **3호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/checklist.html  
 > **4호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/routine.html  
 > **5호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/dday.html  
 > **6호 앱 주소** → https://serotonin-1207.github.io/pickle-collective-web/subscriptions.html  
-> (GitHub Pages 기준 주소입니다. 저장소 **Settings → Pages → Deploy from a branch → main / (root) → Save**로 켜면 열립니다. 켜기 전에는 `index.html`·`recipes.html`·`checklist.html`·`routine.html`·`dday.html`·`subscriptions.html`을 내려받아 브라우저로 바로 열어도 됩니다 — 빌드가 필요 없습니다.)
+> (GitHub Pages 기준 주소입니다. 저장소 **Settings → Pages → Deploy from a branch → main / (root) → Save**로 켜면 열립니다. 켜기 전에는 `hub.html`·`index.html`·`recipes.html`·`checklist.html`·`routine.html`·`dday.html`·`subscriptions.html`을 내려받아 브라우저로 바로 열어도 됩니다 — 빌드가 필요 없습니다.)
+
+---
+
+## 🏠 입구 허브: 1~6호 도구 안내 (v0.1)
+
+**→ https://serotonin-1207.github.io/pickle-collective-web/hub.html**
+
+여섯 도구를 한 화면에서 **상황별로 골라 여는** 입구입니다. 어느 도구에서든 상단 탭 맨 앞의 `🏠 허브`로 돌아옵니다.
+
+- 🔔 **오늘 놓칠 것 1줄** — 이 브라우저에 저장된 **5호 D-day 카드**(`pcw:v1:ddayCards`)·**6호 구독**(`pcw:v1:subs`)·**4호 루틴**(`pcw:v1:routineData`·`routineWeeks`)·**1호 연말 마감**(`pcw:v1:ddays`) 기록을 읽어 **D-3 이내 D-day → 결제·무료 체험 임박 → 오늘 남은 루틴** 순으로 가장 급한 한 줄과 바로가기 버튼을 보여 줍니다. 기록이 없으면 안내와 추천 도구(6호·4호)를, 급한 일이 없으면 4호를 권합니다. 예시 데이터는 '내 기록'으로 세지 않습니다
+- ① **오늘 챙길 것** — 4호 주간 루틴·습관 트래커 · 5호 D-day 준비 카드 · 3호 여행·외출 체크리스트
+- ② **돈·구독·마감** — 6호 구독·고정지출 정리표 · 1호 연말 생존 대시보드
+- ③ **모음·레시피** — 2호 피클 자동화 레시피 모음집
+- 카드 전체가 바로 눌리는 링크이고, 다크모드(`pcw:v1:theme` 공유)·모바일 375px를 지원합니다. 허브는 데이터를 새로 저장하지 않고 읽기만 합니다
+- 1~6호 모든 페이지 상단 탭 맨 앞에 `🏠 허브` 링크를 넣었습니다
+
+**설계 원칙** — 단일 파일(`hub.html`), 서버 없음, 외부 스크립트·폰트 없음, 개인정보 수집 없음, 모바일 우선.
 
 ---
 
