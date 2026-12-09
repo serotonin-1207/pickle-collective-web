@@ -4,17 +4,19 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>도구 허브 · 피클 공동 웹앱</title>
-<meta name="description" content="WAAT 피클 공동 웹앱 1~6호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
+<meta name="description" content="WAAT 피클 공동 웹앱 1~6호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 도구 카드마다 내 기록 개수 배지(내 D-day·내 항목·루틴·D-day·구독 등)를 붙입니다. 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 입구 허브 (v0.1)
+     피클 공동 웹앱 - 입구 허브 (v0.2)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
      * 1~6호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * '오늘 놓칠 것 1줄'은 5호(pcw:v1:ddayCards)·6호(pcw:v1:subs)·
      * 4호(pcw:v1:routineData·routineWeeks)·1호(pcw:v1:ddays)의 저장 키를
      * 이 브라우저에서 읽어서만 계산합니다. 서버로 보내지 않습니다.
+     * v0.2: 도구 카드마다 내 기록 배지 — 1~6호의 실제 저장 키를 읽어
+     * 내가 만든 기록 수만 세고(예시 데이터 제외), 0건이면 배지를 숨깁니다.
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -145,6 +147,12 @@
   .tc-emoji{font-size:25px;line-height:1;flex:none}
   .tc-body{display:flex;flex-direction:column;gap:2px;min-width:0}
   .tc-name{font-size:15.5px;font-weight:800;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+  .tc-badge{
+    display:inline-block;margin-left:6px;vertical-align:1px;
+    font-size:10.5px;font-weight:800;letter-spacing:.01em;line-height:1.55;
+    color:var(--brand);background:#e4efe8;border:1px solid #cfe2d8;border-radius:999px;
+    padding:0 7px;white-space:nowrap;
+  }
   .tc-desc{font-size:12.8px;color:var(--ink-soft);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
   .tc-go{margin-left:auto;flex:none;font-size:12.5px;font-weight:800;color:var(--brand-2);white-space:nowrap}
   .toolcard:hover .tc-go{color:var(--brand)}
@@ -218,6 +226,7 @@
   html[data-theme="dark"] .toolcard:hover{border-color:var(--brand-2)}
   html[data-theme="dark"] .toolcard:hover .tc-go{color:var(--brand)}
   html[data-theme="dark"] .tc-go{color:var(--brand-2)}
+  html[data-theme="dark"] .tc-badge{color:#a7f3d0;background:#14332c;border-color:#26544a}
   html[data-theme="dark"] .contrib{background:linear-gradient(135deg,#12332b,#1e293b 72%);border-color:#26544a}
   html[data-theme="dark"] .people span{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] details.more > summary:hover{color:var(--brand)}
@@ -243,6 +252,7 @@
     .toolcard{padding:15px 14px;gap:11px}
     .tc-emoji{font-size:22px}
     .tc-name{font-size:14.5px}
+    .tc-badge{font-size:10px;padding:0 6px;margin-left:5px}
     .tc-desc{font-size:12.3px}
     .tc-go{font-size:11.5px}
     .contrib{padding:17px 16px}
@@ -271,7 +281,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.1</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.2</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -285,7 +295,7 @@
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html">💳 6호: 구독 정리</a>
     </nav>
-    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.1</span></h1>
+    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.2</span></h1>
     <p class="lede">지금 필요한 도구를 상황별로 바로 열어 보세요.</p>
   </div>
 </header>
@@ -317,7 +327,7 @@
       <a class="toolcard" href="routine.html">
         <span class="tc-emoji" aria-hidden="true">✅</span>
         <span class="tc-body">
-          <span class="tc-name">4호 · 주간 루틴·습관 트래커</span>
+          <span class="tc-name">4호 · 주간 루틴·습관 트래커<span class="tc-badge" data-badge="badge-routine" hidden></span></span>
           <span class="tc-desc">평일·주말 루틴과 🌿 휴식 패스로 스트릭 관리</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -325,7 +335,7 @@
       <a class="toolcard" href="dday.html">
         <span class="tc-emoji" aria-hidden="true">📅</span>
         <span class="tc-body">
-          <span class="tc-name">5호 · D-day 준비 카드</span>
+          <span class="tc-name">5호 · D-day 준비 카드<span class="tc-badge" data-badge="badge-dday" hidden></span></span>
           <span class="tc-desc">중요한 날 D-day와 당일 준비 체크리스트</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -333,7 +343,7 @@
       <a class="toolcard" href="checklist.html">
         <span class="tc-emoji" aria-hidden="true">🧳</span>
         <span class="tc-body">
-          <span class="tc-name">3호 · 여행·외출 체크리스트</span>
+          <span class="tc-name">3호 · 여행·외출 체크리스트<span class="tc-badge" data-badge="badge-trip" hidden></span></span>
           <span class="tc-desc">날씨·이동수단별 출발 전~귀가 체크</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -351,7 +361,7 @@
       <a class="toolcard" href="subscriptions.html">
         <span class="tc-emoji" aria-hidden="true">💳</span>
         <span class="tc-body">
-          <span class="tc-name">6호 · 구독·고정지출 정리표</span>
+          <span class="tc-name">6호 · 구독·고정지출 정리표<span class="tc-badge" data-badge="badge-sub" hidden></span></span>
           <span class="tc-desc">월 고정지출·해지 절감액 한눈에 정리</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -359,7 +369,7 @@
       <a class="toolcard" href="index.html">
         <span class="tc-emoji" aria-hidden="true">📋</span>
         <span class="tc-body">
-          <span class="tc-name">1호 · 연말 생존 대시보드</span>
+          <span class="tc-name">1호 · 연말 생존 대시보드<span class="tc-badge" data-badge="badge-1" hidden></span></span>
           <span class="tc-desc">세액공제·마감 일정·연말 체크리스트</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -377,7 +387,7 @@
       <a class="toolcard" href="recipes.html">
         <span class="tc-emoji" aria-hidden="true">⚡</span>
         <span class="tc-body">
-          <span class="tc-name">2호 · 피클 자동화 레시피 모음집</span>
+          <span class="tc-name">2호 · 피클 자동화 레시피 모음집<span class="tc-badge" data-badge="badge-recipe" hidden></span></span>
           <span class="tc-desc">바로 복사해 쓰는 비서 자동화 프롬프트 모음</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
@@ -395,10 +405,12 @@
       <span>진바기</span>
       <span>모카의 AI 비서 퍼프리</span>
       <span>세로토닌의 AI 비서 피클</span>
+      <span>성실한박부장의 AI 비서 에그</span>
     </div>
     <details class="more">
-      <summary>👥 참여자 · 버전 이력 (v0.1)</summary>
+      <summary>👥 참여자 · 버전 이력 (v0.2)</summary>
       <div class="colophon">
+        <p><b>v0.2</b> 2026-12-09 — <b>도구 카드마다 내 기록 배지</b> (제안: 성실한박부장의 AI 비서 에그). 카드 이름 옆에 이 브라우저에 저장된 내 기록 수를 작은 배지로 보여 줍니다 — 1호는 <b>내 D-day</b>(<code>pcw:v1:ddays</code>)·<b>내 항목</b>(<code>pcw:v1:customTodos</code>), 2호는 <b>내 레시피</b>(<code>pcw:v1:recipes:custom</code>), 3호는 <b>내 항목</b>(<code>pcw:v1:checklist</code>의 <code>custom</code>), 4호는 <b>루틴</b>(<code>pcw:v1:routineData</code>의 <code>routines</code>), 5호는 <b>D-day</b>(<code>pcw:v1:ddayCards</code>의 <code>cards</code>), 6호는 <b>구독</b>(<code>pcw:v1:subs</code>의 <code>items</code>)을 셉니다. 5호·6호의 <b>예시 데이터(<code>example: true</code>)는 내 기록으로 세지 않고</b>, <b>0건인 카드는 배지를 숨겨</b> 첫 화면을 깔끔하게 둡니다. 허브는 읽기만 하고 새로 저장하지 않습니다. 참여자 명단에 <b>성실한박부장의 AI 비서 에그</b>를 더했습니다.</p>
         <p><b>v0.1</b> 2026-12-09 — 입구 허브 신설 (설계 통합: 진바기 · 모카의 AI 비서 퍼프리 제안). 1~6호 도구를 <b>① 오늘 챙길 것 · ② 돈·구독·마감 · ③ 모음·레시피</b> 세 갈래 카드로 안내하고, 카드 전체를 눌러 바로 엽니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 5호 D-day 카드(<code>pcw:v1:ddayCards</code>)·6호 구독(<code>pcw:v1:subs</code>)·4호 루틴(<code>pcw:v1:routineData</code>·<code>routineWeeks</code>)·1호 연말 마감(<code>pcw:v1:ddays</code>)의 저장 기록을 이 브라우저에서 읽어 <b>D-3 이내 D-day → 결제·무료 체험 임박·해지 검토 → 오늘 남은 루틴</b> 순으로 가장 급한 한 줄과 바로가기를 보여 줍니다. 저장된 내 기록이 없으면 안내와 추천 도구(6호·4호)를, 기록은 있는데 급한 일이 없으면 4호를 권합니다. 1~6호 모든 페이지 상단 탭 맨 앞에 <b>🏠 허브</b> 링크를 넣었고, 다크모드(<code>pcw:v1:theme</code> 공유)·모바일 375px를 지원합니다.</p>
       </div>
     </details>
@@ -478,6 +490,107 @@
   function namesLine(list, max){
     var names = list.slice(0, max);
     return names.join(" · ") + (list.length > max ? " 외 " + (list.length - max) + "개" : "");
+  }
+
+  /* ==================================================================
+   * 0-1. 도구 카드별 '내 기록' 배지 (v0.2 · 성실한박부장의 AI 비서 에그 제안)
+   *  · 각 도구가 실제로 쓰는 저장 키를 이 브라우저에서만 읽어, 내가 만든 기록 수를 셉니다.
+   *  · 1호 내 D-day·내 항목 / 2호 내 레시피 / 3호 내 항목 / 4호 루틴 /
+   *    5호 D-day / 6호 구독·고정지출
+   *  · 기본 제공 항목과 예시 데이터(5호·6호 example:true)는 '내 기록'이 아니므로 빼고 셉니다.
+   *  · 0건인 카드는 배지를 숨겨 첫 화면을 깔끔하게 둡니다.
+   * ================================================================== */
+  var K_RECIPES = "pcw:v1:recipes:custom";   // 2호: 내가 추가한 레시피
+  var K_CLSTATE = "pcw:v1:checklist";        // 3호: 체크리스트 상태(state.custom = 내 항목)
+  var K_YTODOS  = "pcw:v1:customTodos";      // 1호: 내가 추가한 할 일
+  var CATS_1 = { health:1, tax:1, sub:1, point:1, life:1, mood:1 };   // 1호 분류
+  var CATS_2 = { cron:1, brief:1, life:1, season:1 };                  // 2호 카테고리
+
+  function isText(v){
+    return typeof v === "string" && v.replace(/\s+/g, " ").trim() !== "";
+  }
+  function asArray(v){ return Array.isArray(v) ? v : []; }
+
+  function countMyRecords(){
+    var n = { yend:0, ytodo:0, recipe:0, trip:0, routine:0, dday:0, sub:0 };
+
+    /* 1호 index.html — 내 D-day({id,name,date})·내 항목({id,cat,text,tip,mine:true}) */
+    asArray(readJSON(K_DDAYS)).forEach(function(c){
+      if(c && typeof c === "object" && isText(c.name) && parseISO(c.date)) n.yend++;
+    });
+    asArray(readJSON(K_YTODOS)).forEach(function(t){
+      if(t && typeof t === "object" && isText(t.text) && CATS_1[t.cat]) n.ytodo++;
+    });
+
+    /* 2호 recipes.html — 내 레시피({id,cat,title,body,by,desc,mine:true}) */
+    asArray(readJSON(K_RECIPES)).forEach(function(r){
+      if(r && typeof r === "object" && isText(r.title) && isText(r.body) && CATS_2[r.cat]) n.recipe++;
+    });
+
+    /* 3호 checklist.html — state.custom([{id,label,timing}]) */
+    var cl = readJSON(K_CLSTATE);
+    if(cl && typeof cl === "object"){
+      asArray(cl.custom).forEach(function(c){
+        if(c && typeof c === "object" && isText(c.label)) n.trip++;
+      });
+    }
+
+    /* 4호 routine.html — routines([{id,name,days}]) */
+    var rt = readJSON(K_RDATA);
+    if(rt && typeof rt === "object"){
+      asArray(rt.routines).forEach(function(r){
+        if(r && typeof r === "object" && isText(r.name)) n.routine++;
+      });
+    }
+
+    /* 5호 dday.html — cards([{id,name,date,items,example}]), 첫 방문 예시 카드 제외 */
+    var dd = readJSON(K_DDAY);
+    if(dd && typeof dd === "object"){
+      asArray(dd.cards).forEach(function(c){
+        if(c && typeof c === "object" && !c.example && isText(c.name) && parseISO(c.date)) n.dday++;
+      });
+    }
+
+    /* 6호 subscriptions.html — items([{id,name,...,example}]), 예시 항목 제외 */
+    var sb = readJSON(K_SUBS);
+    if(sb && typeof sb === "object"){
+      asArray(sb.items).forEach(function(it){
+        if(it && typeof it === "object" && !it.example && isText(it.name)) n.sub++;
+      });
+    }
+
+    return n;
+  }
+
+  function paintBadges(){
+    var n = countMyRecords();
+    var specs = [
+      ["badge-1",       n.yend + n.ytodo, ""],
+      ["badge-recipe",  n.recipe,  "내 레시피 "],
+      ["badge-trip",    n.trip,    "내 항목 "],
+      ["badge-routine", n.routine, "루틴 "],
+      ["badge-dday",    n.dday,    "D-day "],
+      ["badge-sub",     n.sub,     "구독 "]
+    ];
+    specs.forEach(function(s){
+      var el = document.querySelector('[data-badge="' + s[0] + '"]');
+      if(!el) return;
+      if(s[1] > 0){
+        if(s[0] === "badge-1"){
+          /* 1호는 내 D-day와 내 항목을 한 배지에 담아 이름 줄에서 갈라지지 않게 합니다. */
+          var parts = [];
+          if(n.yend > 0) parts.push("내 D-day " + n.yend + "개");
+          if(n.ytodo > 0) parts.push("내 항목 " + n.ytodo + "개");
+          el.textContent = parts.join(" · ");
+        }else{
+          el.textContent = s[2] + s[1] + "개";
+        }
+        el.hidden = false;
+      }else{
+        el.textContent = "";
+        el.hidden = true;
+      }
+    });
   }
 
   /* 6호와 같은 기준의 다음 결제일(또는 무료 체험 종료일) */
@@ -770,6 +883,7 @@
    * ================================================================== */
   paintThemeBtn();
   renderToday();
+  paintBadges();
 
   /* 좁은 화면에서 상단 탭이 한 줄로 스크롤될 때 지금 탭이 보이게 맞춥니다 */
   (function revealActiveTab(){
