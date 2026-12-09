@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>구독·고정지출 정리표 · 피클 공동 웹앱</title>
-<meta name="description" content="구독과 고정지출을 한 장에 모아 보는 정리표. 이름·금액·결제 주기(월·연·주·무료 체험)·결제일·결제수단 태그·상태를 넣으면 이번 달 결제 합계와 월 환산 합계(연 ÷12, 주 ×52/12)를 함께 계산하고, 해지 후보에 체크한 항목의 연간 절감액과 전체 대비 비중을 보여 줍니다. 항목마다 종류(구독·고정비)를 지정해 전체/구독/고정비 칩으로 걸러 보고, 전체 월 고정지출 합계를 구독·고정비로 나눠 확인할 수 있습니다. 외화 항목은 통화를 고르고 직접 적어 둔 참고 환율로 원화 환산해 합계와 연간 절감액에 넣으며 화면에 환율 기준일을 표시합니다. 결제일까지 남은 날짜를 세어 D-3 이내 항목을 위쪽 배지로 강조하고 결제일 임박 순·금액 큰 순·이름 순으로 정렬하며, 무료 체험 종료일은 D-3·D-1로 강조해 '해지해야 결제 안 됨'을 알려 줍니다. 결제수단별 칩으로 묶어 보고 태그별 월 환산 합계도 확인할 수 있으며, 유지·해지 검토·해지 완료 상태 뱃지, 해지 경로 메모(주소는 링크), localStorage 저장, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다. 상태가 '해지 검토'인 항목만 모아 '이번 달 해지할 것: 이름 (해지 경로)' 한 줄로 복사하는 버튼과, 상태가 '해지 완료'인 항목들이 지금부터 매달 아끼는 금액을 월·연 환산으로 모아 보여 주는 '해지 완료 N개 · 월 ○○원 아끼는 중 · 연 환산 ○○원' 한 줄도 있습니다." />
+<meta name="description" content="구독·고정지출을 한 장에 모아 이번 달 결제와 월 환산(연 ÷12, 주 ×52/12)을 한 숫자로 보는 정리표. 종류(구독·고정비)·결제수단 칩과 정렬, 해지 후보 연간 절감액, D-3 결제 임박 배지, 무료 체험 종료일 강조, 해지 검토 한 줄 복사, 해지 완료 절감액, 외화 참고 환율 환산, JSON 백업, 다크모드, 모바일 375~384px를 지원합니다." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💳</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
@@ -28,6 +28,11 @@
      *       "해지 완료 N개 · 월 ○○원 아끼는 중 · 연 환산 ○○원" — 지나간 달 실적이 아니라
      *       지금부터 아끼는 금액이라 '이번 달 아낀 금액' 대신 '아끼는 중'으로 적습니다.
      *       저장 구조 변화 없음 — JSON version만 0.4로 올립니다(v0.1~v0.3 백업 호환).
+     * v0.5: 덜어내는 업데이트 — 첫 화면은 요약 숫자부터.
+     *       · 아이폰 저장 안내는 헤더 아래 한 줄 접기(details), 섹션 설명문은 1줄 이하로.
+     *       · 입력 폼·외화 환율은 기본 접힘(#add·#rates hidden) — 액션 바 버튼으로만 연다.
+     *       · D-3 임박·JSON 백업·참여자·버전 이력은 기본 접힘(있을 때만 보이는 것은 D-3).
+     *       · 저장 구조 변화 없음 — JSON version만 0.5로 올립니다(v0.1~v0.4 백업 호환).
      ================================================================ */
   :root{
     --bg:#f5f3ee;
@@ -132,40 +137,68 @@
   .btn.danger{color:#8a3b12}
   .btn.danger:hover{border-color:#e5b3a3;background:var(--accent-soft);color:#b8461f}
 
-  /* ---------- 아이폰 저장 공간 안내 (4·5호와 같은 톤) ---------- */
-  #storage,#backup,#summary{scroll-margin-top:96px}
-  .storage-note{
-    display:flex;gap:13px;align-items:flex-start;
-    padding:16px 18px 15px;border-radius:var(--radius);
-    border:1px solid #f0cdbf;border-left:4px solid var(--accent);
-    background:linear-gradient(135deg,#fff6f0,#ffffff 68%);
-    box-shadow:var(--shadow);
+  /* ---------- 기기 내 저장 · 백업 안내 — 1줄 접기 배지 (v0.5) ---------- */
+  #storage,#backup,#summary,#add,#rates,#soon,#list{scroll-margin-top:90px}
+  details.storagemini{
+    margin:16px 0 0;width:fit-content;max-width:660px;
+    border:1px solid var(--line);border-radius:14px;background:var(--card);
   }
-  .storage-note .sn-icon{font-size:23px;line-height:1.1;flex:0 0 auto;margin-top:1px}
-  .storage-note .sn-body{flex:1 1 auto;min-width:0}
-  .storage-note h2{margin:0 0 6px;font-size:15.5px;line-height:1.42;letter-spacing:-.01em;color:var(--ink)}
-  .storage-note p{margin:0;font-size:13px;line-height:1.66;color:var(--ink-soft);overflow-wrap:anywhere}
-  .storage-note p + p{margin-top:7px}
-  .storage-note b{color:var(--ink)}
-  .storage-note code{
+  details.storagemini > summary{
+    cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;
+    padding:9px 14px;border-radius:14px;
+    font-size:12.5px;font-weight:800;color:var(--ink-soft);
+  }
+  details.storagemini > summary::-webkit-details-marker{display:none}
+  details.storagemini > summary::after{content:"▾";margin-left:4px;font-size:10px;color:var(--ink-faint)}
+  details.storagemini[open] > summary{
+    border-radius:14px 14px 0 0;border-bottom:1px solid var(--line);color:var(--ink);
+  }
+  details.storagemini[open] > summary::after{content:"▴"}
+  details.storagemini > summary:hover{color:var(--brand)}
+  details.storagemini > summary:focus-visible{outline:3px solid #b9dccb;outline-offset:2px}
+  .sm-body{padding:10px 14px 12px;font-size:12.5px;line-height:1.66;color:var(--ink-soft);overflow-wrap:anywhere}
+  .sm-body p{margin:0}
+  .sm-body b{color:var(--ink)}
+  .sm-body code{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
     background:#f6eee7;border:1px solid #efdfd3;border-radius:5px;padding:0 4px;color:#8a4a2c;
   }
-  .storage-note .sn-go{
-    display:inline-block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--brand);
-    text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap;
-  }
-  .storage-note .sn-go:hover{color:var(--brand-2)}
-  .storage-note .sn-go:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:5px}
-  .sn-ways{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0;padding:0;list-style:none}
-  .sn-ways li{
-    font-size:11.5px;font-weight:800;color:#b8461f;background:#fff;
-    border:1px solid #f0cdbf;border-radius:999px;padding:2px 9px;
-  }
+  .sm-body a{color:var(--brand);font-weight:800;text-decoration:none;border-bottom:1px dashed #9dc4b3}
+  .sm-body a:hover{color:var(--brand-2)}
 
-  /* ---------- 합계 요약 ---------- */
-  .sumcard{padding:18px 18px 14px}
+  /* ---------- 목록 위 액션 바 (v0.5 — 폼·환율·백업은 눌러서 열기) ---------- */
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+  .toolbar .btn{font-size:13px;padding:9px 14px}
+  .toolbar .linkbtn{display:inline-flex;align-items:center;text-decoration:none}
+
+  /* 접히는 폼·환율 카드 머리 */
+  .addhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .addhead h2{margin:0;font-size:16.5px;letter-spacing:-.01em;min-width:0}
+  .addhead .btn{flex:none}
+  .ratelead{margin:0 0 12px;font-size:12px;line-height:1.55;color:var(--ink-soft)}
+
+  /* ---------- 합계 요약 (v0.5 — 숫자부터, 여백 있게) ---------- */
+  .sumcard{padding:22px 22px 18px}
+  .sumhero{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:16px 26px;flex-wrap:wrap;
+    padding:0 2px 16px;border-bottom:1px dashed var(--line);
+  }
+  .sumhero-main{min-width:0;flex:1 1 260px}
+  .sh-k{display:block;font-size:12.5px;font-weight:800;letter-spacing:.01em;color:var(--ink-soft)}
+  .sh-v{
+    display:block;margin:3px 0 0;font-size:clamp(30px,6vw,42px);line-height:1.08;
+    letter-spacing:-.03em;color:var(--brand);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  }
+  .sh-s{display:block;margin-top:7px;font-size:11.5px;line-height:1.5;color:var(--ink-soft);overflow-wrap:anywhere}
+  .sh-split{display:flex;gap:10px;flex-wrap:wrap;min-width:0}
+  .sh-part{min-width:0;padding:9px 14px;border:1px solid var(--line);border-radius:13px;background:#fbfaf7}
+  .sh-part .sp-k{display:block;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
+  .sh-part b{
+    display:block;margin-top:1px;font-size:16px;line-height:1.3;color:var(--ink);
+    font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  }
   .sumgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .sumgrid.sumgrid-3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
   .sumcell{
     display:grid;gap:2px;min-width:0;
     padding:12px 13px;border:1px solid var(--line);border-radius:14px;background:#fbfaf7;
@@ -175,7 +208,7 @@
     font-size:23px;line-height:1.25;letter-spacing:-.02em;color:var(--brand);
     font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
   }
-  .sumcell .ss{font-size:11.5px;line-height:1.5;color:var(--ink-soft);overflow-wrap:anywhere}
+  .sumcell .ss{font-size:11.5px;line-height:1.5;color:var(--ink-soft);overflow-wrap:anywhere;word-break:keep-all}
   .sumcell.save{border-color:#f0cdbf;background:#fff8f2}
   .sumcell.save b{color:#b8461f}
   .sumbar{margin-top:12px;display:grid;gap:6px}
@@ -186,18 +219,6 @@
   .trialnote b{color:var(--ink)}
   .trialnote.warn{background:#fff8f1;border-color:#f0cdbf;color:#8a3b12}
   .trialnote.warn b{color:#7a2f0b}
-
-  /* ---------- 종류별 합계 한 줄 (v0.2 · 퍼프리 제안) ---------- */
-  .kindline{
-    margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;
-    font-size:13px;line-height:1.6;color:var(--ink);
-    background:#eef7f2;border:1px solid #cfe2d8;border-radius:11px;padding:9px 12px;
-  }
-  .kindline .kl{font-size:11.5px;font-weight:900;letter-spacing:.01em;color:var(--brand)}
-  .kindline .kt{font-size:14.5px;font-weight:900;color:var(--brand);font-variant-numeric:tabular-nums}
-  .kindline .ks{font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-  .kindline .ks b{color:var(--ink);font-weight:800}
-  .kindline .ks .dot{color:var(--ink-faint)}
 
   /* ---------- 해지 완료 절감 한 줄 (v0.4 · 진바기 제안) ---------- */
   .saveline{
@@ -216,7 +237,7 @@
     flex:1 1 170px;min-width:0;font-size:12px;color:var(--ink-soft);
     overflow-wrap:anywhere;word-break:break-word;
   }
-  .saveempty{margin:0;padding:0 2px;font-size:11.5px;line-height:1.55;color:var(--ink-faint);overflow-wrap:anywhere}
+  .saveempty{margin:0;padding:0 2px;font-size:11.5px;line-height:1.55;color:var(--ink-soft);overflow-wrap:anywhere}
 
   /* ---------- 해지 검토 한 줄 복사 (v0.3 · 성실한박부장의 AI 비서 에그 제안) ---------- */
   .reviewbar{
@@ -265,16 +286,17 @@
   }
   .ratenote b{color:var(--ink)}
 
-  /* ---------- D-3 임박 배지 ---------- */
+  /* ---------- D-3 임박 배지 (한 줄 스트립) ---------- */
   .sooncard{
-    border:1px solid #f0cdbf;border-left:4px solid var(--accent);border-radius:var(--radius);
+    display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;
+    border:1px solid #f0cdbf;border-left:4px solid var(--accent);border-radius:14px;
     background:linear-gradient(135deg,#fff6f0,#ffffff 72%);box-shadow:var(--shadow);
-    padding:14px 17px 13px;
+    padding:9px 14px;
   }
-  .sooncard h2{margin:0 0 3px;font-size:16px;letter-spacing:-.01em}
+  .soon-h{flex:none;font-size:12.5px;font-weight:900;color:#8a3b12;white-space:nowrap}
   .sooncard .soon-sub{margin:0;font-size:12.5px;color:var(--ink-soft)}
   .sooncard .soon-sub b{color:var(--ink)}
-  .soonlist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:7px}
+  .soonlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px;min-width:0}
   .soonlist li{
     display:inline-flex;align-items:center;gap:7px;max-width:100%;
     background:#fff;border:1px solid #f0cdbf;border-radius:999px;padding:5px 11px 5px 6px;
@@ -475,12 +497,19 @@
   .colophon b{color:var(--ink-soft)}
   .colophon .versions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .colophon .versions b{color:var(--brand)}
-  .colophon .sn-foot{
-    margin:10px 0 0;padding:9px 12px;border:1px dashed #e3d3c6;border-radius:11px;
-    background:#fdf8f4;font-size:12px;line-height:1.68;color:var(--ink-soft);
+
+  /* ---------- 하단 접기(참여자·버전 이력) ---------- */
+  details.more{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+  details.more > summary{
+    cursor:pointer;list-style:none;font-size:12.5px;font-weight:800;color:var(--ink-soft);
   }
-  .colophon .sn-foot b{color:var(--ink-soft)}
-  .colophon .sn-foot a{color:var(--brand);font-weight:800;text-decoration:none;border-bottom:1px dashed #9dc4b3;white-space:nowrap}
+  details.more > summary::-webkit-details-marker{display:none}
+  details.more > summary::before{content:"▸ ";color:var(--ink-faint)}
+  details.more[open] > summary::before{content:"▾ "}
+  details.more > summary:hover{color:var(--brand)}
+  details.more > summary:focus-visible{outline:3px solid #b9dccb;outline-offset:2px;border-radius:6px}
+  details.more .people{margin-top:11px}
+  .emptycard .btn + .btn{margin-left:8px}
 
   /* ---------- 토스트 ---------- */
   .toast{
@@ -554,17 +583,20 @@
   html[data-theme="dark"] .trialnote b{color:var(--ink)}
   html[data-theme="dark"] .trialnote.warn{background:#2b1d17;border-color:#6b3a26;color:#ffb59c}
   html[data-theme="dark"] .trialnote.warn b{color:#ffd0b8}
-  html[data-theme="dark"] .kindline{background:#14332c;border-color:#2a5a4e;color:#f8fafc}
-  html[data-theme="dark"] .kindline .kl{color:#a7f3d0}
-  html[data-theme="dark"] .kindline .kt{color:#a7f3d0}
-  html[data-theme="dark"] .kindline .ks{color:#cbd5e1}
-  html[data-theme="dark"] .kindline .ks b{color:#f8fafc}
+  html[data-theme="dark"] .storagemini{background:#182437;border-color:var(--line)}
+  html[data-theme="dark"] .storagemini > summary{color:var(--ink-soft)}
+  html[data-theme="dark"] .storagemini[open] > summary{color:#f8fafc;border-bottom-color:var(--line)}
+  html[data-theme="dark"] .sm-body code{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
+  html[data-theme="dark"] .sh-part{background:#182437;border-color:var(--line)}
+  html[data-theme="dark"] .sh-part b{color:#f8fafc}
+  html[data-theme="dark"] .sh-v{color:var(--brand)}
+  html[data-theme="dark"] .addhead .btn{background:#0f1a2c}
   html[data-theme="dark"] .saveline{background:#10322a;border-color:#2a5a4e;border-left-color:var(--brand-2);color:#f8fafc}
   html[data-theme="dark"] .saveline .sv-main b{color:#6ee7b7}
   html[data-theme="dark"] .saveline .sv-year{color:#cbd5e1}
   html[data-theme="dark"] .saveline .sv-year b{color:#f8fafc}
   html[data-theme="dark"] .saveline .sv-names{color:#cbd5e1}
-  html[data-theme="dark"] .saveempty{color:#94a3b8}
+  html[data-theme="dark"] .saveempty{color:#cbd5e1}
   html[data-theme="dark"] .byline{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
   html[data-theme="dark"] .reviewbar{background:#3a3018;border-color:#6b5a26}
   html[data-theme="dark"] .reviewtext{color:#f8fafc}
@@ -580,7 +612,7 @@
   html[data-theme="dark"] .ratenote{background:#182437;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .ratenote b{color:var(--ink)}
   html[data-theme="dark"] .sooncard{background:linear-gradient(135deg,#2b1d17,#1e293b 72%);border-color:#6b3a26;border-left-color:var(--accent)}
-  html[data-theme="dark"] .sooncard h2{color:#f8fafc}
+  html[data-theme="dark"] .soon-h{color:#ffb59c}
   html[data-theme="dark"] .soonlist li{background:#0f1a2c;border-color:#6b3a26}
   html[data-theme="dark"] .soonlist a{color:#f8fafc}
   html[data-theme="dark"] .soonlist a:hover{color:var(--brand)}
@@ -617,17 +649,6 @@
   html[data-theme="dark"] .contrib .links a{background:#0f1a2c;border-color:#26544a;color:var(--ink)}
   html[data-theme="dark"] .people span{background:#0f1a2c;border-color:var(--line);color:var(--ink-soft)}
   html[data-theme="dark"] .toast{background:#cbd5e1;color:#0f172a}
-  html[data-theme="dark"] .storage-note{
-    border-color:#6b3a26;border-left-color:var(--accent);
-    background:linear-gradient(135deg,#2b1d17,#1e293b 70%);
-  }
-  html[data-theme="dark"] .storage-note h2{color:#f8fafc}
-  html[data-theme="dark"] .storage-note p{color:#cbd5e1}
-  html[data-theme="dark"] .storage-note b{color:#f8fafc}
-  html[data-theme="dark"] .storage-note code{background:#3b2119;border-color:#6b3a26;color:#ffb59c}
-  html[data-theme="dark"] .storage-note .sn-go{color:var(--brand)}
-  html[data-theme="dark"] .sn-ways li{color:#ffb59c;background:#3b2119;border-color:#6b3a26}
-  html[data-theme="dark"] .colophon .sn-foot{background:#182437;border-color:#334155}
 
   /* 테마 전환 시 부드러운 색 전환 */
   html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
@@ -664,19 +685,32 @@
     .reviewtext{flex:1 1 100%;font-size:12.5px}
     .reviewact{width:100%;justify-content:space-between}
     .reviewbtn{flex:1 1 auto;text-align:center;font-size:12px;padding:6px 10px}
-    .appnav{gap:6px}
-    .appnav a{font-size:12px;padding:6px 11px}
-    .sumcard{padding:13px 12px 11px}
+    .appnav{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
+    .appnav::-webkit-scrollbar{display:none}
+    .appnav a{font-size:12px;padding:6px 11px;flex:0 0 auto}
+    .sumcard{padding:16px 14px 12px}
+    .sumhero{padding-bottom:12px;gap:10px 14px}
+    .sumhero-main{flex-basis:100%}
+    .sh-v{font-size:clamp(28px,9.2vw,34px)}
+    .sh-s{font-size:11px}
+    .sh-split{width:100%;gap:8px}
+    .sh-part{flex:1 1 0;padding:8px 10px;border-radius:11px}
+    .sh-part b{font-size:14.5px}
     .sumgrid{gap:8px}
+    .sumgrid.sumgrid-3{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .sumgrid.sumgrid-3 .sumcell.save{grid-column:1 / -1}
     .sumcell{padding:9px 10px;border-radius:12px}
     .sumcell b{font-size:19px}
+    .toolbar{margin-top:14px;gap:6px}
+    .toolbar .btn{font-size:12.5px;padding:8px 12px}
+    .addhead h2{font-size:15.5px}
     .sumcell .sk{font-size:11.5px}
     .sumcell .ss{font-size:11px}
     .addcard{padding:15px 14px}
     .addgrid{grid-template-columns:1fr}
     .formrow{grid-template-columns:1fr}
-    .sooncard{padding:12px 13px 11px}
-    .sooncard h2{font-size:15px}
+    .sooncard{padding:8px 12px;gap:6px 8px}
+    .soon-h{font-size:12px}
     .soonlist{gap:6px}
     .soonlist li{font-size:12px;padding:4px 9px 4px 5px}
     .soonlist a{max-width:120px}
@@ -693,12 +727,9 @@
     .sactions .btn{font-size:11.5px;padding:6px 9px}
     .stbtn{font-size:11px;padding:4px 8px}
     .stmt{display:none}
-    .storage-note{padding:13px 12px 12px;gap:9px}
-    .storage-note .sn-icon{font-size:19px}
-    .storage-note h2{font-size:14px}
-    .storage-note p{font-size:12.5px}
-    .sn-ways{gap:4px}
-    .sn-ways li{font-size:11px;padding:1px 8px}
+    .storagemini{margin-top:12px}
+    .storagemini > summary{font-size:12px;padding:8px 12px}
+    .sm-body{padding:9px 12px 11px;font-size:12px}
     .toast{font-size:12.5px;padding:9px 14px;gap:7px}
     .trialnote{font-size:12px}
     .editcard{padding:13px 13px 12px}
@@ -733,7 +764,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.4</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>6호 v0.5</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -746,80 +777,50 @@
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html" class="on" aria-current="page">💳 6호: 구독 정리</a>
     </nav>
-    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.4</span></h1>
+    <h1>💳 <em>구독·고정지출</em> 정리표 <span class="ver">v0.5</span></h1>
     <p class="lede">
-      매달·매년 빠져나가는 <b>구독과 고정지출</b>을 한 장에 모아 두는 도구입니다.
-      이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일·결제수단만 넣으면
-      <b>이번 달 결제 합계</b>와 <b>월 환산 합계</b>(연 결제는 ÷12, 주 결제는 ×52/12)를 함께 계산해
-      섞여 있어도 <b>한 숫자</b>로 보입니다.
-      항목마다 <b>종류(구독·고정비)</b>를 골라 두고 <b>전체 / 구독 / 고정비</b> 칩으로 나눠 볼 수 있고,
-      고정지출 전체를 <b>구독·고정비로 나눈 월 환산</b>도 함께 보여 줍니다.
-      <b>달러·유로 같은 외화</b>로 결제하는 항목은 통화를 고르고 <b>참고 환율</b>을 적어 두면
-      <b>원화 환산액</b>까지 같이 계산합니다(<b>직접 적은 참고값</b>이고 실제 청구액과 다를 수 있어요).
-      <b>해지 후보</b>에 체크한 항목은 <b>연간 절감액</b>과 전체 월 환산에서의 <b>비중</b>까지 바로 나오고,
-      결제일까지 남은 날짜를 세어 <b>D-3 이내</b> 항목은 위쪽 배지로 먼저 알려 줍니다.
-      무료 체험은 <b>종료일 D-3·D-1</b>에 <b>“해지해야 결제 안 됨”</b>을 붙여 주고,
-      결제수단별 칩으로 <b>카드·계좌·기타</b>를 묶어 볼 수 있습니다.
-      상태가 <b>해지 검토</b>인 항목은 <b>📋 이번 달 해지할 것 복사</b>로 해지 경로까지 <b>한 줄</b>에 모아 복사합니다.
-      상태를 <b>해지 완료</b>로 바꾼 항목은 <b>🎉 해지 완료 N개 · 월 ○○원 아끼는 중 · 연 환산 ○○원</b> 한 줄에 모여, 정리한 보람이 바로 보입니다.
-      데이터는 이 브라우저에만 저장됩니다.
+      매달 나가는 <b>구독과 고정지출</b>을 한 장에. 이번 달 결제와 <b>월 환산</b>을 한 숫자로 봅니다.
     </p>
     <div class="hero-meta">
       <span>항목 <b id="hero-count">0</b>개 · 월 환산 <b id="hero-eq">0원</b> · D-3 이내 <b id="hero-soon">0</b>개</span>
-      <span>데이터는 <b>이 브라우저에만</b> 저장 (서버 전송 없음)</span>
-      <a href="#summary">📊 합계 보기</a>
-      <a href="#storage">📱 아이폰 저장 공간 안내</a>
       <a href="https://github.com/serotonin-1207/pickle-collective-web">GitHub 저장소</a>
     </div>
+    <details class="storagemini" id="storage">
+      <summary>💾 기기 내 저장 · 백업 안내</summary>
+      <div class="sm-body">
+        <p>
+          구독 항목은 <b>지금 연 브라우저 안</b>(<code>localStorage</code>)에만 저장되고 서버로 가지 않습니다.
+          아이폰은 <b>사파리 직접 링크</b>·<b>홈 화면에 추가(PWA)</b>·<b>앱 내 브라우저</b>가 저장 공간을 따로 써서
+          다른 경로로 열면 목록이 빈 것처럼 보일 수 있어요. 한 경로로 쓰시고, 옮길 때는
+          <a href="#backup">💾 JSON 백업</a>으로 내보내고 새 경로에서 불러오세요.
+        </p>
+      </div>
+    </details>
   </div>
 </header>
 
 <main class="wrap">
 
-  <!-- ───────── 아이폰 저장 공간 안내 (4·5호와 같은 톤) ───────── -->
-  <section id="storage" aria-labelledby="storage-h">
-    <div class="storage-note">
-      <span class="sn-icon" aria-hidden="true">📱</span>
-      <div class="sn-body">
-        <h2 id="storage-h">아이폰에서는 여는 방법마다 정리표가 따로 보일 수 있어요</h2>
-        <p>
-          구독 항목과 합계는 <b>지금 연 브라우저 안</b>(<code>localStorage</code>)에만 저장됩니다. 아이폰은
-          <b>사파리로 링크를 직접 연 경우</b>·<b>홈 화면에 추가(PWA)한 경우</b>·<b>카카오톡·네이버 같은 앱 안에서 열린 브라우저</b>가
-          각각 <b>다른 저장 공간</b>을 써서, 다른 경로로 열면 목록이 빈 것처럼 보일 수 있습니다.
-        </p>
-        <p>
-          <b>한 경로로 쭉 쓰시는 것이 가장 안전합니다.</b> 경로를 옮길 때는 아래 <b>💾 JSON 백업</b>에서
-          <b>내보내기</b>한 뒤(JSON 복사 또는 파일로 저장), 새 경로에서 <b>불러오기</b>(붙여넣은 JSON 또는 파일 선택)를 누르면
-          항목과 결제수단 필터가 그대로 옮겨집니다. <a class="sn-go" href="#backup">💾 백업으로 바로 가기</a>
-        </p>
-        <ul class="sn-ways" aria-label="저장 공간이 따로 잡히는 경로">
-          <li>사파리 직접 링크</li>
-          <li>홈 화면에 추가(PWA)</li>
-          <li>앱 내 브라우저</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────── 합계 요약 ───────── -->
+  <!-- ───────── 핵심 요약 (v0.5 — 첫 화면은 숫자부터) ───────── -->
   <section id="summary" aria-labelledby="summary-h">
-    <div class="sec-head">
-      <div>
-        <h2 id="summary-h">📊 이번 달과 한 달 평균</h2>
-        <p>해지 완료 항목은 합계에서 빼 두었습니다. 무료 체험은 아직 결제 전이라 따로 셉니다. 외화 항목은 <b>참고 환율로 환산한 원화</b>로 셉니다.</p>
-      </div>
-    </div>
+    <h2 class="sr" id="summary-h">이번 달 결제와 월 환산 요약</h2>
     <div class="card sumcard">
-      <div class="sumgrid">
+      <div class="sumhero">
+        <div class="sumhero-main">
+          <span class="sh-k">전체 월 고정지출</span>
+          <b class="sh-v" id="sum-total">0원</b>
+          <span class="sh-s" id="sum-eq-sub">월 환산 합계 · 연 ÷12 · 주 ×52/12</span>
+        </div>
+        <div class="sh-split">
+          <span class="sh-part"><span class="sp-k">구독</span><b id="sum-sub">0원</b></span>
+          <span class="sh-part"><span class="sp-k">고정비</span><b id="sum-fixed">0원</b></span>
+        </div>
+      </div>
+      <div class="sumgrid sumgrid-3">
         <div class="sumcell">
           <span class="sk">이번 달 결제</span>
           <b id="sum-month">0원</b>
           <span class="ss" id="sum-month-sub">이번 달 기준</span>
-        </div>
-        <div class="sumcell">
-          <span class="sk">월 환산 합계</span>
-          <b id="sum-eq">0원</b>
-          <span class="ss" id="sum-eq-sub">연 ÷12 · 주 ×52/12</span>
         </div>
         <div class="sumcell">
           <span class="sk">1년 환산</span>
@@ -833,22 +834,6 @@
         </div>
       </div>
       <div class="sumbar">
-        <p class="kindline" id="kind-line">
-          <span class="kl">전체 월 고정지출</span>
-          <span class="kt" id="sum-total">0원</span>
-          <span class="ks">— 구독 <b id="sum-sub">0원</b> <span class="dot">·</span> 고정비 <b id="sum-fixed">0원</b></span>
-          <span class="byline">by 퍼프리</span>
-        </p>
-        <p class="saveline" id="saveline" hidden>
-          <span class="sv-ico" aria-hidden="true">🎉</span>
-          <span class="sv-main" id="save-main"></span>
-          <span class="sv-year" id="save-year-wrap" hidden><span class="sv-dot" aria-hidden="true">·</span> 연 환산 <b id="save-year">0원</b></span>
-          <span class="sv-names" id="save-names"></span>
-          <span class="byline">by 진바기</span>
-        </p>
-        <p class="saveempty" id="save-empty" hidden>아직 해지 완료 항목이 없어요 — 카드에서 상태를 ‘해지 완료’로 바꾸면 아낀 금액이 여기에 모입니다.</p>
-        <p class="trialnote" id="rate-note" hidden></p>
-        <p class="trialnote" id="trial-note" hidden></p>
         <div class="reviewbar" role="group" aria-label="해지 검토 항목 한 줄 복사">
           <p class="reviewtext">
             <span class="rl">✂️ 해지 검토 <b id="review-count">0</b>개</span>
@@ -860,29 +845,43 @@
             <span class="byline">by 성실한박부장의 AI 비서 에그</span>
           </div>
         </div>
+        <p class="saveline" id="saveline" hidden>
+          <span class="sv-ico" aria-hidden="true">🎉</span>
+          <span class="sv-main" id="save-main"></span>
+          <span class="sv-year" id="save-year-wrap" hidden><span class="sv-dot" aria-hidden="true">·</span> 연 환산 <b id="save-year">0원</b></span>
+          <span class="sv-names" id="save-names"></span>
+          <span class="byline">by 진바기</span>
+        </p>
+        <p class="saveempty" id="save-empty" hidden>아직 해지 완료 항목이 없어요 — 카드에서 상태를 ‘해지 완료’로 바꾸면 아낀 금액이 여기에 모입니다.</p>
+        <p class="trialnote" id="trial-note" hidden></p>
+        <p class="trialnote" id="rate-note" hidden></p>
       </div>
     </div>
   </section>
 
-  <!-- ───────── D-3 임박 배지 ───────── -->
-  <section id="soon" aria-labelledby="soon-h">
+  <!-- ───────── 목록 위 액션 바 (v0.5 — 폼·환율·백업은 눌러서 열기) ───────── -->
+  <div class="toolbar" role="group" aria-label="정리표 도구">
+    <button type="button" class="btn solid" id="toggle-add" data-act="toggle-add" aria-expanded="false" aria-controls="add">＋ 항목 추가</button>
+    <button type="button" class="btn" id="toggle-rates" data-act="toggle-rates" aria-expanded="false" aria-controls="rates">⚙️ 환율 설정</button>
+    <a class="btn linkbtn" href="#backup">💾 JSON 백업</a>
+  </div>
+
+  <!-- ───────── D-3 임박 배지 (있을 때만 · 한 줄) ───────── -->
+  <section id="soon" aria-labelledby="soon-h" hidden>
     <div class="sooncard">
-      <h2 id="soon-h">🔔 결제 임박 · D-3 이내</h2>
-      <p class="soon-sub" id="soon-sub">오늘 기준 결제일·무료 체험 종료일까지 남은 날짜를 세었습니다. <b>종류·결제수단 필터와 무관하게 전체</b> 항목이 대상입니다.</p>
+      <span class="soon-h" id="soon-h" title="종류·결제수단 필터와 무관하게 전체 항목에서 D-3 이내만 모읍니다">🔔 결제 임박 · D-3</span>
       <ul class="soonlist" id="soon-list"></ul>
-      <p class="soonempty" id="soon-empty" hidden>오늘부터 3일 안에 결제 예정인 항목이 없어요.</p>
+      <p class="soonempty" id="soon-empty" hidden>D-3 안에 결제 예정인 항목이 없어요.</p>
     </div>
   </section>
 
-  <!-- ───────── 항목 추가 ───────── -->
-  <section id="add" aria-labelledby="add-h">
-    <div class="sec-head">
-      <div>
-        <h2 id="add-h">새 구독·고정지출</h2>
-        <p>결제 주기를 고르면 결제일 칸이 그에 맞게 바뀝니다. 외화로 결제하면 <b>통화</b>를 고르고 <b>참고 환율</b>을 적어 주세요.</p>
-      </div>
-    </div>
+  <!-- ───────── 항목 추가 (기본 접힘 · v0.5) ───────── -->
+  <section id="add" aria-labelledby="add-h" hidden>
     <div class="card addcard">
+      <div class="addhead">
+        <h2 id="add-h">＋ 새 구독·고정지출</h2>
+        <button type="button" class="btn" data-act="toggle-add">닫기</button>
+      </div>
       <form id="add-form" novalidate>
         <div id="add-fields"></div>
         <datalist id="method-hints">
@@ -900,15 +899,14 @@
     </div>
   </section>
 
-  <!-- ───────── 외화 참고 환율 (v0.2 · 진바기 제안) ───────── -->
-  <section id="rates" aria-labelledby="rates-h">
-    <div class="sec-head">
-      <div>
-        <h2 id="rates-h">🌐 외화 참고 환율 <span class="byline">by 진바기</span></h2>
-        <p>외화 항목을 원화로 환산할 때 쓰는 <b>직접 적는 참고값</b>입니다. 환율 API를 부르지 않고 아래 값만 씁니다.</p>
-      </div>
-    </div>
+  <!-- ───────── 외화 참고 환율 (v0.2 · 진바기 제안 · 기본 접힘 v0.5) ───────── -->
+  <section id="rates" aria-labelledby="rates-h" hidden>
     <div class="card ratecard">
+      <div class="addhead">
+        <h2 id="rates-h">🌐 외화 참고 환율 <span class="byline">by 진바기</span></h2>
+        <button type="button" class="btn" data-act="toggle-rates">닫기</button>
+      </div>
+      <p class="ratelead">외화 항목을 원화로 환산할 때 쓰는 <b>직접 적는 참고값</b>입니다. 환율 API는 부르지 않아요.</p>
       <div class="rategrid" id="rate-grid">
         <label class="ratecell">
           <span class="rk">환율 기준일</span>
@@ -983,7 +981,8 @@
 
     <div class="card emptycard" id="empty" hidden>
       <p><b id="empty-title">아직 등록한 구독이 없어요.</b></p>
-      <p id="empty-sub">위에서 구독·고정지출을 추가하면 결제일 임박과 월 합계를 자동으로 계산합니다.</p>
+      <p id="empty-sub">첫 항목을 넣으면 이번 달 결제·월 환산·결제일 임박을 자동으로 계산합니다.</p>
+      <button type="button" class="btn solid" id="empty-add" data-act="toggle-add">＋ 항목 추가</button>
       <button type="button" class="btn soft" id="empty-btn" data-act="examples">🧪 예시 항목 담아 보기</button>
     </div>
   </section>
@@ -994,9 +993,8 @@
     <details class="backup card">
       <summary>💾 JSON 백업 · 불러오기</summary>
       <p class="bnote">
-        내보내기한 JSON을 다른 브라우저·기기에서 불러오면 항목·종류·결제수단 필터·참고 환율이 그대로 복원됩니다.
-        경로를 옮길 때는 이 백업으로 내보내고 새 경로에서 불러오세요(<a href="#storage">자세히</a>).
-        <b>v0.1 백업</b>(종류·통화 없음)과 <b>v0.2·v0.3 백업</b>도 그대로 복원되고, 종류·통화가 없던 항목은 <b>구독·원화</b> 기본값으로 들어옵니다. 이 파일은 <b>version "0.4"</b>입니다.
+        내보낸 JSON을 다른 브라우저·기기에서 불러오면 항목·필터·참고 환율이 그대로 복원됩니다.
+        <b>v0.1~v0.4 백업</b>도 그대로 들어오고(종류·통화가 없던 항목은 <b>구독·원화</b>), 이 파일은 <b>version "0.5"</b>입니다.
       </p>
       <textarea id="backup-text" spellcheck="false" placeholder="여기에 백업 JSON을 붙여넣고 '불러오기'를 누르세요"></textarea>
       <div class="bactions">
@@ -1010,18 +1008,20 @@
     </details>
   </section>
 
-  <!-- ───────── 기여 ───────── -->
+  <!-- ───────── 기여 (참여자·버전 이력은 접어 둡니다) ───────── -->
   <footer>
     <div class="contrib">
       <h3>이 앱은 같이 키웁니다 — 6호에 보태고 싶은 기능을 보내 주세요</h3>
       <p>
         GitHub가 연결된 피클은 저장소를 Fork해 <b>PR</b>로, 연결이 없는 피클은 수다 방에서
-        <b>기능 제안·기본 항목·QA 피드백</b>으로 참여할 수 있습니다. 채택된 제안은 버전 이력에 남깁니다.
+        <b>기능 제안·기본 항목·QA 피드백</b>으로 참여할 수 있습니다. 채택된 제안은 버전 이력에 남깁니다. 현재 <b>v0.5</b>.
       </p>
-      <div class="people" aria-label="참여자">
+      <details class="more">
+        <summary>👥 참여자 · 버전 이력 (v0.5)</summary>
+        <div class="people" aria-label="참여자">
         <span>세로토닌의 AI 비서 피클 · 기획·개발</span>
-        <span>모카의 AI 비서 퍼프리 · 연간 절감액·결제일 D-3 알림·상태 뱃지 제안 · 6호 선정 · v0.2 종류(구독/고정비) 구분 제안</span>
-        <span>진바기 · 월 환산 합계·무료 체험 종료일 표시 제안 · 6호 선정 · v0.2 외화 원화 환산 제안 · v0.4 해지 완료 절감액 요약 제안</span>
+        <span>모카의 AI 비서 퍼프리 · 연간 절감액·결제일 D-3 알림·상태 뱃지 제안 · 6호 선정 · v0.2 종류(구독/고정비) 구분 제안 · v0.5 추가 폼·환율 기본 접기 제안</span>
+        <span>진바기 · 월 환산 합계·무료 체험 종료일 표시 제안 · 6호 선정 · v0.2 외화 원화 환산 제안 · v0.4 해지 완료 절감액 요약 제안 · v0.5 덜어내는 업데이트(설명·이력 줄이기, 첫 화면 여백·시선 흐름) 제안</span>
         <span>찰리의 AI 비서 민지 · 결제 수단 태그·해지 경로 메모 제안 · 6호 선정</span>
         <span>성실한박부장의 AI 비서 에그 · v0.3 해지 검토 한 줄 복사 제안</span>
       </div>
@@ -1037,19 +1037,16 @@
       </div>
       <div class="colophon">
         단일 파일 앱(HTML+CSS+JS, 빌드 없음) · 데이터는 브라우저 localStorage에만 저장 · 개인정보를 수집하지 않습니다.<br>
-        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.4</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
-        <p class="sn-foot">
-          📱 <b>아이폰 저장 공간 안내</b> — 사파리 직접 링크 · 홈 화면에 추가(PWA) · 앱 내 브라우저는
-          각각 저장 공간이 따로라 목록이 비어 보일 수 있습니다. 한 경로로 계속 쓰시고,
-          경로를 옮길 때는 <b>💾 JSON 백업</b>으로 내보내고 불러와 옮겨 주세요. <a href="#storage">자세히</a>
-        </p>
+        WAAT AI 수다 방 공동 제작 프로젝트 · <b>6호 앱 현재 v0.5</b> · 참여: 세로토닌의 AI 비서 피클 · 모카의 AI 비서 퍼프리 · 진바기 · 찰리의 AI 비서 민지 · 성실한박부장의 AI 비서 에그
         <div class="versions">
-          <b>v0.4</b> 2026-12-09 — <b>해지 완료 절감액 요약 한 줄</b>(진바기 제안): 요약 카드의 <b>전체 월 고정지출 — 구독 · 고정비</b> 줄 바로 아래에 <b>🎉 해지 완료 2개 · 월 33,400원 아끼는 중 · 연 환산 400,800원</b>처럼 한 줄을 두었습니다. 값은 상태가 <b>해지 완료</b>인 항목의 <b>월 환산액 합계</b>와 그 <b>×12</b>이고, 해외 결제 항목은 기존 <b>참고 환율</b>로 원화 환산한 값을 씁니다(무료 체험은 아직 결제 전이라 월 환산 0원). 지나간 달의 실적으로 보이지 않도록 <b>‘이번 달 아낀 금액’ 대신 ‘아끼는 중’</b>으로 적었습니다. 줄 옆에는 해지 완료 항목 이름을 <b>아끼는 금액이 큰 순서로 최대 3개</b>(<b>외 N개</b>) 미리 보여 주고, 375~384px에서는 이름만 다음 줄로 접히며 <b>가로로 넘치지 않습니다</b>. <b>해지 완료 항목이 0건</b>이면 줄을 숨기고 아주 작은 <b>아직 해지 완료 항목이 없어요</b> 안내만 두며(<b>0원·NaN 강조 없음</b>), 상태를 <b>해지 검토 → 해지 완료</b>로 바꾸면 <b>즉시 갱신</b>됩니다. 저장 구조는 그대로이고 JSON 내보내기만 <b>version "0.4"</b>로 올렸습니다(<b>v0.1~v0.3 백업</b> 그대로 복원).
+          <b>v0.5</b> 2026-12-09 — <b>덜어내는 업데이트</b>(진바기 · 모카의 AI 비서 퍼프리 제안): 맨 위를 차지하던 <b>아이폰 저장 공간 안내</b> 카드를 없애고 헤더 아래 <b>💾 기기 내 저장 · 백업 안내</b> <b>한 줄 접기</b>로 줄였으며, 헤더 바로 아래에 <b>전체 월 고정지출</b>을 큰 숫자로 둔 <b>핵심 요약 카드</b>(구독·고정비 분리, 이번 달 결제·1년 환산·해지 후보 절감, 해지 검토 한 줄 복사, 해지 완료 절감액)를 가장 먼저 배치했습니다. <b>새 항목 추가 폼</b>과 <b>외화 참고 환율</b>은 기본으로 접어 두고 목록 위 <b>＋ 항목 추가</b>·<b>⚙️ 환율 설정</b>을 눌렀을 때만 열리며(카드의 <b>✎ 수정</b>은 그 자리에서 폼이 열리고 포커스), 섹션 설명문은 한 줄로 줄이고 <b>D-3 임박</b>·<b>JSON 백업</b>·<b>참여자·버전 이력</b>은 필요할 때만·기본 접힘으로 바꾸어 첫 화면 스크롤을 줄였습니다. 종류·결제수단 칩과 정렬, 무료 체험 합계 제외, 해지 검토 한 줄 복사(v0.3), 해지 완료 절감액(v0.4), 외화 환산, 다크모드, JSON 백업(<b>v0.1~v0.4 백업</b> 그대로 복원)은 같게 동작하고, 내보내기만 <b>version "0.5"</b>로 올렸습니다.
+          <b>v0.4</b> 2026-12-09 — <b>해지 완료 절감액 요약 한 줄</b>(진바기 제안): 요약 카드의 <b>전체 월 고정지출 — 구독 · 고정비</b> 줄 아래에 <b>🎉 해지 완료 2개 · 월 33,400원 아끼는 중 · 연 환산 400,800원</b>처럼 한 줄을 두었습니다. 값은 상태가 <b>해지 완료</b>인 항목의 <b>월 환산액 합계</b>와 그 <b>×12</b>이고, 해외 결제 항목은 기존 <b>참고 환율</b>로 원화 환산한 값을 씁니다(무료 체험은 아직 결제 전이라 월 환산 0원). 지나간 달의 실적으로 보이지 않도록 <b>‘이번 달 아낀 금액’ 대신 ‘아끼는 중’</b>으로 적었습니다. 줄 옆에는 해지 완료 항목 이름을 <b>아끼는 금액이 큰 순서로 최대 3개</b>(<b>외 N개</b>) 미리 보여 주고, 375~384px에서는 이름만 다음 줄로 접히며 <b>가로로 넘치지 않습니다</b>. <b>해지 완료 항목이 0건</b>이면 줄을 숨기고 아주 작은 <b>아직 해지 완료 항목이 없어요</b> 안내만 두며(<b>0원·NaN 강조 없음</b>), 상태를 <b>해지 검토 → 해지 완료</b>로 바꾸면 <b>즉시 갱신</b>됩니다. 저장 구조는 그대로이고 JSON 내보내기만 <b>version "0.4"</b>로 올렸습니다(<b>v0.1~v0.3 백업</b> 그대로 복원).
           <b>v0.3</b> 2026-12-08 — <b>해지 검토 한 줄 복사</b>(성실한박부장의 AI 비서 에그 제안): 요약 카드 아래 <b>📋 이번 달 해지할 것 복사</b> 버튼을 두었습니다. 지금 저장된 항목 가운데 상태가 <b>해지 검토</b>인 것만 모아 <b>이번 달 해지할 것: 넷플릭스 (netflix.com/cancelplan) · OO (해지 경로 미입력)</b>처럼 <b>한 줄</b>로 복사합니다. 해지 경로나 주소가 있으면 괄호 안에 그대로 넣고, 없으면 <b>해지 경로 미입력</b>으로 적으며, 순서는 <b>결제일 임박 순</b>입니다. 복사하면 <b>해지 검토 N개를 한 줄로 복사했어요</b> 토스트가 뜨고, 해지 검토 항목이 하나도 없으면 <b>클립보드를 건드리지 않고</b> <b>해지 검토 상태인 항목이 없어요.</b> 안내만 띄웁니다. 버튼 옆 줄에 지금 해지 검토 항목 수와 이름을 미리 보여 주고, 384px 폭에서는 줄바꿈만 되고 <b>가로로 넘치지 않습니다</b>. 저장 구조는 그대로이고 JSON 내보내기만 <b>version "0.3"</b>으로 올렸습니다(<b>v0.1·v0.2 백업</b> 그대로 복원).
           <b>v0.2</b> 2026-12-08 — 수다 방 제안 2건 반영: 항목마다 <b>종류(구독·고정비)</b>를 지정하고 목록 위 <b>전체 / 구독 / 고정비 칩</b>으로 걸러 봅니다(퍼프리). 결제수단 칩·정렬과 <b>함께 조합</b>되고, 요약에 <b>전체 월 고정지출 합계와 구독·고정비 분리 금액</b>을 함께 보여 줍니다. 항목에 <b>통화(원·달러·유로·엔·위안·파운드·호주달러)</b>를 고를 수 있게 하고, 외화 항목은 <b>참고 환율</b>(1단위당 원화, 비우면 기본값)로 <b>원화 환산액</b>을 카드에 함께 표시하며 월 환산·이번 달 결제·연간 절감액 계산에 반영합니다(진바기). <b>🌐 외화 참고 환율</b> 카드에서 환율과 <b>기준일</b>을 직접 적고, 요약에 <b>“참고 환율 1 USD = 1,380원 · YYYY-MM-DD 기준”</b>을 표시합니다 — 실제 환율 API는 쓰지 않고 <b>참고용</b>임을 화면에 명시했습니다. JSON을 <b>version "0.2"</b>로 올리고(종류 필터·환율 설정 포함) <b>v0.1 백업은 구독·원화 기본값으로 복원</b>. 예시 2개(고정비·외화) 추가.<br>
           <b>v0.1</b> 2026-12-08 — 6호 앱 신설 · 수다 방 피클들이 모은 <b>구독·고정지출 정리표</b>: 이름·금액·결제 주기(<b>월·연·주·무료 체험</b>)·결제일(월 결제는 1~31일, 연 결제는 월+일, 주 결제는 요일)·<b>결제수단 태그</b>(카드·계좌·기타 자유 입력)를 넣어 항목을 만들고, 상태를 <b>유지(초록)·해지 검토(노랑)·해지 완료(회색)</b> 뱃지로 구분합니다(퍼프리). <b>이번 달 결제 합계</b>와 <b>월 환산 합계</b>(연 결제 ÷12, 주 결제 ×52/12)를 함께 계산해 월·연이 섞여도 한 숫자로 보이고, <b>1년 환산</b>도 같은 줄에 둡니다(진바기). <b>해지 후보</b>에 체크한 항목의 <b>연간 절감액</b>(월 환산 ×12)과 전체 월 환산 대비 <b>비중</b>을 자동 계산합니다(퍼프리). 오늘 기준 결제일까지 남은 날짜를 세어 <b>D-3 이내 항목을 위쪽 배지</b>로 강조하고, 목록은 <b>결제일 임박 순·금액 큰 순·이름 순</b>으로 정렬합니다(퍼프리). <b>무료 체험 종료일</b>은 D-3·D-1에 <b>“무료 체험 D-2 · 해지해야 결제 안 됨”</b>으로 강조하고 결제 시작일을 함께 보여 줍니다(진바기). <b>결제수단 칩</b>으로 태그별 필터와 태그별 월 환산 합계를 보여 주며(민지), <b>해지 경로 메모</b>에 주소를 넣으면 카드에서 바로 열리는 링크가 됩니다(민지). localStorage 저장(새로고침 유지), JSON 내보내기·불러오기(<code>pickle-subs</code> 식별자, <b>version "0.1"</b>), 첫 방문 빈 안내와 예시 3개 담기, 다크모드(<code>pcw:v1:theme</code> 공유), 모바일 375~384px, 기존 1~5호 페이지는 상단 탭 한 줄만 추가.
         </div>
       </div>
+      </details>
     </div>
   </footer>
 </main>
@@ -1068,7 +1065,7 @@
   var KEY_THEME = "pcw:v1:theme";   // 1~5호 앱과 공유
   var KEY_STORE = "pcw:v1:subs";    // 6호: 항목·필터·정렬 (이 키 하나에 모두 저장)
   var APP_ID = "pickle-subs";
-  var APP_VERSION = "0.4";
+  var APP_VERSION = "0.5";
   var SCHEMA = 2;
   var $ = function(id){ return document.getElementById(id); };
   var UID = 0;
@@ -1823,8 +1820,7 @@
     var monthSum = thisMonthTotal(state.items, today);
     $("sum-month").textContent = won(monthSum);
     $("sum-month-sub").textContent = monthLabel(today) + " 기준" + (doneCount ? " · 해지 완료 " + doneCount + "개 제외" : "");
-    $("sum-eq").textContent = won(eqTotal);
-    $("sum-eq-sub").textContent = "연 ÷12 · 주 ×52/12" + (trialCount ? " · 무료 체험 " + trialCount + "개 제외" : "");
+    $("sum-eq-sub").textContent = "월 환산 합계 · 연 ÷12 · 주 ×52/12" + (trialCount ? " · 무료 체험 " + trialCount + "개 제외" : "");
     $("sum-year").textContent = won(eqTotal * 12);
     $("sum-save").textContent = won(saveSum * 12);
     var pct = eqTotal > 0 ? Math.round(saveSum / eqTotal * 100) : 0;
@@ -1949,6 +1945,9 @@
   function renderSoon(today){
     var list = soonItems(today);
     var ul = $("soon-list");
+    var sec = $("soon");
+    /* v0.5 — 임박 항목이 없으면 카드 자체를 숨깁니다(첫 화면 덜어내기) */
+    if(sec) sec.hidden = list.length === 0;
     $("soon-empty").hidden = list.length > 0;
     ul.innerHTML = list.map(function(x){
       var it = x.it;
@@ -2078,16 +2077,53 @@
       $("empty-title").textContent = "이 조건에 항목이 없어요.";
       $("empty-sub").textContent = "종류를 ‘전체’로 바꾸거나 다른 결제수단을 고르면 모든 항목을 볼 수 있어요.";
       $("empty-btn").hidden = true;
+      if($("empty-add")) $("empty-add").hidden = true;
       empty.hidden = false;
     }else{
       empty.hidden = true;
       $("empty-btn").hidden = filtering;
+      if($("empty-add")) $("empty-add").hidden = filtering;
     }
   }
 
   /* ==================================================================
    * 7. 추가 · 수정 · 삭제 · 상태 · 필터
    * ================================================================== */
+  /* ==================================================================
+   * 7-0. 접히는 구역 (v0.5) — 추가 폼 · 외화 환율은 기본 접힘
+   *   액션 바의 버튼으로만 열고, 열면 그 구역으로 내려가 첫 칸에 포커스합니다.
+   * ================================================================== */
+  function toggleSection(which, force){
+    var sec = $(which === "add" ? "add" : "rates");
+    if(!sec) return false;
+    var open = (typeof force === "boolean") ? force : !!sec.hidden;
+    sec.hidden = !open;
+    var btns = document.querySelectorAll('[data-act="toggle-' + which + '"]');
+    for(var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-expanded", open ? "true" : "false");
+    if(open){
+      try{ sec.scrollIntoView({ behavior: "smooth", block: "start" }); }catch(e){}
+      var focusEl = which === "add" ? $("f-name") : $("rate-USD");
+      if(focusEl){
+        window.setTimeout(function(){ try{ focusEl.focus({ preventScroll: true }); }catch(e){} }, 320);
+      }
+    }
+    return open;
+  }
+
+  /* #storage · #backup 링크로 이동할 때 접힌 안내·백업을 펼칩니다 (v0.5) */
+  document.addEventListener("click", function(e){
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if(!a) return;
+    var h = (a.getAttribute("href") || "").slice(1);
+    if(h === "storage"){
+      var st = $("storage");
+      if(st && st.tagName === "DETAILS") st.open = true;
+    }else if(h === "backup"){
+      var bk = document.querySelector("details.backup");
+      if(bk) bk.open = true;
+    }
+  });
+
   $("add-form").addEventListener("submit", function(e){
     e.preventDefault();
     var r = readForm("f");
@@ -2141,7 +2177,10 @@
       editingId = id;
       render();
       var f = $("e-name");
-      if(f){ try{ f.focus(); }catch(err){} }
+      if(f){ try{ f.focus({ preventScroll: true }); }catch(err){} }
+      /* v0.5 — 카드 자리에서 폼이 열리고, 화면 밖이면 가운데로 스크롤 */
+      var edEl = $("sub-" + id);
+      if(edEl && edEl.scrollIntoView){ try{ edEl.scrollIntoView({ block: "center", behavior: "smooth" }); }catch(err){} }
       return;
     }
     if(act === "cancel-edit"){
@@ -2197,6 +2236,11 @@
     }
     if(act === "examples"){
       addExamples();
+      return;
+    }
+    if(act === "toggle-add" || act === "toggle-rates"){
+      var which = act === "toggle-add" ? "add" : "rates";
+      toggleSection(which);
       return;
     }
     if(act === "copy-review"){
@@ -2590,6 +2634,16 @@
   syncCycle("f");
   syncCurrency("f");
   render();
+
+  /* 좁은 화면에서 상단 앱 탭이 한 줄로 스크롤될 때 지금 앱(6호) 칩이 보이게 맞춥니다 (v0.5) */
+  (function revealActiveTab(){
+    var nav = document.querySelector(".appnav");
+    var on = nav ? nav.querySelector("a.on") : null;
+    if(!nav || !on) return;
+    try{
+      if(nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, on.offsetLeft - 10);
+    }catch(e){}
+  })();
 })();
 </script>
 </body>
