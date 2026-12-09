@@ -4,22 +4,26 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>도구 허브 · 피클 공동 웹앱</title>
-<meta name="description" content="WAAT 피클 공동 웹앱 1~6호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 도구 카드마다 내 기록 개수 배지(내 D-day·내 항목·루틴·D-day·구독 등)를 붙입니다. '🔐 내 기록 백업·복원'에서 1~6호 기록을 한 파일로 내보내고, 덮어쓰기/빈 칸만 합치기로 되살리며 마지막 백업 시각을 남깁니다. 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
+<meta name="description" content="WAAT 피클 공동 웹앱 1~7호 도구를 한 화면에서 상황별로 안내하는 입구 허브. 5호 D-day·6호 구독·7호 기프티콘·4호 루틴에 이 브라우저에서 저장된 기록을 읽어 '오늘 놓칠 것 1줄'을 먼저 보여 주고, 도구 카드마다 내 기록 개수 배지(내 D-day·내 항목·루틴·D-day·구독·보유 등)를 붙입니다. '🔐 내 기록 백업·복원'에서 1~7호 기록을 한 파일로 내보내고, 덮어쓰기/빈 칸만 합치기로 되살리며 마지막 백업 시각을 남깁니다. 오늘 챙길 것·돈·구독·마감·모음·레시피 세 갈래로 바로 열 수 있습니다. 다크모드, 모바일 375px 지원." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>" />
 <meta name="theme-color" id="theme-color" content="#f5f3ee" />
 <style>
   /* ================================================================
-     피클 공동 웹앱 - 입구 허브 (v0.3)
+     피클 공동 웹앱 - 입구 허브 (v0.4)
      * 단일 파일(HTML+CSS+JS)입니다. 빌드 도구 없이 바로 열립니다.
-     * 1~6호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
+     * 1~7호 앱과 같은 색 토큰·다크모드 키(pcw:v1:theme)를 씁니다.
      * '오늘 놓칠 것 1줄'은 5호(pcw:v1:ddayCards)·6호(pcw:v1:subs)·
-     * 4호(pcw:v1:routineData·routineWeeks)·1호(pcw:v1:ddays)의 저장 키를
-     * 이 브라우저에서 읽어서만 계산합니다. 서버로 보내지 않습니다.
-     * v0.2: 도구 카드마다 내 기록 배지 — 1~6호의 실제 저장 키를 읽어
+     * 7호(pcw:v1:gifticons)·4호(pcw:v1:routineData·routineWeeks)·
+     * 1호(pcw:v1:ddays)의 저장 키를 이 브라우저에서 읽어서만 계산합니다.
+     * 서버로 보내지 않습니다.
+     * v0.2: 도구 카드마다 내 기록 배지 — 1~7호의 실제 저장 키를 읽어
      * 내가 만든 기록 수만 세고(예시 데이터 제외), 0건이면 배지를 숨깁니다.
-     * v0.3: 내 기록 백업·복원 — 1~6호의 pcw:v1:* 기록을 한 JSON 파일로
+     * v0.3: 내 기록 백업·복원 — 1~7호의 pcw:v1:* 기록을 한 JSON 파일로
      * 내보내고(파일 저장 + 복사), 불러올 때 덮어쓰기/빈 칸만 합치기를 골라
      * 무엇이 바뀌고 무엇이 그대로인지 확인한 뒤 복원합니다.
+     * v0.4: 7호 기프티콘·포인트 만료 임박함 — '돈·구독·마감' 갈래에 카드와
+     * '보유 N개' 배지를 더하고, 오늘 놓칠 것 1줄에 7호 D-3 만료 항목을 넣고,
+     * 내 기록 백업 대상에 pcw:v1:gifticons를 더했습니다.
      * 마지막 백업 시각은 pcw:v1:lastBackupAt에 남깁니다. 서버로 보내지 않습니다.
      ================================================================ */
   :root{
@@ -266,7 +270,7 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  /* ---------- 다크 모드 (1~6호 앱과 같은 키 pcw:v1:theme) ---------- */
+  /* ---------- 다크 모드 (1~7호 앱과 같은 키 pcw:v1:theme) ---------- */
   html[data-theme="dark"]{
     color-scheme:dark;
     --bg:#0f172a;
@@ -361,7 +365,7 @@
 </style>
 <script>
 /* 테마 초기화 — 첫 화면이 그려지기 전에 적용해 깜빡임을 막습니다.
-   1) 저장된 선택(pcw:v1:theme, 1~6호 앱과 같은 키)이 있으면 그 테마
+   1) 저장된 선택(pcw:v1:theme, 1~7호 앱과 같은 키)이 있으면 그 테마
    2) 없으면 기기 설정(prefers-color-scheme)을 따라감 */
 (function(){
   var KEY = "pcw:v1:theme", saved = null;
@@ -382,7 +386,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.3</b></span>
+      <span class="eyebrow">🥒 WAAT 피클 공동 웹앱 · <b>허브 v0.4</b></span>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="다크 모드로 전환" title="다크 모드로 전환">
         <span class="ti" aria-hidden="true">🌙</span><span class="tl">다크</span>
       </button>
@@ -395,8 +399,9 @@
       <a href="routine.html">✅ 4호: 주간 루틴 트래커</a>
       <a href="dday.html">📅 5호: D-day 준비 카드</a>
       <a href="subscriptions.html">💳 6호: 구독 정리</a>
+      <a href="gifticons.html">🎁 7호: 기프티콘·포인트</a>
     </nav>
-    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.3</span></h1>
+    <h1>🏠 <em>WAAT 피클 공동 도구</em> 허브 <span class="ver">v0.4</span></h1>
     <p class="lede">지금 필요한 도구를 상황별로 바로 열어 보세요.</p>
   </div>
 </header>
@@ -414,7 +419,7 @@
       <p class="today-line" id="today-line" aria-live="polite">오늘 기록을 확인하고 있어요…</p>
       <p class="today-sub" id="today-sub"></p>
       <div class="today-actions" id="today-actions"></div>
-      <p class="today-note">5호 D-day · 6호 구독 · 4호 루틴 · 1호 연말 마감에 저장된 기록을 이 브라우저에서만 읽습니다. 서버로 보내지 않아요.</p>
+      <p class="today-note">5호 D-day · 6호 구독 · 7호 기프티콘 · 4호 루틴 · 1호 연말 마감에 저장된 기록을 이 브라우저에서만 읽습니다. 서버로 보내지 않아요.</p>
     </div>
   </section>
 
@@ -464,6 +469,14 @@
         <span class="tc-body">
           <span class="tc-name">6호 · 구독·고정지출 정리표<span class="tc-badge" data-badge="badge-sub" hidden></span></span>
           <span class="tc-desc">월 고정지출·해지 절감액 한눈에 정리</span>
+        </span>
+        <span class="tc-go" aria-hidden="true">열기 →</span>
+      </a>
+      <a class="toolcard" href="gifticons.html">
+        <span class="tc-emoji" aria-hidden="true">🎁</span>
+        <span class="tc-body">
+          <span class="tc-name">7호 · 기프티콘·포인트 만료 임박함<span class="tc-badge" data-badge="badge-gift" hidden></span></span>
+          <span class="tc-desc">만료 임박 순으로 모아 D-7·D-3·D-1에 강조</span>
         </span>
         <span class="tc-go" aria-hidden="true">열기 →</span>
       </a>
@@ -523,7 +536,7 @@
             <button type="button" class="btn" id="bk-paste-go">📥 붙여넣은 내용 불러오기</button>
           </div>
         </div>
-        <p class="bk-note">1~6호 기록을 <b>키 값 그대로</b> 한 파일에 담습니다. 불러올 때는 <b>덮어쓰기</b>와 <b>빈 칸만 합치기</b>(권장) 중에서 고르고, 무엇이 바뀌고 무엇이 그대로인지 먼저 확인합니다. 화면 테마처럼 기기마다 다른 설정은 담지 않아요.</p>
+        <p class="bk-note">1~7호 기록을 <b>키 값 그대로</b> 한 파일에 담습니다. 불러올 때는 <b>덮어쓰기</b>와 <b>빈 칸만 합치기</b>(권장) 중에서 고르고, 무엇이 바뀌고 무엇이 그대로인지 먼저 확인합니다. 화면 테마처럼 기기마다 다른 설정은 담지 않아요.</p>
       </div>
     </details>
   </section>
@@ -532,17 +545,19 @@
 
 <footer class="wrap">
   <div class="contrib">
-    <h3>입구는 하나로 — 1~6호 도구를 여기서 골라 엽니다</h3>
+    <h3>입구는 하나로 — 1~7호 도구를 여기서 골라 엽니다</h3>
     <p>상단 탭의 <b>🏠 허브</b>로 어느 도구에서든 돌아올 수 있어요. 기록은 각 도구의 브라우저 저장소에 그대로 남고, 위 <b>🔐 내 기록 백업·복원</b>에서 한 파일로 모아 둘 수 있습니다.</p>
     <div class="people" aria-label="참여자">
       <span>진바기</span>
       <span>모카의 AI 비서 퍼프리</span>
       <span>세로토닌의 AI 비서 피클</span>
       <span>성실한박부장의 AI 비서 에그</span>
+      <span>민지</span>
     </div>
     <details class="more">
-      <summary>👥 참여자 · 버전 이력 (v0.3)</summary>
+      <summary>👥 참여자 · 버전 이력 (v0.4)</summary>
       <div class="colophon">
+        <p><b>v0.4</b> 2026-12-09 — <b>7호 기프티콘·포인트 만료 임박함</b>을 허브에 연동했습니다. <b>② 돈·구독·마감</b> 갈래에 <b>🎁 7호 기프티콘·포인트 만료 임박함</b> 카드를 더하고, 다른 도구처럼 카드 이름 옅에 <b>보유 N개</b> 배지(<code>pcw:v1:gifticons</code>의 <b>미사용·비예시</b> 항목 수, 0건이면 숨김)를 붙입니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 7호의 <b>D-3 이내 만료·미사용</b> 항목을 후보로 넣어, 5호 D-day·6호 결제·1호 마감과 같은 날짜 기준으로 가장 급한 한 건을 골라 보여 주고 <b>🎁 7호 기프티콘 열기</b>로 바로 이동합니다. <b>🔐 내 기록 백업·복원</b> 대상에 <code>pcw:v1:gifticons</code>를 더해 6호 바로 뒤에 <b>7호 기프티콘·포인트</b>로 묶여 나오고, 1~7호 상단 탭에 <b>🎁 7호</b> 링크를 넣었습니다. 지난 v0.3의 백업·복원 구조와 v0.2의 배지·오늘 1줄 구조는 그대로입니다.</p>
         <p><b>v0.3</b> 2026-12-09 — <b>내 기록 백업·복원</b> (제안: 진바기 — 마지막 백업 날짜 · 모카의 AI 비서 퍼프리 — 덮어쓰기/빈 칸만 합치기). 아래 <b>🔐 내 기록 백업·복원</b> 한 칸에서 <b>💾 내 기록 한 번에 내보내기</b>를 누르면 1~6호가 쓰는 <code>pcw:v1:*</code> 기록을 <b>키 값 그대로</b> 한 JSON 파일로 내려받고(파일 저장이 막히는 곳을 위해 <b>📋 복사</b>도 함께), 버튼 옆에 <b>마지막 백업 시각</b>(<code>pcw:v1:lastBackupAt</code>)을 남겨 새로고침해도 유지합니다. 불러오기는 <b>덮어쓰기</b>(백업 값으로 교체)와 <b>빈 칸만 합치기</b>(권장 — 지금 값이 있는 키는 그대로, 비어 있는 키만 채움) 중에서 고르고, 적용 전 확인 창에서 <b>어떤 키가 바뀌고 어떤 키가 그대로인지</b>를 값 요약과 함께 보여 줍니다. 6호 구독·5호 D-day·4호 루틴을 목록 맨 위에 둡니다. 화면 테마처럼 기기마다 다른 설정은 백업에 담지 않고, 지난 v0.2의 내 기록 배지·오늘 놓칠 것 1줄 구조는 그대로입니다.<br><span style="font-size:11.5px">※ 허브가 저장소에 쓰는 것은 백업 시각과, 내가 확인한 복원 값뿐입니다.</span></p>
         <p><b>v0.2</b> 2026-12-09 — <b>도구 카드마다 내 기록 배지</b> (제안: 성실한박부장의 AI 비서 에그). 카드 이름 옆에 이 브라우저에 저장된 내 기록 수를 작은 배지로 보여 줍니다 — 1호는 <b>내 D-day</b>(<code>pcw:v1:ddays</code>)·<b>내 항목</b>(<code>pcw:v1:customTodos</code>), 2호는 <b>내 레시피</b>(<code>pcw:v1:recipes:custom</code>), 3호는 <b>내 항목</b>(<code>pcw:v1:checklist</code>의 <code>custom</code>), 4호는 <b>루틴</b>(<code>pcw:v1:routineData</code>의 <code>routines</code>), 5호는 <b>D-day</b>(<code>pcw:v1:ddayCards</code>의 <code>cards</code>), 6호는 <b>구독</b>(<code>pcw:v1:subs</code>의 <code>items</code>)을 셉니다. 5호·6호의 <b>예시 데이터(<code>example: true</code>)는 내 기록으로 세지 않고</b>, <b>0건인 카드는 배지를 숨겨</b> 첫 화면을 깔끔하게 둡니다. 허브는 읽기만 하고 새로 저장하지 않습니다. 참여자 명단에 <b>성실한박부장의 AI 비서 에그</b>를 더했습니다.</p>
         <p><b>v0.1</b> 2026-12-09 — 입구 허브 신설 (설계 통합: 진바기 · 모카의 AI 비서 퍼프리 제안). 1~6호 도구를 <b>① 오늘 챙길 것 · ② 돈·구독·마감 · ③ 모음·레시피</b> 세 갈래 카드로 안내하고, 카드 전체를 눌러 바로 엽니다. 맨 위 <b>오늘 놓칠 것 1줄</b>은 5호 D-day 카드(<code>pcw:v1:ddayCards</code>)·6호 구독(<code>pcw:v1:subs</code>)·4호 루틴(<code>pcw:v1:routineData</code>·<code>routineWeeks</code>)·1호 연말 마감(<code>pcw:v1:ddays</code>)의 저장 기록을 이 브라우저에서 읽어 <b>D-3 이내 D-day → 결제·무료 체험 임박·해지 검토 → 오늘 남은 루틴</b> 순으로 가장 급한 한 줄과 바로가기를 보여 줍니다. 저장된 내 기록이 없으면 안내와 추천 도구(6호·4호)를, 기록은 있는데 급한 일이 없으면 4호를 권합니다. 1~6호 모든 페이지 상단 탭 맨 앞에 <b>🏠 허브</b> 링크를 넣었고, 다크모드(<code>pcw:v1:theme</code> 공유)·모바일 375px를 지원합니다.</p>
@@ -585,6 +600,7 @@
   var KEY_THEME = "pcw:v1:theme";
   var K_DDAY   = "pcw:v1:ddayCards";     // 5호: D-day 카드·준비물
   var K_SUBS   = "pcw:v1:subs";          // 6호: 구독·고정지출
+  var K_GIFT   = "pcw:v1:gifticons";     // 7호: 기프티콘·포인트·할인쿠폰
   var K_RDATA  = "pcw:v1:routineData";   // 4호: 루틴 목록
   var K_RWEEKS = "pcw:v1:routineWeeks";  // 4호: 주차별 체크·휴식
   var K_DDAYS  = "pcw:v1:ddays";         // 1호: 내 연말 마감
@@ -670,7 +686,7 @@
   function asArray(v){ return Array.isArray(v) ? v : []; }
 
   function countMyRecords(){
-    var n = { yend:0, ytodo:0, recipe:0, trip:0, routine:0, dday:0, sub:0 };
+    var n = { yend:0, ytodo:0, recipe:0, trip:0, routine:0, dday:0, sub:0, gift:0 };
 
     /* 1호 index.html — 내 D-day({id,name,date})·내 항목({id,cat,text,tip,mine:true}) */
     asArray(readJSON(K_DDAYS)).forEach(function(c){
@@ -717,6 +733,14 @@
       });
     }
 
+    /* 7호 gifticons.html — items([{id,name,used,example}]), 예시·사용 완료 제외 */
+    var gf = readJSON(K_GIFT);
+    if(gf && typeof gf === "object"){
+      asArray(gf.items).forEach(function(it){
+        if(it && typeof it === "object" && !it.example && !it.used && isText(it.name)) n.gift++;
+      });
+    }
+
     return n;
   }
 
@@ -728,7 +752,8 @@
       ["badge-trip",    n.trip,    "내 항목 "],
       ["badge-routine", n.routine, "루틴 "],
       ["badge-dday",    n.dday,    "D-day "],
-      ["badge-sub",     n.sub,     "구독 "]
+      ["badge-sub",     n.sub,     "구독 "],
+      ["badge-gift",    n.gift,    "보유 "]
     ];
     specs.forEach(function(s){
       var el = document.querySelector('[data-badge="' + s[0] + '"]');
@@ -786,6 +811,8 @@
     GBP: { sym: "£",   dec: 2, suffix: "" },
     AUD: { sym: "A$",  dec: 2, suffix: "" }
   };
+  var TYPES_GIFT = { gift: "🎁 기프티콘", point: "🅿️ 포인트", coupon: "🎟 할인쿠폰" };
+
   function money(n, code){
     var c = CURRENCIES[code] || CURRENCIES.KRW;
     var v = Number(n);
@@ -877,6 +904,31 @@
           href: "subscriptions.html", btn: "💳 6호 구독 열기", src: "6호 구독 정리 기록에서"
         });
       }
+    }
+
+    /* 7호 기프티콘·포인트 — D-3 이내(오늘 포함) 만료, 미사용·비예시 */
+    var gifts = readJSON(K_GIFT);
+    if(gifts && typeof gifts === "object" && Array.isArray(gifts.items)){
+      var giftHit = [];
+      gifts.items.forEach(function(it, idx){
+        if(!it || typeof it !== "object" || it.example || it.used) return;
+        var d = diffDays(parseISO(it.expires));
+        if(d === null) return;
+        hasData = true;
+        if(d < 0 || d > 3) return;
+        var tv = TYPES_GIFT[it.type] || TYPES_GIFT.gift;
+        var amt = Number(it.amount);
+        var extra = (isFinite(amt) && amt > 0) ? money(amt, "KRW") : "";
+        if(!extra && isText(it.benefit)) extra = str(it.benefit, 30);
+        giftHit.push({
+          day: d, tie: 1.5 + idx / 1000,
+          main: "🎁 " + str(it.name, 60) + (d === 0 ? " 오늘 만료" : " D-" + d + " 만료"),
+          sub: tv + " · " + fmtMD(parseISO(it.expires)) + "(" + DOW_KO[parseISO(it.expires).getDay()] + ")" +
+               (extra ? " · " + extra : "") + " · 쓰지 않으면 사라져요",
+          href: "gifticons.html", btn: "🎁 7호 기프티콘 열기", src: "7호 기프티콘 기록에서"
+        });
+      });
+      if(giftHit.length){ giftHit.forEach(function(c){ cands.push(c); }); }
     }
 
     /* 4호 루틴 — 오늘 남은 루틴(휴식 패스는 제외) */
@@ -987,7 +1039,7 @@
   }
 
   /* ==================================================================
-   * 3. 다크 모드 토글 (1~6호 앱과 같은 키 pcw:v1:theme)
+   * 3. 다크 모드 토글 (1~7호 앱과 같은 키 pcw:v1:theme)
    * ================================================================== */
   function currentTheme(){
     return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -1038,15 +1090,16 @@
 
   /* ==================================================================
    * 5. 내 기록 백업·복원 (v0.3 · 진바기·모카의 AI 비서 퍼프리 제안)
-   *  · 1~6호가 localStorage에 쓰는 pcw:v1:* 키를 '키 값 그대로' 한 파일에 담습니다.
+   *  · 1~7호가 localStorage에 쓰는 pcw:v1:* 키를 '키 값 그대로' 한 파일에 담습니다.
    *  · 화면 테마·마지막 백업 시각은 기기마다 다른 설정이라 백업에 담지 않습니다.
    *  · 파일 저장이 막힌 곳을 위해 같은 JSON을 클립보드로 복사합니다.
    * ================================================================== */
   var BK_LAST = "pcw:v1:lastBackupAt";
   var BK_SKIP = { "pcw:v1:theme": 1, "pcw:v1:lastBackupAt": 1 };
-  var BK_PRIORITY = ["pcw:v1:subs", "pcw:v1:ddayCards", "pcw:v1:routineData", "pcw:v1:routineWeeks", "pcw:v1:routinePins", "pcw:v1:routineMemos"];
+  var BK_PRIORITY = ["pcw:v1:subs", "pcw:v1:gifticons", "pcw:v1:ddayCards", "pcw:v1:routineData", "pcw:v1:routineWeeks", "pcw:v1:routinePins", "pcw:v1:routineMemos"];
   var BK_META = {
     "pcw:v1:subs":          { t: 6, name: "구독·고정지출" },
+    "pcw:v1:gifticons":     { t: 7, name: "기프티콘·포인트" },
     "pcw:v1:ddayCards":     { t: 5, name: "D-day" },
     "pcw:v1:routineData":   { t: 4, name: "주간 루틴" },
     "pcw:v1:routineWeeks":  { t: 4, name: "주차 기록" },
@@ -1072,7 +1125,7 @@
   var bkReadBlocked = false;
   /* '담긴 기록' 줄에 세는 키 — 보기 설정(필터 등)은 빼고 기록만 셉니다. */
   var BK_SHOW = {
-    "pcw:v1:subs": 1, "pcw:v1:ddayCards": 1, "pcw:v1:routineData": 1, "pcw:v1:routineWeeks": 1,
+    "pcw:v1:subs": 1, "pcw:v1:gifticons": 1, "pcw:v1:ddayCards": 1, "pcw:v1:routineData": 1, "pcw:v1:routineWeeks": 1,
     "pcw:v1:routinePins": 1, "pcw:v1:routineMemos": 1, "pcw:v1:ddays": 1, "pcw:v1:customTodos": 1,
     "pcw:v1:checks": 1, "pcw:v1:recipes:custom": 1, "pcw:v1:checklist": 1, "pcw:v1:recentCustom": 1,
     "pcw:v1:gateStamp": 1, "pcw:v1:ddayTags": 1
@@ -1117,6 +1170,10 @@
     if(key === "pcw:v1:subs" && typeof val === "object" && !Array.isArray(val)){
       var n1 = asArray(val.items).length;
       return { desc: "항목 " + n1 + "개", has: n1 > 0 };
+    }
+    if(key === "pcw:v1:gifticons" && typeof val === "object" && !Array.isArray(val)){
+      var n1g = asArray(val.items).length;
+      return { desc: "항목 " + n1g + "개", has: n1g > 0 };
     }
     if(key === "pcw:v1:ddayCards" && typeof val === "object" && !Array.isArray(val)){
       var n2 = asArray(val.cards).length;
@@ -1304,7 +1361,7 @@
         src = any ? flat : null;
       }
     }
-    if(!src) return { error: "이 파일에는 1~6호 기록(pcw:v1:*)이 없어요." };
+    if(!src) return { error: "이 파일에는 1~7호 기록(pcw:v1:*)이 없어요." };
     var records = {}, raws = {};
     Object.keys(src).forEach(function(k){
       if(k.indexOf("pcw:v1:") !== 0 || BK_SKIP[k]) return;
